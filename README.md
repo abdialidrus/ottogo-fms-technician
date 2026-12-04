@@ -116,4 +116,4 @@ Checkpoint 045 (DOC-01): FAP/BAST scope confirmed; Batch 11 API discovery provis
 
 Checkpoint 046 (ESA-09.4C): localized work editor, fuel workspace/panel/chart, typed issues/warnings and work completion confirmation authored; six tests written, NOT TESTED. Next ESA-10, then mock Documents per approved scope.
 
-Checkpoint 047 (ESA-10A): mandatory local verification source and eight fixture test methods authored; no execution. See docs/LOCAL_VERIFICATION.md. Next ESA-10B native validator, then DOC-03A.
+Checkpoint 047 (ESA-10A): mandatory local verification source and nine fixture test methods authored; no execution. See docs/LOCAL_VERIFICATION.md. Next ESA-10B native validator, then DOC-03A.

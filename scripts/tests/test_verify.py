@@ -56,6 +56,15 @@ class VerifyFixtures(unittest.TestCase):
         self.assertEqual(self.lcov.read_text(), "previous")
         self.assertEqual((run.backup / "failed-current.info").read_text(), "failed")
 
+    def test_backup_move_failure_does_not_move_prior_artifact_during_recovery(self):
+        self.lcov.write_text("previous")
+        run = gate.CoverageRun()
+        with patch.object(Path, "rename", side_effect=OSError("synthetic failure")):
+            with self.assertRaises(OSError):
+                run.prepare()
+        run.recover()
+        self.assertEqual(self.lcov.read_text(), "previous")
+
     def test_no_prior_coverage(self):
         run = gate.CoverageRun()
         run.prepare()

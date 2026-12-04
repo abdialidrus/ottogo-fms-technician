@@ -208,6 +208,7 @@ class CoverageRun:
     def __init__(self):
         self.path = ROOT / "coverage/lcov.info"
         self.backup = None
+        self.prepared = False
 
     def prepare(self):
         directory = self.path.parent
@@ -219,10 +220,11 @@ class CoverageRun:
         self.backup = Path(tempfile.mkdtemp(prefix="verify-evidence-", dir=directory))
         if self.path.exists():
             self.path.rename(self.backup / "previous.info")
+        self.prepared = True
         print("Coverage evidence directory:", self.backup.relative_to(ROOT))
 
     def recover(self):
-        if self.backup is None:
+        if not self.prepared or self.backup is None:
             return
         if self.path.exists() or self.path.is_symlink():
             self.path.rename(self.backup / "failed-current.info")
@@ -239,7 +241,14 @@ def verify(seed):
     check_protected(baseline)
     coverage = CoverageRun()
     def stage(*args):
-        run(*args)
+        try:
+            run(*args)
+        except subprocess.CalledProcessError:
+            try:
+                check_protected(baseline)
+            except (GateError, OSError, subprocess.CalledProcessError) as drift:
+                print(f"Additional protected-state check failed: {drift}", file=sys.stderr)
+            raise
         check_protected(baseline)
     try:
         stage("fvm", "flutter", "pub", "get", "--enforce-lockfile")
