@@ -17,7 +17,7 @@ Use a physical Android device for camera checks. For default locked mode, omit t
 
 ## Current preview
 - Work sessions for installation, maintenance and manual fuel measurement.
-- Synthetic vehicle and GPS inventory with local create/edit/search and identifier selection. No official assignment or remote mutation.
+- Read-only synthetic vehicle inventory (seeded if empty), GPS inventory with local create/edit, search and identifier selection. No official assignment or remote mutation.
 - Barcode/QR capture with manual fallback; no lookup or assignment claim.
 - Debounced draft autosave, explicit save/resume, local completion and immutable outbox snapshot in one SQLite transaction. Only committed writes survive abrupt termination.
 - Provisional structured installation and maintenance documentation, calibration scatter plot and stable local inventory reference snapshots.
@@ -41,3 +41,5 @@ Do not combine with FMS_DEMO_MODE. Use an authorized development technician acco
 Batch 02 master data read adapters and staged download foundation are authored (docs/MASTER_DATA_CONTRACT.md). Synthetic snapshot storage is not registered with the app; no real data cache or offline authorization yet.
 
 Master data tests: test/master_data_contract_test.dart, test/master_download_test.dart and integration_test/master_snapshot_test.dart. Written only, NOT TESTED.
+
+Batch 03 vehicle read adapters and meter request/result contracts authored; no mutation dispatch or live vehicle cache. See docs/VEHICLE_CONTRACT.md.

@@ -6,6 +6,7 @@ import 'data/secure_credential_vault.dart';
 import 'domain/auth_session.dart';
 import 'presentation/auth_preview.dart';
 import 'data/sqlite_work_repository.dart';
+import 'domain/inventory.dart';
 import 'presentation/app.dart';
 import 'presentation/work_controller.dart';
 import 'presentation/inventory_controller.dart';
@@ -35,6 +36,12 @@ Future<void> main() async {
   }
   try {
     final repository = await SqliteWorkRepository.openDemo();
+    // Synthetic seed only, never overwrite existing demo records.
+    if (!(await repository.inventory.list()).any((e) => e.kind == InventoryKind.vehicle)) {
+      await repository.inventory.save(InventoryEntry(id: 'synthetic-vehicle-baseline-v1',
+        kind: InventoryKind.vehicle, identifier: 'DEMO-UNIT-001', site: 'DEMO SITE',
+        label: 'Kendaraan contoh', updatedAt: DateTime.utc(2026, 12, 4)));
+    }
     runApp(MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => WorkController(repository)..refresh()),

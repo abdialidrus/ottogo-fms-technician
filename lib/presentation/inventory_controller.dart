@@ -30,6 +30,7 @@ class InventoryController extends ChangeNotifier {
   }
 
   Future<String?> save(InventoryEntry entry) async {
+    if (entry.kind == InventoryKind.vehicle) return 'Master kendaraan hanya baca.';
     if (busy) return 'Penyimpanan sedang berjalan.';
     busy = true;
     error = null;

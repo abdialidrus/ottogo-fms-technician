@@ -23,6 +23,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Future<void> _edit([InventoryEntry? entry]) async {
+    if (widget.kind == InventoryKind.vehicle) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => _InventoryEditor(kind: widget.kind, initial: entry)));
   }
@@ -47,8 +48,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 onPressed: () { _search.clear(); setState(() {}); }))),
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(child: OutlinedButton.icon(onPressed: state.busy ? null : () => _edit(),
-              icon: const Icon(Icons.add), label: Text('Tambah $_name'))),
+            if (widget.kind == InventoryKind.device)
+              Expanded(child: OutlinedButton.icon(onPressed: state.busy ? null : () => _edit(),
+                icon: const Icon(Icons.add), label: Text('Tambah $_name')))
+            else const Expanded(child: Text('Kendaraan existing · hanya baca')),
             IconButton(onPressed: state.busy ? null : state.refresh,
               tooltip: 'Muat ulang', icon: const Icon(Icons.refresh)),
           ]),
@@ -65,10 +68,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
             final entry = entries[i];
             return Card(child: ListTile(
               title: Text(entry.identifier), subtitle: Text('${entry.site} · ${entry.label}'),
-              trailing: Icon(widget.picking ? Icons.check : Icons.edit_outlined),
+              trailing: Icon(widget.picking ? Icons.check : widget.kind == InventoryKind.vehicle ? Icons.chevron_right : Icons.edit_outlined),
               onTap: state.busy ? null : () {
                 if (widget.picking) { Navigator.of(context).pop(entry); }
-                else { _edit(entry); }
+                else if (widget.kind == InventoryKind.vehicle) {
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _VehicleDemoDetail(entry: entry)));
+                } else { _edit(entry); }
               },
             ));
           })),
@@ -143,4 +148,21 @@ class _InventoryEditorState extends State<_InventoryEditor> {
         if (_saving) const LinearProgressIndicator(),
       ])),
     ));
+}
+
+class _VehicleDemoDetail extends StatelessWidget {
+  const _VehicleDemoDetail({required this.entry});
+  final InventoryEntry entry;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Detail kendaraan')),
+    body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('Inventory contoh · hanya baca · bukan data FMS.'),
+      ListTile(title: const Text('Identitas kendaraan'), subtitle: Text(entry.identifier)),
+      ListTile(title: const Text('Site contoh'), subtitle: Text(entry.site)),
+      ListTile(title: const Text('Deskripsi'), subtitle: Text(entry.label)),
+      const Card(child: ListTile(title: Text('Hour Meter dan Odometer'),
+        subtitle: Text('Belum ada snapshot meter terverifikasi. Integrasi operasional belum diaktifkan.'))),
+    ])),
+  );
 }

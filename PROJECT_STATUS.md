@@ -5,10 +5,10 @@
 | Milestone | Status |
 | --- | --- |
 | M0 | New main baseline initialized; native bootstrap script authored; toolchain, generated native platform files, dependency lockfile and builds pending local verification |
-| M1 | Product direction confirmed; Batch 01 auth and Batch 02 master data examples received; vehicle/device contracts pending |
+| M1 | Product direction confirmed; Batch 01 auth and Batch 02 master data examples received; Batch 03 vehicle examples received; device contracts pending |
 | M2 | Provider shell/theme and locked-by-default demo entry implemented; isolated online auth preview implemented; production authorization, encrypted scoped storage pending |
 | M3 | Demo SQLite work session store and transactional outbox implemented; no server push/pull, scope security, retry, ID mapping or conflict resolution |
-| M4 | Synthetic local vehicle inventory create/edit/search and picker implemented; real vehicle contracts, remote identity, assignment and API integration pending |
+| M4 | Synthetic vehicle inventory read-only search/detail/picker; vehicle read adapter and meter contracts authored; operational integration pending |
 | M5 | Synthetic local device inventory create/edit/search and picker, scanner and manual identifier input implemented; real device contracts, assignment, configuration and API integration pending |
 | M6 | Initial local installation/maintenance notes and calibration capture, draft/resume, local completion implemented; structured checklists, SOP, diagnostics and server records pending |
 | M7 | Initial home, activity and sync queue UI implemented; full app shell and field hardening pending |
@@ -63,3 +63,8 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 ## Checkpoint 009 — master data deferred verification sources
 
 - Added contract, pagination and failed-refresh unit tests plus native synthetic snapshot partition/reopen integration test. No execution. Batch 02 source foundation complete; actual app wiring and offline picker blocked by real encrypted store and authorization scope. No production data, no live API, no CI.
+
+## Checkpoint 010 — vehicle contracts and read-only inventory scope
+
+- Eight approved endpoints documented. Five read adapters, typed vehicle/meter/history parsers, calibration/update request and result models authored. Mutation HTTP dispatch intentionally absent; stale measurement, permissions and reconciliation gates unresolved.
+- Demo vehicle create/edit removed from presentation and controller; existing demo data retained and synthetic seed added only when no vehicle exists. Real encrypted vehicle store and operational UI remain pending. No tests executed.

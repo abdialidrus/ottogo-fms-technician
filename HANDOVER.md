@@ -34,4 +34,7 @@ Batch 01 implemented as isolated online auth preview. Continue Batch 02 organiza
 Read docs/MASTER_DATA_CONTRACT.md. Batch 02 contracts and master read/download/storage foundation authored. Add contract, pagination, atomic replacement and partition tests. No live wiring until scope and encrypted persistence are resolved. Next API discovery: Batch 03 Vehicle Management. No tests on GitHub.
 
 ## Checkpoint 009
-Batch 02 foundation and deferred test sources complete. Next: Batch 03 Vehicle Management (GET list/detail, POST create, PUT update; verify exact paths and payloads). Continue encrypted account-bound persistence and offline authorization design. Master adapter is intentionally not registered; don't use synthetic SQLite with real data. Preserve tests for manual execution.
+Batch 02 foundation and deferred test sources complete. Next: Batch 03 Vehicle Management (final scope excludes vehicle creation and general update). Continue encrypted account-bound persistence and offline authorization design. Master adapter is intentionally not registered; don't use synthetic SQLite with real data. Preserve tests for manual execution.
+
+## Checkpoint 010
+Read docs/VEHICLE_CONTRACT.md. Vehicle read adapter and meter contract models authored; no mutation transport, real persistence or authenticated wiring. Demo vehicle master is read-only. Next add deferred tests and a scoped vehicle download foundation; then Batch 04 GPS Device Management. Real offline calibration workflow needs encrypted draft storage and measured-time/anchor semantics. No remote execution.
