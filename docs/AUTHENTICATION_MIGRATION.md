@@ -9,3 +9,5 @@ Baseline 6b192705d5f59a42188cf6faca697dd169938c96. Authored, NOT TESTED. Based o
 - 9 controlled fake-gateway/vault tests authored, existing Failure uniqueness test updated; no tests, analyzer, build, dependency resolution, codegen, live API or CI. Widget lifecycle, secure-storage platform behavior, cooldown restart and full network parity remain pending.
 
 Next ESA-08.2B guarded authentication transport.
+
+Post-commit source inspection corrected the auth failure-message import and scoped fresh transport/repository creation to the BlocProvider factory. The eager legacy configuration check creates and immediately closes an unused Dio instance (no requests). Countdown timer rebuilds only when displayed seconds change. No compilation or runtime evidence.

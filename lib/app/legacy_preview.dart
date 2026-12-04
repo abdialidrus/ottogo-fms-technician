@@ -27,12 +27,18 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
     const origin = String.fromEnvironment('FMS_API_ORIGIN');
     try {
       final dio = createAuthClient(origin);
-      final repository = LegacyAuthRepository(
-        AuthSession(DioAuthGateway(dio),
-          SecureCredentialVault(const FlutterSecureStorage())),
-        closeTransport: () => dio.close(force: true),
-      );
-      runApp(AuthPreviewApp(createBloc: () => AuthBloc(repository: repository)));
+      // Validate configuration eagerly; each mounted preview owns its
+      // transport, session and repository rather than reusing a closed owner.
+      dio.close(force: true);
+      runApp(AuthPreviewApp(createBloc: () {
+        final transport = createAuthClient(origin);
+        final repository = LegacyAuthRepository(
+          AuthSession(DioAuthGateway(transport),
+            SecureCredentialVault(const FlutterSecureStorage())),
+          closeTransport: () => transport.close(force: true),
+        );
+        return AuthBloc(repository: repository);
+      }));
     } catch (_) {
       runApp(const LockedApp(message: 'Konfigurasi HTTPS API belum valid.'));
     }

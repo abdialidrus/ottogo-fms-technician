@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../app/router/routed_app.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../features/authentication/domain/auth_repository.dart';
-import '../features/authentication/presentation/auth_failuremessage.dart';
+import '../features/authentication/presentation/auth_failure_message.dart';
 import '../features/authentication/presentation/bloc/auth_bloc.dart';
 import 'app.dart' show technicianTheme;
 
@@ -35,14 +35,17 @@ class _AuthScreenState extends State<_AuthScreen> {
   bool _obscure = true;
   String? _inputMessage;
   Timer? _timer;
+  int _lastRemaining = 0;
 
   @override
   void initState() {
     super.initState();
     // Refresh the visible countdown only; the Bloc owns the actual gate.
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && context.read<AuthBloc>().state.retryDeadline != null) {
-        setState(() {});
+      if (!mounted) return;
+      final remaining = context.read<AuthBloc>().remainingSeconds;
+      if (remaining != _lastRemaining) {
+        setState(() => _lastRemaining = remaining);
       }
     });
   }
@@ -89,7 +92,7 @@ class _AuthScreenState extends State<_AuthScreen> {
             subtitle: Text('Akses operasional dan offline belum diaktifkan. Gunakan akun development yang diizinkan.'))),
           const SizedBox(height: 16),
           if (message != null) Padding(padding: const EdgeInsets.only(bottom: 12),
-            child: Semantics(liveRegion: true, child: Text(message!, style: TextStyle(color: colors.onSurface)))),
+            child: Semantics(liveRegion: true, child: Text(message, style: TextStyle(color: colors.onSurface)))),
           if (state.busy) const LinearProgressIndicator(),
           if (!state.ready)
             FilledButton(onPressed: state.busy ? null : bloc.initialize, child: const Text('Siapkan penyimpanan sesi'))
