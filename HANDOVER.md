@@ -44,3 +44,6 @@ Batch 03 contract/read/download foundation and test sources authored. Next Batch
 
 ## Checkpoint 012
 Read docs/GPS_DEVICE_CONTRACT.md. Batch 04 read-only device contracts and staged unverified download authored. Demo vehicle/GPS inventory read-only; scanner/picker unchanged. Add deferred test sources; then Batch 05 Vehicle Device Assignment. Do not enable operational storage or assignment until authorization, pagination and unassigned central-stock scope confirmed. No CI.
+
+## Checkpoint 013
+Batch 04 read-only GPS foundation and deferred tests authored. Continue Batch 05 Vehicle Device Assignment discovery (exact endpoints and payloads from Swagger). Do not infer availability from active or absence of assignment, or dispatch offline changes. Encrypted account-bound storage and session/permission policy remain outstanding. All NOT TESTED.

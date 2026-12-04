@@ -77,3 +77,7 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 
 - Three approved read endpoints authored, full/summary models, shared vehicle/device sensor/config parser, scoped read adapter and bounded data-only pagination candidate staging. No completeness guarantee, persistent GPS store or live wiring. Assignment evidence is advisory only.
 - Demo GPS create/edit removed, existing data retained, synthetic seed if empty. Test sources follow. All NOT TESTED.
+
+## Checkpoint 013 — GPS deferred verification sources
+
+- Added GPS contract, scope, identity, assignment evidence and bounded candidate-download unit test sources. No execution. Batch 04 foundation authored; actual device inventory/persistence and unassigned eligibility remain gated. No real API calls, build or CI.
