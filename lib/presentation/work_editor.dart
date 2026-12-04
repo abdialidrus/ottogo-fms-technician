@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../domain/work_session.dart';
 import 'app.dart' show kindLabel;
 import 'work_controller.dart';
+import 'inventory_screen.dart';
+import '../domain/inventory.dart';
 
 class WorkEditor extends StatefulWidget {
   const WorkEditor({super.key, required this.initial});
@@ -115,6 +117,16 @@ class _WorkEditorState extends State<WorkEditor> {
     }
   }
 
+  Future<void> _pick(InventoryKind kind, TextEditingController target) async {
+    final selected = await Navigator.of(context).push<InventoryEntry>(
+      MaterialPageRoute(builder: (_) => Scaffold(
+        appBar: AppBar(title: const Text('Pilih dari inventory lokal')),
+        body: InventoryScreen(kind: kind, picking: true),
+      )),
+    );
+    if (mounted && selected != null) target.text = selected.identifier;
+  }
+
   Widget _field(TextEditingController controller, String label,
       {int lines = 1, bool numeric = false}) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
@@ -134,7 +146,13 @@ class _WorkEditorState extends State<WorkEditor> {
         Text(_readOnly ? 'Selesai lokal · Belum dikirim' : 'Draft lokal · Simpan secara berkala'),
         const SizedBox(height: 16),
         _field(_unit, 'Identitas kendaraan'),
+        if (!_readOnly) OutlinedButton(onPressed: _saving ? null : () => _pick(InventoryKind.vehicle, _unit),
+          child: const Text('Pilih kendaraan lokal')),
+        const SizedBox(height: 12),
         _field(_device, 'Identitas GPS / External ID'),
+        if (!_readOnly) OutlinedButton(onPressed: _saving ? null : () => _pick(InventoryKind.device, _device),
+          child: const Text('Pilih GPS lokal')),
+        const SizedBox(height: 12),
         _field(_notes, 'Catatan kondisi, tindakan dan hasil', lines: 4),
         if (widget.initial.kind == WorkKind.calibration) ...[
           _field(_capacity, 'Kapasitas tangki (L)', numeric: true),

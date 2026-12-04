@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'data/sqlite_work_repository.dart';
 import 'presentation/app.dart';
 import 'presentation/work_controller.dart';
+import 'presentation/inventory_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,8 +14,11 @@ Future<void> main() async {
   }
   try {
     final repository = await SqliteWorkRepository.openDemo();
-    runApp(ChangeNotifierProvider(
-      create: (_) => WorkController(repository)..refresh(),
+    runApp(MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => WorkController(repository)..refresh()),
+        ChangeNotifierProvider(create: (_) => InventoryController(repository.inventory)..refresh()),
+      ],
       child: const TechnicianApp(),
     ));
   } catch (_) {

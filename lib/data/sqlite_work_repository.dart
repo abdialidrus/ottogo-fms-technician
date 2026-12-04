@@ -3,17 +3,22 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import '../domain/work_repository.dart';
 import '../domain/work_session.dart';
+import 'sqlite_inventory_repository.dart';
 
 /// Isolated synthetic-data workspace. Never open this database for a real account.
 /// Real deployment requires encrypted, account/site-scoped storage and auth.
 class SqliteWorkRepository implements WorkRepository {
   SqliteWorkRepository(this._db);
   final Database _db;
+  SqliteInventoryRepository get inventory => SqliteInventoryRepository(_db);
 
   static Future<SqliteWorkRepository> openDemo() async {
     final db = await openDatabase(
       p.join(await getDatabasesPath(), 'fms_technician_demo_v1.db'),
-      version: 1,
+      version: 2,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) await SqliteInventoryRepository.createSchema(db);
+      },
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
         await db.execute('''
@@ -33,6 +38,7 @@ class SqliteWorkRepository implements WorkRepository {
           )
         ''');
         await db.execute('CREATE INDEX work_updated_idx ON work_sessions(updated_at)');
+        await SqliteInventoryRepository.createSchema(db);
       },
     );
     return SqliteWorkRepository(db);

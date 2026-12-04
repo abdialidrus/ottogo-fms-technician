@@ -5,6 +5,8 @@ import '../domain/work_session.dart';
 import 'work_controller.dart';
 import 'work_editor.dart';
 import 'scanner_screen.dart';
+import 'inventory_screen.dart';
+import '../domain/inventory.dart';
 
 ThemeData technicianTheme() => ThemeData(
   useMaterial3: true,
@@ -78,7 +80,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
   Widget build(BuildContext context) {
     final state = context.watch<WorkController>();
     return Scaffold(
-      appBar: AppBar(title: Text(['FMS Technician', 'Aktivitas', 'Sinkronisasi'][tab]),
+      appBar: AppBar(title: Text(['FMS Technician', 'Kendaraan', 'Perangkat', 'Aktivitas', 'Sinkronisasi'][tab]),
         actions: [IconButton(tooltip: 'Muat ulang data lokal',
           onPressed: state.busy ? null : state.refresh, icon: const Icon(Icons.refresh))]),
       body: SafeArea(child: Column(children: [
@@ -94,7 +96,9 @@ class _TechnicianShellState extends State<TechnicianShell> {
               FilledButton(onPressed: state.refresh, child: const Text('Coba lagi')))
           : switch (tab) {
             0 => _home(state),
-            1 => _activity(state),
+            1 => const InventoryScreen(kind: InventoryKind.vehicle),
+            2 => const InventoryScreen(kind: InventoryKind.device),
+            3 => _activity(state),
             _ => _sync(state),
           }),
       ])),
@@ -102,6 +106,8 @@ class _TechnicianShellState extends State<TechnicianShell> {
         onDestinationSelected: (value) => setState(() => tab = value),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Beranda'),
+          NavigationDestination(icon: Icon(Icons.local_shipping_outlined), label: 'Kendaraan'),
+          NavigationDestination(icon: Icon(Icons.sensors), label: 'GPS'),
           NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Aktivitas'),
           NavigationDestination(icon: Icon(Icons.sync), label: 'Sync'),
         ]),
