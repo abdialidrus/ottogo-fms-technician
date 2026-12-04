@@ -190,3 +190,6 @@ Auth preview, dashboard and navigation localized; shared presentation labels/fai
 
 ## Checkpoint 044 — ESA-09.4B field consumers authored
 Inventory/detail, activity, scanner/manual/resolution and Sync Center localized; shared components, explicit UTC timestamps, locale counts, picker snapshot guard. Five tests authored, NOT TESTED. ESA-09.4 remains in progress; next ESA-09.4C work editor/fuel/history and final localization review. Generated DI/l10n, lockfile, native and operational gates unchanged.
+
+## Checkpoint 045 — DOC-01 approved scope / provisional Batch 11
+Six product decisions confirmed by user. FAP technical only, technician BAST finalization, fill allowed missing fields, wet signature conditional, offline PDF/permitted export, propose atomic finalization. Actual API documentation unavailable; use synthetic mock-first development, not invented DTOs/routes. DOC-01 scope documented; actual API discovery OPEN, DOC-02 provisional requirements documented. No executable feature/dependency/schema changes or tests. See docs/DOCUMENTS_PRODUCT_SCOPE.md and DOCUMENTS_API_DISCOVERY.md. Resume ESA-09.4C/ESA-10, then DOC-03A mock domain/list/detail and DOC-04A mock signature/handover as planned; operational gates unchanged.

@@ -86,3 +86,5 @@ Checkpoint 042: ESA-09.3 native localization foundation authored; generated sour
 Checkpoint 043: ESA-09.4A auth/dashboard localized consumers authored; split remaining migration into ESA-09.4B inventory/activity/scanner/sync and ESA-09.4C editor/fuel/history review. ESA-09.4 remains open.
 
 Checkpoint 044: ESA-09.4B field consumers authored; ESA-09.4C remains pending. No runtime acceptance.
+
+Checkpoint 045: DOC-01 scope approved; Batch 11 actual API discovery deferred, mock-first route documented separately. ESA-09.4C and ESA-10 remain next for original engineering adoption, then DOC-03A/04A demo slices. See DOCUMENTS_PRODUCT_SCOPE.md and DOCUMENTS_API_DISCOVERY.md. No dependencies or executable feature added; local acceptance pending.

@@ -111,3 +111,5 @@ Checkpoint 042 (ESA-09.3): ID/EN native localization foundation and safe startup
 Checkpoint 043 (ESA-09.4A): authentication and dashboard localization/component consumers authored; five tests written, NOT TESTED. Feature localization still in progress. Next ESA-09.4B.
 
 Checkpoint 044 (ESA-09.4B): field inventory/activity/scanner/sync consumers localized, five test cases written, NOT TESTED. Next ESA-09.4C.
+
+Checkpoint 045 (DOC-01): FAP/BAST scope confirmed; Batch 11 API discovery provisional, mock-first synthetic development approved. See docs/DOCUMENTS_PRODUCT_SCOPE.md and docs/DOCUMENTS_API_DISCOVERY.md. No runtime feature yet. Resume ESA-09.4C and ESA-10, then document demo slices; operational integration gated by API/storage/session/outbox verification.
