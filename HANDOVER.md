@@ -93,3 +93,6 @@ Next: Batch 10. Review docs/SYNC_PROTOCOL.md and actual source before implementi
 ## Checkpoint 023 — M10.1 complete (static audit)
 
 Read docs/OFFLINE_ARCHITECTURE_PLAN.md for pinned source evidence, target logical schema, operation gates and ordered acceptance criteria. Next M10.2: review encrypted SQLite engine compatibility/licensing/native key lifecycle; implement isolated operational storage foundation without real data or dispatch. Do not migrate demo DB; keep offline restore blocked until policy confirmed. M10.3 session coordinator follows. Preserve Provider/Dio and prior scope decisions. All tests deferred to user's local laptop.
+
+## Checkpoint 024 — ESA-01 complete (documentation)
+Read docs/ENGINEERING_STANDARD_ADOPTION.md and AGENTS.md first. Next ESA-02; inspect actual dependencies/toolchain and prepare FVM/manifest/lint/native setup without inventing a lockfile or generated code. Local resolution/generation/testing remains pending user's laptop. Preserve legacy demo while migrating feature slices; no operational mutation or live data activation. Resume M10.2 with Drift and independently verified encryption after alignment. Historical Provider/raw SQL recommendations superseded.

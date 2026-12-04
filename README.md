@@ -65,3 +65,5 @@ Batch 07 Fuel Calibration: scoped read contracts, snapshot interface, local poin
 Batch 07 adaptive local point editor and synthetic deferred contract/widget tests authored; standalone only. No real data persistence, dispatch, or operational route. Batch 08 Device Diagnostics & Maintenance is deferred (Checkpoint 021). Batch 09 Secure Commands is excluded (Checkpoint 022). Batch 10 Offline Synchronization and operational integration are next. Previously approved vehicle-scoped odometer synchronization remains in scope; no arbitrary GPS commands.
 
 M10.1 offline architecture static audit completed (Checkpoint 023). See docs/OFFLINE_ARCHITECTURE_PLAN.md for findings, proposed encrypted storage architecture and operation-specific gates. Next M10.2. Operational app remains locked; no testing executed.
+
+Checkpoint 024: [Engineering standard adoption (ADR-001)](docs/ENGINEERING_STANDARD_ADOPTION.md) is the current target. ESA-01 documented; ESA-02 next, before M10.2. Existing source still uses legacy Provider/sqflite demo; target stack not yet installed or verified. See AGENTS.md for project rules.

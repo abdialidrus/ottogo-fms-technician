@@ -82,3 +82,6 @@ One in-flight operation per coordinated dispatcher initially; do not claim depen
 | M12–13 | Static review, local build/test instructions and fixtures; user executes all tests locally. No claim of acceptance until results. |
 
 M10.2–M10.3 are prerequisites for real data persistence; parallel contract discovery may proceed. Required local test matrix: wrong/missing key, DB rollback and interrupted writes, logout races, two account/workspace isolation, offline expiry, partial download, duplicate scans, recovery after app kill, dependent operations, 401/403/429/timeout, ambiguous mutation outcomes, responsive portrait and accessibility. Native integration tests and real staging smoke tests require separately authorized controlled fixtures; no GitHub Actions.
+
+## Checkpoint 024 supersession note
+This audit describes its pinned historical baseline. ADR-001 (ENGINEERING_STANDARD_ADOPTION.md) supersedes the recommendation to preserve Provider and raw SQL for operational storage. Use BLoC/Cubit and Drift with separately reviewed encrypted engine. Insert ESA-01–10 before M10.2; all storage/session/dispatch gates and existing scope remain. No source change or verification yet.

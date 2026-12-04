@@ -127,3 +127,6 @@ Preserve batch numbering and historical checkpoints. Batch 06 remains excluded; 
 ## Checkpoint 023 — M10.1 offline architecture audit complete
 
 Static audit at 90b7afff recorded in docs/OFFLINE_ARCHITECTURE_PLAN.md. Existing demo/auth preview remains isolated. P0 gates: encrypted storage, session/authorization policy, operational composition, typed multi-operation outbox and verified mutation transport. Next M10.2 encrypted local database foundation, subject to engine/native compatibility review. Documentation only; no tests, analyzer, build, live API, or CI.
+
+## Checkpoint 024 — ESA-01 engineering standard adoption
+User-supplied Flutter Mobile Engineering Standard v1.0 reviewed. ADR-001 and AGENTS.md recorded; target replaces Provider/raw SQL with BLoC/Cubit and Drift for operational app, feature-first Clean Architecture and standard tooling. ESA-02 next; M10.2 held until alignment foundation. Existing contracts/tests preserved. Documentation only; NOT TESTED; no dependency resolution, generation, build, CI or API calls.
