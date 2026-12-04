@@ -139,3 +139,6 @@ Added native pure Dart sealed Result/Failure, typed immutable metadata with safe
 
 ## Checkpoint 027 — ESA-04 networking foundation authored
 Added validated FMS HTTPS /api/ configuration, typed ApiClient, Dio factory and final transport guard, error transformer, Failure/Retry-After mapping, 16 synthetic test cases. Dio ^5.11.1 constraint authored; no resolution. Legacy adapters unchanged; no dispatch or live calls. See docs/NETWORKING.md. NOT TESTED; next ESA-05 DI foundation.
+
+## Checkpoint 028 — ESA-05 DI/config foundation authored
+Added explicit environment/AppConfig, isolated GetIt owner, Injectable network module/initializer, lazy ApiClient ownership, shared async disposal and startup cleanup. Four dependency constraints added, 11 deferred test cases. Generated injection.config.dart and lockfile absent: generation/compilation acceptance blocked until actual local tooling. No legacy main/feature change or dispatch. See docs/DEPENDENCY_INJECTION.md. Next ESA-06.

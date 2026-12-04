@@ -105,3 +105,6 @@ Read docs/CORE_DOMAIN.md and lib/core/domain before ESA-04. Implement secure Api
 
 ## Checkpoint 027 — ESA-04 authored (local acceptance pending)
 Read docs/NETWORKING.md. New ApiClient owns guarded Dio, exact endpoint status and safe failure mapping. No operational consumers; migrate in ESA-08, preserving FMS auth and response contracts. Next ESA-05 GetIt/Injectable composition, validated config, resource disposal. Actual dependency resolution, lockfile and generated registration must come from local toolchain. No tests, analyzer, builds, live API or CI. Existing release gates remain.
+
+## Checkpoint 028 — ESA-05 authored (generation and acceptance pending)
+Read docs/DEPENDENCY_INJECTION.md. AppDependencies.initialize is composition-only, createAppDependencies uses actual generated initializer; lib/app/di/injection.config.dart intentionally absent until fvm dart run build_runner build locally. Do not handwrite or bypass it. Native flavor binding in ESA-07, feature factory registration in ESA-06. Existing main and session gates unchanged. No tests/analyzer/build/API/CI. Next ESA-06 BLoC/Cubit; preserve legacy preview while migrating.

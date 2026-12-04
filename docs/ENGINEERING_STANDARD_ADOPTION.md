@@ -52,3 +52,5 @@ Checkpoint 025: ESA-02 configuration authored; see TOOLCHAIN.md for provisional 
 Checkpoint 026: ESA-03 pure Dart domain contracts and test sources authored. See CORE_DOMAIN.md for typed metadata policy and migration boundary. Next ESA-04; no runtime acceptance claimed.
 
 Checkpoint 027: ESA-04 secure networking foundation authored, see NETWORKING.md. Dio reference constraint updated; local compatibility, tests and feature adoption pending. Next ESA-05.
+
+Checkpoint 028: ESA-05 DI/config foundation authored; see DEPENDENCY_INJECTION.md. Actual generated registration and lockfile pending; no verified compilation. Next ESA-06.

@@ -77,3 +77,5 @@ Checkpoint 025 (ESA-02): initial FVM pin, SDK constraints, Very Good Analysis wi
 Checkpoint 026 (ESA-03): pure Dart core Result/Failure/UseCase contracts authored; 17 mirrored synthetic test cases written, not executed. See docs/CORE_DOMAIN.md. No feature migration or dependency changes yet; next ESA-04.
 
 Checkpoint 027 (ESA-04): secure networking core and fake-adapter test sources authored; Dio ^5.11.1 constraint, not resolved. See docs/NETWORKING.md. Existing adapters unchanged; no live API or verification. Next ESA-05.
+
+Checkpoint 028 (ESA-05): AppConfig, isolated GetIt/Injectable registration and resource ownership authored. See docs/DEPENDENCY_INJECTION.md. Actual dependency resolution and generated injection.config.dart pending local build_runner; analyzer/full suite cannot pass before generation. New DI not wired into legacy main. 11 test cases written, NOT TESTED. Next ESA-06.
