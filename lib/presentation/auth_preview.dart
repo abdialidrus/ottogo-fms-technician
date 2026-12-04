@@ -5,7 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../features/authentication/domain/auth_repository.dart';
 import '../features/authentication/presentation/auth_failure_message.dart';
 import '../features/authentication/presentation/bloc/auth_bloc.dart';
-import 'app.dart' show technicianTheme;
+import '../core/design_system/theme/app_theme.dart';
 
 class AuthPreviewApp extends StatelessWidget {
   const AuthPreviewApp({super.key, required this.createBloc});
@@ -18,7 +18,7 @@ class AuthPreviewApp extends StatelessWidget {
       return bloc;
     },
     child: RoutedApp(
-      title: 'FMS Technician — Auth Preview', theme: technicianTheme(),
+      title: 'FMS Technician — Auth Preview', theme: AppTheme.light, darkTheme: AppTheme.dark,
       home: const _AuthScreen(),
     ),
   );

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/design_system/tokens/app_tokens.dart';
+
 enum LayoutWidth { compact, medium, expanded }
 
 /// Logical layout constraints, not hardware identity or orientation.
@@ -18,7 +20,7 @@ abstract final class TechnicianLayout {
   static bool useRail(double width, double height, double textScale) =>
     width >= railStart && height >= 640 && textScale <= 1.5;
 
-  static double inset(double width) => widthClass(width) == LayoutWidth.compact ? 16 : 24;
+  static double inset(double width) => widthClass(width) == LayoutWidth.compact ? AppTokens.spaceLg : AppTokens.spaceXl;
 
   static int cardColumns(double width, double textScale) =>
     width >= compactEnd && textScale <= 1.5 ? 2 : 1;
@@ -46,7 +48,7 @@ class AdaptiveCards extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
     final columns = TechnicianLayout.cardColumns(constraints.maxWidth,
       MediaQuery.textScalerOf(context).scale(16) / 16);
-    const gap = 12.0;
+    const gap = AppTokens.spaceMd;
     final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
     return Wrap(spacing: gap, runSpacing: gap,
       children: [for (final child in children) SizedBox(width: width, child: child)]);

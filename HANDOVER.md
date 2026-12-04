@@ -141,3 +141,6 @@ Read docs/SCANNER_SYNC_MIGRATION.md and SYNC_PROTOCOL.md. Scanner and Sync Cente
 
 ## Checkpoint 039 — ESA-08.8 review authored, ESA-09.1 next
 Read docs/ESA08_ARCHITECTURE_REVIEW.md and engineering standard sections 9, 12–15. Source corrections verified by Git refs only; targeted static review, whole-tree connector audit exceeded call limit, no compiler/analyzer/tests. Do not delete legacy baseline before actual consumer and parity review. Next ESA-09.1 FMS-specific semantic tokens and Material3 light/dark theme; proposed ESA-09.2 components, ESA-09.3 localization scaffolding, ESA-09.4 migration/review. Generated DI/lockfile/native remain blockers; no fabricated generated sources. Operational routes, real persistence, auth lease and all mutations remain gated.
+
+## Checkpoint 040 — ESA-09.1 authored, ESA-09.2 next
+Read docs/DESIGN_SYSTEM.md and engineering standard section 9. FMS existing teal retained; AppTheme, AppTokens and AppSemanticColors available, RoutedApp follows system brightness. Next implement eight reusable caller-owned presentation components; no business-state mapping or fetch/permission logic. Localization and complete consumer migration pending. No tests/analyzer/build/generation/CI/live API; DI/lockfile/native and operational gates unchanged.

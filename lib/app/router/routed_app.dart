@@ -10,11 +10,15 @@ final class RoutedApp extends StatefulWidget {
     required this.title,
     required this.theme,
     required this.home,
+    this.darkTheme,
+    this.themeMode = ThemeMode.system,
     super.key,
   });
 
   final String title;
   final ThemeData theme;
+  final ThemeData? darkTheme;
+  final ThemeMode themeMode;
   final Widget home;
 
   @override
@@ -40,6 +44,8 @@ final class _RoutedAppState extends State<RoutedApp> {
   Widget build(BuildContext context) => MaterialApp.router(
     title: widget.title,
     theme: widget.theme,
+    darkTheme: widget.darkTheme,
+    themeMode: widget.themeMode,
     debugShowCheckedModeBanner: false,
     routerConfig: _router,
   );

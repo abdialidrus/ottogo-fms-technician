@@ -101,3 +101,5 @@ Checkpoint 037 (ESA-08.6): guarded fuel reads and in-memory typed draft/Cubit re
 Checkpoint 038 (ESA-08.7): typed demo scan resolution and read-only Sync Center projection authored, 12 tests written, NOT TESTED. No dispatch or durable storage change. See docs/SCANNER_SYNC_MIGRATION.md. Next ESA-08.8.
 
 Checkpoint 039 (ESA-08.8): targeted architecture review and corrective refactors authored. ESA-08 source milestones 9/9; local acceptance OPEN. See docs/ESA08_ARCHITECTURE_REVIEW.md for retained legacy and known debt. Next ESA-09.1 design foundation. No runtime verification.
+
+Checkpoint 040 (ESA-09.1): Material 3 visual foundation with light/dark system theme, semantic colors and tokens authored. Six tests written, NOT TESTED. See docs/DESIGN_SYSTEM.md. Next ESA-09.2.

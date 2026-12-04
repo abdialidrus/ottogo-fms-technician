@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import '../app/router/routed_app.dart';
+import '../core/design_system/theme/app_theme.dart';
 import '../domain/work_session.dart';
 import '../features/work_sessions/presentation/bloc/demo_work_bloc.dart';
 import '../features/work_sessions/presentation/bloc/demo_work_state.dart';
@@ -17,11 +18,8 @@ import 'sync_center.dart';
 import 'activity_screen.dart';
 import 'adaptive_layout.dart';
 
-ThemeData technicianTheme() => ThemeData(
-  useMaterial3: true,
-  colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B71)),
-  inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
-);
+/// Compatibility helper for existing widget fixtures.
+ThemeData technicianTheme() => AppTheme.light;
 
 class LockedApp extends StatelessWidget {
   const LockedApp({super.key, this.message =
@@ -29,7 +27,7 @@ class LockedApp extends StatelessWidget {
   final String message;
   @override
   Widget build(BuildContext context) => RoutedApp(
-    title: 'FMS Technician', theme: technicianTheme(), home: Scaffold(
+    title: 'FMS Technician', theme: AppTheme.light, darkTheme: AppTheme.dark, home: Scaffold(
       appBar: AppBar(title: const Text('FMS Technician')),
       body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
         child: ListView(padding: const EdgeInsets.all(24), children: [Text(message)]))),
@@ -41,7 +39,7 @@ class TechnicianApp extends StatelessWidget {
   const TechnicianApp({super.key});
   @override
   Widget build(BuildContext context) => RoutedApp(
-    title: 'FMS Technician', theme: technicianTheme(),
+    title: 'FMS Technician', theme: AppTheme.light, darkTheme: AppTheme.dark,
     home: const TechnicianShell(),
   );
 }

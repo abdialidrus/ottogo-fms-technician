@@ -175,3 +175,6 @@ Typed demo capture/resolution, multiple-barcode rejection, snapshot-bound scan s
 
 ## Checkpoint 039 — ESA-08.8 architecture/legacy review authored
 Targeted static review and corrective commits: remove work-screen circular imports, shared master scope guard and full-span base URL validation, shared pagination failure mapper, clarify external configuration documentation. One additional regression test plus three invalid URL fixtures; NOT TESTED. Legacy adapters/stores retained until verified consumer/parity review, no operational registration. ESA-08 source authoring/review 9/9; acceptance OPEN. See docs/ESA08_ARCHITECTURE_REVIEW.md. Next ESA-09.1 visual foundation, then components/localization/consumer migration. No tests/analyzer/build/CI/live API.
+
+## Checkpoint 040 — ESA-09.1 visual foundation authored
+FMS-specific Material3 light/dark themes, semantic ThemeExtension, centralized spacing/radius/typography/target policy, system brightness integration for demo/auth/locked shells. Six tests authored, NOT TESTED. Existing layout thresholds and operational gates retained. See docs/DESIGN_SYSTEM.md. Next ESA-09.2 reusable components.
