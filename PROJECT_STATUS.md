@@ -1,12 +1,17 @@
 # Project status
 
-2026-12-04 — Greenfield repository initialized. Implementation in progress; all runtime verification deferred to maintainer laptop.
+2026-12-04 — Greenfield development preview. All runtime verification deferred to maintainer laptop.
 
-- M0: new Git baseline; original handoff retained outside repo. Flutter/Dart constraints selected; toolchain and native build NOT VERIFIED.
-- M1: product direction confirmed; backend documentation pending review.
-- M2/M3: initial domain model, repository contract, isolated demo SQLite and transactional outbox implemented. Production security/sync not implemented.
-- M4/M5: inventory and API adapters not implemented.
-- M6: initial local work session domain and validation implemented; workflows pending UI.
-- M7/M8: pending.
+| Milestone | Status |
+| --- | --- |
+| M0 | New main baseline initialized; native bootstrap script authored; toolchain, generated native platform files, dependency lockfile and builds pending local verification |
+| M1 | Product direction confirmed; sanitized Swagger/OpenAPI or Postman missing |
+| M2 | Provider shell/theme and locked-by-default demo entry implemented; production auth, network and encryption pending |
+| M3 | Demo SQLite work session store and transactional outbox implemented; no server push/pull, scope security, retry, ID mapping or conflict resolution |
+| M4 | Vehicle inventory and API integration pending |
+| M5 | Scanner and manual identifier input implemented; device inventory, assignment, configuration and API integration pending |
+| M6 | Initial local installation/maintenance notes and calibration capture, draft/resume, local completion implemented; structured checklists, SOP, diagnostics and server records pending |
+| M7 | Initial home, activity and sync queue UI implemented; full app shell and field hardening pending |
+| M8 | NOT STARTED |
 
-No tests, analyzer, code generation or builds executed. No GitHub Actions.
+No tests, analyzer, code generation or builds executed. No GitHub Actions. Preview uses plaintext isolated SQLite for synthetic data only. No production use. Explicit save is required; unsaved input may be lost on process death. Demo scanner records unverified identifiers. No real login, live telemetry, secure commands or synchronization.

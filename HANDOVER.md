@@ -1,5 +1,13 @@
 # Handover
 
-Continue from current main HEAD, without CI. Read PROJECT_STATUS.md and docs/ARCHITECTURE.md. Preserve committed work.
+Continue from current main HEAD. No GitHub Actions; do not run tests remotely. Read PROJECT_STATUS.md and docs/ARCHITECTURE.md.
 
-Next: create a demo-only application shell and local work-session editor, then add reference inventory, scanner and activity UI. Verify native bootstrap locally. Obtain sanitized backend contracts before production auth and API mutations. Never put actual fleet data in demo mode. All tests are written for manual local execution, not GitHub.
+Current preview: Flutter Dart source, native bootstrap script, local work session domain/repository, demo SQLite and atomic completion/outbox, activity, scanner, editor, unit tests. All implementation is NOT TESTED. Default launch is locked; FMS_DEMO_MODE=true is for synthetic data only.
+
+Next steps:
+1. Add local vehicle/device inventory with stable IDs, exact identifier lookup, explicit site scope and draft operations; no fabricated backend calls.
+2. Expand structured installation/maintenance/calibration capture and durable draft autosave, recovery and revision checks.
+3. Review sanitized backend OpenAPI/Postman, then build real authenticated scoped/encrypted repository and network adapters. Confirm idempotency, identity mapping, conflict detection and data acquisition/assignment/calibration contracts before sync dispatch.
+4. Implement sync center recovery and verified completion semantics, then pilot and hardening. Keep secure device commands online-only and gated.
+
+Native bootstrap is local; maintainer must generate and review Android/iOS files, resolve dependencies, analyze, test and build later. No actual customer data in demo.

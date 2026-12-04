@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Generate native platform templates locally without running tests/builds.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [ -e android ] || [ -e ios ]; then
+  echo "Native directories already exist; refusing to overwrite." >&2
+  exit 1
+fi
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+flutter create --no-pub --platforms=android,ios --org id.ottogo --project-name ottogo_fms_technician "$tmp/ottogo_fms_technician"
+python3 - "$tmp/ottogo_fms_technician" <<'PY'
+import pathlib, sys, xml.etree.ElementTree as ET, plistlib, shutil
+root = pathlib.Path(sys.argv[1])
+manifest = root / 'android/app/src/main/AndroidManifest.xml'
+text = manifest.read_text()
+text = text.replace('<application', '<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.INTERNET" />\n    <application android:allowBackup="false"', 1)
+manifest.write_text(text)
+ET.parse(manifest)
+plist = root / 'ios/Runner/Info.plist'
+with plist.open('rb') as f:
+    data = plistlib.load(f)
+data['NSCameraUsageDescription'] = 'Scan label perangkat untuk pencatatan pekerjaan teknisi.'
+with plist.open('wb') as f:
+    plistlib.dump(data, f, sort_keys=False)
+for name in ('android', 'ios'):
+    shutil.copytree(root / name, pathlib.Path(name))
+PY
+echo "Native templates generated. Review native signing, backups and permissions before committing."

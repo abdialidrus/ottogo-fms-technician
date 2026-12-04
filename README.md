@@ -2,6 +2,24 @@
 
 Offline-first field application for internal TWKA technicians: GPS installation, maintenance and fuel calibration.
 
-Development repository. No production credentials or customer data. No GitHub Actions or remote tests; all runtime verification is deferred to the maintainer's local machine. Backend contracts are not yet verified. Do not use development builds for live field records.
+**Development preview only. Do not enter real fleet data, identifiers or customer information.** Default launch is locked because production auth and encrypted account-scoped storage are not yet implemented. Demo mode is explicitly opt-in, stores synthetic records locally and does not contact any backend.
 
-See PROJECT_STATUS.md and HANDOVER.md as the implementation progresses.
+## Local setup (macOS/Linux)
+Use Flutter >=3.41 and Dart ^3.11. Exact Flutter pin and dependency lockfile are pending local verification. Native Android/iOS templates are generated on your machine; no native project files are included yet.
+
+    git clone https://github.com/abdialidrus/ottogo-fms-technician.git
+    cd ottogo-fms-technician
+    bash tool/bootstrap_platforms.sh
+    flutter pub get
+    flutter run --dart-define=FMS_DEMO_MODE=true
+
+Use a physical Android device for camera checks. For default locked mode, omit the dart-define. Native bootstrap generates directories only when neither exists. Review and commit the generated native configuration and pubspec.lock after local validation. iOS signing is not configured.
+
+## Current preview
+- Work sessions for installation, maintenance and manual fuel measurement.
+- Barcode/QR capture with manual fallback; no lookup or assignment claim.
+- Explicit draft save/resume, local completion and immutable outbox snapshot in one SQLite transaction.
+- Activity history and read-only sync queue, with no network dispatch.
+
+## Deferred verification
+Run flutter analyze, flutter test and native builds only locally when ready. No GitHub Actions. Source has not been compiled or tested. See PROJECT_STATUS.md, HANDOVER.md and docs/ARCHITECTURE.md.
