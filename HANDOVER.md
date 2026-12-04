@@ -29,3 +29,6 @@ Auth Batch 01 documented in docs/AUTH_CONTRACT.md. Data/domain foundation author
 
 ## Checkpoint 007
 Batch 01 implemented as isolated online auth preview. Continue Batch 02 organization/master data contract discovery; then scoped inventory persistence and vehicle/device contracts. Do not open operational workspace until account isolation, encrypted persistence, offline authorization and actual role/scope rules are confirmed. User excluded change password, SSO and mobile session endpoints for now. No live tests or CI; do not commit credentials or API keys.
+
+## Checkpoint 008
+Read docs/MASTER_DATA_CONTRACT.md. Batch 02 contracts and master read/download/storage foundation authored. Add contract, pagination, atomic replacement and partition tests. No live wiring until scope and encrypted persistence are resolved. Next API discovery: Batch 03 Vehicle Management. No tests on GitHub.

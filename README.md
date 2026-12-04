@@ -37,3 +37,5 @@ Sync Center now shows persisted state and attempt counts; activity history suppo
     flutter run --dart-define=FMS_AUTH_PREVIEW=true --dart-define=FMS_API_ORIGIN=https://YOUR_DEV_HOST
 
 Do not combine with FMS_DEMO_MODE. Use an authorized development technician account; no secrets in dart-defines. Login/profile/logout only, no inventory or work data access. Every launch requires online login; no token restoration yet. Native secure storage configuration must be verified locally. See docs/AUTH_CONTRACT.md. No live requests or tests were executed during authoring.
+
+Batch 02 master data read adapters and staged download foundation are authored (docs/MASTER_DATA_CONTRACT.md). Synthetic snapshot storage is not registered with the app; no real data cache or offline authorization yet.

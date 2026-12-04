@@ -5,7 +5,7 @@
 | Milestone | Status |
 | --- | --- |
 | M0 | New main baseline initialized; native bootstrap script authored; toolchain, generated native platform files, dependency lockfile and builds pending local verification |
-| M1 | Product direction confirmed; Batch 01 auth examples received; other API contracts pending |
+| M1 | Product direction confirmed; Batch 01 auth and Batch 02 master data examples received; vehicle/device contracts pending |
 | M2 | Provider shell/theme and locked-by-default demo entry implemented; isolated online auth preview implemented; production authorization, encrypted scoped storage pending |
 | M3 | Demo SQLite work session store and transactional outbox implemented; no server push/pull, scope security, retry, ID mapping or conflict resolution |
 | M4 | Synthetic local vehicle inventory create/edit/search and picker implemented; real vehicle contracts, remote identity, assignment and API integration pending |
@@ -54,3 +54,8 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 
 - Explicit FMS_AUTH_PREVIEW mode, login, profile permission display, manual refresh, rate-limit countdown and logout. Mutually exclusive with demo mode; normal operational mode remains locked. Secure storage token cleared at startup; fresh online login required. No offline authorization or account DB migration.
 - Unit test sources for auth contracts, conservative permissions, secure storage failure, identity mismatch, logout/401 and rate limit. All NOT TESTED; no live API calls, analyzer, build or CI. Native secure-storage setup, login security scheme and real technician contract variants remain unverified.
+
+## Checkpoint 008 — master data contract foundation
+
+- All six approved Batch 02 read endpoints implemented as typed domain models, endpoint-specific parsers and Dio remote adapter. Full-download coordinator rejects inconsistent pagination and stages all four datasets before replacement. Scoped synthetic SQLite snapshot adapter authored but not wired; no real data persisted.
+- No live API, CI, build or test execution. Production encryption, validated account/site scope, session coordination and offline picker remain pending. Test sources follow.
