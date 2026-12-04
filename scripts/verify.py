@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local mandatory quality gate. Never provisions SDK, commits or repairs source."""
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -279,17 +280,26 @@ def verify(seed):
     print("PASS: mandatory local verification; native build/runtime acceptance separate.")
 
 
+@contextmanager
+def verification_lock():
+    # Shared by both entrypoints. Manual writers remain outside this lock.
+    path = Path(os.fsdecode(git("rev-parse", "--git-path", "fms-local-verify.lock")).strip())
+    lock = path if path.is_absolute() else ROOT / path
+    lock.mkdir()
+    try:
+        yield
+    finally:
+        try:
+            lock.rmdir()
+        except OSError as exc:
+            print(f"Lock cleanup failed: {exc}", file=sys.stderr)
+
+
 def main(argv=None):
     args = parse_args(argv)
-    lock = None
-    acquired = False
     try:
-        # Worktree-specific lock; cooperating verifier only, not manual writers.
-        path = Path(os.fsdecode(git("rev-parse", "--git-path", "fms-local-verify.lock")).strip())
-        lock = path if path.is_absolute() else ROOT / path
-        lock.mkdir()
-        acquired = True
-        verify(args.randomize_seed)
+        with verification_lock():
+            verify(args.randomize_seed)
         return 0
     except subprocess.CalledProcessError as exc:
         print(f"FAILED command (exit {exc.returncode}); outputs preserved.", file=sys.stderr)
@@ -299,12 +309,6 @@ def main(argv=None):
         return 1
     except KeyboardInterrupt:
         return 130
-    finally:
-        if acquired:
-            try:
-                lock.rmdir()
-            except OSError as exc:
-                print(f"Lock cleanup failed: {exc}", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,12 @@
+{
+  "android": {
+    "developmentId": "com.example.placeholder.development",
+    "productionId": "com.example.placeholder",
+    "developmentLabel": "FMS Technician Dev"
+  },
+  "ios": {
+    "developmentId": "com.example.placeholder.development",
+    "productionId": "com.example.placeholder",
+    "developmentLabel": "FMS Technician Dev"
+  }
+}
