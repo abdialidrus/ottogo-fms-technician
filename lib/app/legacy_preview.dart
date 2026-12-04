@@ -6,6 +6,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../data/dio_auth_gateway.dart';
 import '../data/secure_credential_vault.dart';
 import '../domain/auth_session.dart';
+import '../features/authentication/data/legacy_auth_repository.dart';
+import '../features/authentication/presentation/bloc/auth_bloc.dart';
 import '../presentation/auth_preview.dart';
 import '../data/sqlite_work_repository.dart';
 import '../domain/inventory.dart';
@@ -25,8 +27,12 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
     const origin = String.fromEnvironment('FMS_API_ORIGIN');
     try {
       final dio = createAuthClient(origin);
-      runApp(AuthPreviewApp(session: AuthSession(DioAuthGateway(dio),
-        SecureCredentialVault(const FlutterSecureStorage()))));
+      final repository = LegacyAuthRepository(
+        AuthSession(DioAuthGateway(dio),
+          SecureCredentialVault(const FlutterSecureStorage())),
+        closeTransport: () => dio.close(force: true),
+      );
+      runApp(AuthPreviewApp(createBloc: () => AuthBloc(repository: repository)));
     } catch (_) {
       runApp(const LockedApp(message: 'Konfigurasi HTTPS API belum valid.'));
     }

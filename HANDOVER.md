@@ -117,3 +117,6 @@ Read docs/ROUTING_BOOTSTRAP.md. Configured entry points require matching Flutter
 
 ## Checkpoint 031 — ESA-08.1 authored (local acceptance pending)
 Read docs/WORK_SESSION_MIGRATION.md. DemoWorkBloc replaces WorkController; bloc_concurrency added, direct Provider removed. Preserve known commit vs refresh failure, revision and editor generation. No change to SQLite transaction or operational gates. Next ESA-08.2 authentication migration; preserve actual FMS login/profile/logout semantics, no offline restore or production routes. Existing local/native/DI/lockfile debt remains. No tests/analyzer/build/API/CI.
+
+## Checkpoint 032 — ESA-08.2A authored, ESA-08.2B next
+Read docs/AUTHENTICATION_MIGRATION.md and AUTH_CONTRACT.md. AuthBloc now owns preview state and repository teardown. Legacy AuthSession/DioAuthGateway behind typed bridge; do not claim transport migration done. Next adapt guarded ApiClient for FMS 403 inactive and 429 header/body semantics, retain exact parser/login/profile/logout behavior; no live API, offline restore or operational route. Generated DI/lockfile/native and local verification pending.

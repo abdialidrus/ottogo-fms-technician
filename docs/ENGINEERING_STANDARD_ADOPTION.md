@@ -60,3 +60,5 @@ Checkpoint 029: ESA-06 first BLoC/Cubit vertical slice authored for synthetic in
 Checkpoint 030: ESA-07 Dart route/bootstrap foundation authored; see ROUTING_BOOTSTRAP.md. Native flavor/scheme generation and verification remain explicitly pending, as do generated DI and lockfile. Next ESA-08.
 
 Checkpoint 031: ESA-08.1 work-session demo migration authored, direct Provider removed and bloc_concurrency consumed. See WORK_SESSION_MIGRATION.md; next ESA-08.2 authentication. Local acceptance pending.
+
+Checkpoint 032: ESA-08.2 split into A (typed domain/presentation, authored) and B (guarded authentication transport, next). No scope or release gate change. See AUTHENTICATION_MIGRATION.md.

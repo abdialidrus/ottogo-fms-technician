@@ -5,6 +5,8 @@ void main() {
   test('all failure variants have unique stable local codes', () {
     final failures = <Failure>[
       const AuthenticationFailure(),
+      const InactiveAccountFailure(),
+      const AuthServiceFailure(),
       const AuthorizationFailure(),
       const NotFoundFailure(),
       const ConflictFailure(),
@@ -25,7 +27,7 @@ void main() {
     expect(
       failures.map((failure) => failure.code.value).toList(),
       [
-        'authentication', 'authorization', 'not_found', 'conflict',
+        'authentication', 'inactive_account', 'auth_service', 'authorization', 'not_found', 'conflict',
         'validation', 'rate_limit', 'client', 'server', 'network',
         'timeout', 'cancelled', 'security', 'invalid_response',
         'storage', 'invalid_operation', 'unexpected',

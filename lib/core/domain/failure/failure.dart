@@ -2,6 +2,8 @@
 /// error codes or localized UI messages.
 enum FailureCode {
   authentication('authentication'),
+  inactiveAccount('inactive_account'),
+  authService('auth_service'),
   authorization('authorization'),
   notFound('not_found'),
   conflict('conflict'),
@@ -201,4 +203,15 @@ final class InvalidOperationFailure extends Failure {
 /// Unknown *operational* failure only. Never a blanket catch for Dart errors.
 final class UnexpectedFailure extends Failure {
   const UnexpectedFailure() : super(FailureCode.unexpected);
+}
+
+/// The documented FMS account or organization inactivity condition.
+final class InactiveAccountFailure extends Failure {
+  const InactiveAccountFailure() : super(FailureCode.inactiveAccount);
+}
+
+/// Legacy authentication server error where exact HTTP status was discarded.
+/// Retire when the typed transport preserves the original validated status.
+final class AuthServiceFailure extends Failure {
+  const AuthServiceFailure() : super(FailureCode.authService);
 }

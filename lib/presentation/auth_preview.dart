@@ -1,139 +1,84 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../app/router/routed_app.dart';
-import '../domain/auth.dart';
-import '../domain/auth_session.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../features/authentication/domain/auth_repository.dart';
+import '../features/authentication/presentation/auth_failuremessage.dart';
+import '../features/authentication/presentation/bloc/auth_bloc.dart';
 import 'app.dart' show technicianTheme;
 
 class AuthPreviewApp extends StatelessWidget {
-  const AuthPreviewApp({super.key, required this.session});
-  final AuthSession session;
+  const AuthPreviewApp({super.key, required this.createBloc});
+  final AuthBloc Function() createBloc;
   @override
-  Widget build(BuildContext context) => RoutedApp(
-    title: 'FMS Technician — Auth Preview', theme: technicianTheme(),
-    home: _AuthScreen(session: session),
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) {
+      final bloc = createBloc();
+      unawaited(bloc.initialize());
+      return bloc;
+    },
+    child: RoutedApp(
+      title: 'FMS Technician — Auth Preview', theme: technicianTheme(),
+      home: const _AuthScreen(),
+    ),
   );
 }
 
 class _AuthScreen extends StatefulWidget {
-  const _AuthScreen({required this.session});
-  final AuthSession session;
+  const _AuthScreen();
   @override
   State<_AuthScreen> createState() => _AuthScreenState();
 }
 
 class _AuthScreenState extends State<_AuthScreen> {
   final _email = TextEditingController(), _password = TextEditingController();
-  bool _ready = false, _busy = false, _obscure = true;
-  String? _message;
+  bool _obscure = true;
+  String? _inputMessage;
   Timer? _timer;
-  DateTime? _retryAt;
-  int get _remaining {
-    final deadline = _retryAt;
-    if (deadline == null) return 0;
-    final milliseconds = deadline.difference(DateTime.now()).inMilliseconds;
-    return milliseconds <= 0 ? 0 : (milliseconds / 1000).ceil();
-  }
 
   @override
   void initState() {
     super.initState();
-    unawaited(_initialize());
+    // Refresh the visible countdown only; the Bloc owns the actual gate.
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && context.read<AuthBloc>().state.retryDeadline != null) {
+        setState(() {});
+      }
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    _email.dispose(); _password.dispose();
+    _email.dispose();
+    _password.dispose();
     super.dispose();
   }
 
-  void _error(Object error) {
-    final failure = error is AuthFailure ? error : const AuthFailure(AuthFailureKind.unexpected);
-    _message = switch (failure.kind) {
-      AuthFailureKind.invalidCredentials => 'Login ditolak. Periksa email dan password.',
-      AuthFailureKind.inactive => 'Akun atau organisasi tidak aktif.',
-      AuthFailureKind.forbidden => 'Akses ditolak.',
-      AuthFailureKind.rateLimited => 'Terlalu banyak request. Tunggu sebelum mencoba kembali.',
-      AuthFailureKind.unauthorized => 'Sesi tidak berlaku. Silakan login kembali.',
-      AuthFailureKind.network => 'Koneksi gagal. Periksa jaringan dan coba kembali.',
-      AuthFailureKind.server => 'Server belum dapat melayani request.',
-      AuthFailureKind.invalidResponse => 'Respons tidak sesuai kontrak. Akses tidak dapat diverifikasi.',
-      AuthFailureKind.storage => 'Penyimpanan credential gagal. Periksa konfigurasi perangkat.',
-      AuthFailureKind.unexpected => 'Request gagal. Coba kembali.',
-    };
-    if (failure.kind == AuthFailureKind.rateLimited) {
-      final seconds = failure.retryAfterSeconds ?? 10;
-      _retryAt = DateTime.now().add(Duration(seconds: seconds));
-      _timer?.cancel();
-      _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (!mounted) { timer.cancel(); return; }
-        setState(() {});
-        if (_remaining == 0) timer.cancel();
-      });
-    }
-  }
-
-  Future<void> _initialize() async {
-    if (_busy) return;
-    setState(() { _busy = true; _message = null; });
-    try {
-      await widget.session.initialize();
-      if (mounted) setState(() => _ready = true);
-    } catch (e) {
-      if (mounted) setState(() => _error(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   Future<void> _login() async {
-    if (!_ready || _busy || _remaining > 0) return;
-    final email = _email.text.trim(), password = _password.text;
+    final bloc = context.read<AuthBloc>();
+    if (bloc.state.busy || !bloc.state.ready || bloc.coolingDown) return;
+    final email = _email.text.trim();
+    final password = _password.text;
     if (email.isEmpty || password.isEmpty) {
-      setState(() => _message = 'Email dan password wajib diisi.');
+      setState(() => _inputMessage = 'Email dan password wajib diisi.');
       return;
     }
     FocusScope.of(context).unfocus();
-    setState(() { _busy = true; _message = null; });
+    setState(() => _inputMessage = null);
     _password.clear();
-    try {
-      await widget.session.login(email, password);
-    } catch (e) {
-      if (mounted) setState(() => _error(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _refresh() async {
-    if (_busy || _remaining > 0) return;
-    setState(() { _busy = true; _message = null; });
-    try { await widget.session.refresh(); }
-    catch (e) {
-      if (mounted) setState(() => _error(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _logout() async {
-    if (_busy) return;
-    setState(() { _busy = true; _message = null; });
-    try {
-      await widget.session.logout();
-      if (mounted) setState(() => _message = 'Sesi lokal ditutup.');
-    } catch (_) {
-      if (mounted) setState(() => _message =
-        'Sesi lokal ditutup, tetapi logout server atau penghapusan credential belum dapat dikonfirmasi.');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await bloc.login(LoginParams(email: email, password: password));
   }
 
   @override
   Widget build(BuildContext context) {
-    final profile = widget.session.profile;
+    final bloc = context.watch<AuthBloc>();
+    final state = bloc.state;
+    final profile = state.profile;
+    final remaining = bloc.remainingSeconds;
+    final message = _inputMessage ?? (state.failure != null
+        ? authFailureMessage(state.failure!, state.action)
+        : state.loggedOut ? 'Sesi lokal ditutup.' : null);
     final colors = Theme.of(context).colorScheme;
     return Scaffold(appBar: AppBar(title: const Text('FMS Technician')),
       body: SafeArea(child: Center(child: ConstrainedBox(
@@ -143,20 +88,20 @@ class _AuthScreenState extends State<_AuthScreen> {
             title: Text('Authentication preview'),
             subtitle: Text('Akses operasional dan offline belum diaktifkan. Gunakan akun development yang diizinkan.'))),
           const SizedBox(height: 16),
-          if (_message != null) Padding(padding: const EdgeInsets.only(bottom: 12),
-            child: Semantics(liveRegion: true, child: Text(_message!, style: TextStyle(color: colors.onSurface)))),
-          if (_busy) const LinearProgressIndicator(),
-          if (!_ready)
-            FilledButton(onPressed: _busy ? null : _initialize, child: const Text('Siapkan penyimpanan sesi'))
+          if (message != null) Padding(padding: const EdgeInsets.only(bottom: 12),
+            child: Semantics(liveRegion: true, child: Text(message!, style: TextStyle(color: colors.onSurface)))),
+          if (state.busy) const LinearProgressIndicator(),
+          if (!state.ready)
+            FilledButton(onPressed: state.busy ? null : bloc.initialize, child: const Text('Siapkan penyimpanan sesi'))
           else if (profile == null) ...[
             Text('Masuk', style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 16),
             AutofillGroup(child: Column(children: [
-              TextField(controller: _email, enabled: !_busy, keyboardType: TextInputType.emailAddress,
+              TextField(controller: _email, enabled: !state.busy, keyboardType: TextInputType.emailAddress,
                 autocorrect: false, autofillHints: const [AutofillHints.username],
                 decoration: const InputDecoration(labelText: 'Email')),
               const SizedBox(height: 12),
-              TextField(controller: _password, enabled: !_busy, obscureText: _obscure,
+              TextField(controller: _password, enabled: !state.busy, obscureText: _obscure,
                 autocorrect: false, enableSuggestions: false,
                 decoration: InputDecoration(labelText: 'Password', suffixIcon: IconButton(
                   tooltip: _obscure ? 'Tampilkan password' : 'Sembunyikan password',
@@ -164,9 +109,10 @@ class _AuthScreenState extends State<_AuthScreen> {
                   icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined)))),
             ])),
             const SizedBox(height: 16),
-            FilledButton(onPressed: _busy || _remaining > 0 ? null : _login,
-              child: Text(_remaining > 0 ? 'Tunggu $_remaining detik' : 'Masuk')),
+            FilledButton(onPressed: state.busy || bloc.coolingDown ? null : _login,
+              child: Text(state.retryBlocked ? 'Percobaan diblokir' : remaining > 0 ? 'Tunggu $remaining detik' : 'Masuk')),
           ] else ...[
+            if (state.stale) const Text('Profil terakhir belum terverifikasi ulang. Akses operasional tetap terkunci.'),
             Text(profile.identity.fullName, style: Theme.of(context).textTheme.headlineSmall),
             Text(profile.identity.email),
             Text(profile.organizationName ?? 'Organisasi belum tersedia'),
@@ -183,9 +129,9 @@ class _AuthScreenState extends State<_AuthScreen> {
                 leading: Icon(profile.allows(m.key) ? Icons.check_circle_outline : Icons.block),
                 title: Text(m.key),
                 subtitle: Text(profile.allows(m.key) ? 'Izin tercatat' : 'Tidak diizinkan / ambigu')),
-            OutlinedButton(onPressed: _busy || _remaining > 0 ? null : _refresh,
-              child: Text(_remaining > 0 ? 'Tunggu $_remaining detik' : 'Perbarui profil')),
-            FilledButton(onPressed: _busy ? null : _logout, child: const Text('Keluar')),
+            OutlinedButton(onPressed: state.busy || bloc.coolingDown ? null : bloc.refresh,
+              child: Text(state.retryBlocked ? 'Percobaan diblokir' : remaining > 0 ? 'Tunggu $remaining detik' : 'Perbarui profil')),
+            FilledButton(onPressed: state.busy ? null : bloc.logout, child: const Text('Keluar')),
           ],
         ]),
       ))));
