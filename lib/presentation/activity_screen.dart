@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../domain/work_session.dart';
-import 'app.dart' show kindLabel, kindIcon;
+import '../features/work_sessions/presentation/work_kind_presentation.dart';
 
 class ActivityScreen extends StatefulWidget {
   const ActivityScreen({super.key, required this.sessions, required this.busy, required this.onOpen});

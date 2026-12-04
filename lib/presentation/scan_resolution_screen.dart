@@ -7,7 +7,7 @@ import '../features/inventory/presentation/cubit/inventory_cubit.dart';
 import '../features/inventory/presentation/cubit/inventory_state.dart';
 import '../features/scanner/domain/scan_resolution.dart';
 import 'adaptive_layout.dart';
-import 'app.dart' show kindLabel, kindIcon;
+import '../features/work_sessions/presentation/work_kind_presentation.dart';
 
 class ScanSelection {
   const ScanSelection(this.kind, this.entry, {required this.snapshot});

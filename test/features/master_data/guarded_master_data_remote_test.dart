@@ -123,6 +123,20 @@ void main() {
     expect(adapter.calls, hasLength(1));
   });
 
+  test('scope revoked by credential supplier never reaches transport', () async {
+    final revoking = GuardedMasterDataRemote(
+      client: client, scope: scope,
+      token: () {
+        current = false;
+        return 'synthetic-token';
+      },
+      isScopeCurrent: () => current,
+    );
+    final result = await revoking.organization('org');
+    expect((result as Err<Organization>).failure, const AuthorizationFailure());
+    expect(adapter.calls, isEmpty);
+  });
+
   test('detail mismatch and malformed page metadata are typed failures', () async {
     adapter.body = {'data': org};
     expect((await remote.organization('other') as Err<Organization>).failure,

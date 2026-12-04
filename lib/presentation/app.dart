@@ -6,6 +6,7 @@ import '../domain/work_session.dart';
 import '../features/work_sessions/presentation/bloc/demo_work_bloc.dart';
 import '../features/work_sessions/presentation/bloc/demo_work_state.dart';
 import '../features/work_sessions/presentation/work_failure_message.dart';
+import '../features/work_sessions/presentation/work_kind_presentation.dart';
 import 'work_editor.dart';
 import 'scanner_screen.dart';
 import 'inventory_screen.dart';
@@ -35,18 +36,6 @@ class LockedApp extends StatelessWidget {
     ),
   );
 }
-
-String kindLabel(WorkKind kind) => switch (kind) {
-  WorkKind.installation => 'Instalasi GPS',
-  WorkKind.maintenance => 'Maintenance',
-  WorkKind.calibration => 'Kalibrasi BBM',
-};
-
-IconData kindIcon(WorkKind kind) => switch (kind) {
-  WorkKind.installation => Icons.electrical_services_outlined,
-  WorkKind.maintenance => Icons.build_outlined,
-  WorkKind.calibration => Icons.local_gas_station_outlined,
-};
 
 class TechnicianApp extends StatelessWidget {
   const TechnicianApp({super.key});

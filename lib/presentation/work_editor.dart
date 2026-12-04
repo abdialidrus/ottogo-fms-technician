@@ -7,7 +7,7 @@ import '../features/work_sessions/domain/demo_work_repository.dart';
 import '../features/work_sessions/presentation/bloc/demo_work_bloc.dart';
 import '../features/work_sessions/presentation/work_failure_message.dart';
 import '../domain/work_session.dart';
-import 'app.dart' show kindLabel;
+import '../features/work_sessions/presentation/work_kind_presentation.dart';
 import 'inventory_screen.dart';
 import '../domain/inventory.dart';
 import 'calibration_chart.dart';

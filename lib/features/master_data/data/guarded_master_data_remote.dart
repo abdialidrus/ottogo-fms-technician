@@ -1,7 +1,7 @@
 import '../../../core/domain/failure/failure.dart';
 import '../../../core/domain/result/result.dart';
 import '../../../core/network/api_client.dart';
-import '../../../core/network/api_config.dart';
+import '../../../core/network/scoped_read_client.dart';
 import '../../../data/master_data_contract.dart';
 import '../../../domain/master_data.dart';
 import '../domain/master_data_remote.dart';
@@ -16,41 +16,19 @@ final class GuardedMasterDataRemote implements ScopedMasterDataRemote {
     required this.scope,
     required String? Function() token,
     required bool Function() isScopeCurrent,
-  }) : _client = client, _token = token,
-       _isScopeCurrent = isScopeCurrent {
-    if (scope.origin != client.origin) {
-      throw ArgumentError('Master scope and API origin mismatch.');
-    }
-  }
+  }) : _reader = ScopedReadClient(
+         client: client, origin: scope.origin, token: token,
+         isScopeCurrent: isScopeCurrent,
+       );
 
-  final ApiClient _client;
+  final ScopedReadClient _reader;
+
   @override
   final MasterScope scope;
-  final String? Function() _token;
-  final bool Function() _isScopeCurrent;
 
   Future<Result<T>> _get<T>(
     String path, T Function(Object?) decode, {Map<String, Object>? query}
-  ) async {
-    if (!_isScopeCurrent()) {
-      return const Result.error(AuthorizationFailure());
-    }
-    final token = _token();
-    if (token == null || token.isEmpty) {
-      return const Result.error(AuthenticationFailure());
-    }
-    if (!isValidBearerToken(token)) {
-      return const Result.error(SecurityFailure());
-    }
-    final result = await _client.request<T>(
-      method: ApiMethod.get, path: path, query: query,
-      bearerToken: token, decode: decode,
-    );
-    if (!_isScopeCurrent()) {
-      return const Result.error(AuthorizationFailure());
-    }
-    return result;
-  }
+  ) => _reader.get(path, decode, query: query);
 
   Future<Result<T>> _parsed<T>(Future<Result<T>> Function() request) async {
     try {
@@ -80,8 +58,7 @@ final class GuardedMasterDataRemote implements ScopedMasterDataRemote {
   Future<Result<T>> _detail<T>(
     String path, String id, T Function(Object?, String) decode,
   ) async {
-    final match = RegExp(r'^[A-Za-z0-9_~.\-]+$').firstMatch(id);
-    if (match == null || match.end != id.length || id == '.' || id == '..') {
+    if (!isSafeRecordSegment(id)) {
       return const Result.error(InvalidOperationFailure());
     }
     return _parsed(() => _get('$path/$id', (body) => decode(body, id)));

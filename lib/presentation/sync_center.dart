@@ -3,7 +3,7 @@ import '../domain/sync_operation.dart';
 import '../domain/work_repository.dart';
 import '../domain/work_session.dart';
 import '../features/synchronization/domain/sync_projection.dart';
-import 'app.dart' show kindLabel;
+import '../features/work_sessions/presentation/work_kind_presentation.dart';
 
 String syncLabel(SyncStatus status) => switch (status) {
   SyncStatus.blocked => 'Integrasi diblokir',

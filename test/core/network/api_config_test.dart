@@ -23,6 +23,9 @@ void main() {
       'https://example.invalid/api/#x',
       'https://example.invalid:0/api/',
       ' https://example.invalid/api/',
+      'https://example.invalid/api/\n',
+      'https://example.invalid/api/\r',
+      'https://example.invalid/api/\t',
     ]) {
       expect(() => ApiConfig(baseUrl: value), throwsArgumentError);
     }
