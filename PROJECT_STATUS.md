@@ -59,3 +59,7 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 
 - All six approved Batch 02 read endpoints implemented as typed domain models, endpoint-specific parsers and Dio remote adapter. Full-download coordinator rejects inconsistent pagination and stages all four datasets before replacement. Scoped synthetic SQLite snapshot adapter authored but not wired; no real data persisted.
 - No live API, CI, build or test execution. Production encryption, validated account/site scope, session coordination and offline picker remain pending. Test sources follow.
+
+## Checkpoint 009 — master data deferred verification sources
+
+- Added contract, pagination and failed-refresh unit tests plus native synthetic snapshot partition/reopen integration test. No execution. Batch 02 source foundation complete; actual app wiring and offline picker blocked by real encrypted store and authorization scope. No production data, no live API, no CI.
