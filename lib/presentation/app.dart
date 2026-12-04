@@ -96,7 +96,8 @@ class _TechnicianShellState extends State<TechnicianShell> {
     final state = context.watch<WorkController>();
     final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
     return LayoutBuilder(builder: (context, constraints) {
-      final rail = TechnicianLayout.useRail(constraints.maxWidth, constraints.maxHeight, textScale);
+      final availableHeight = constraints.maxHeight - MediaQuery.viewInsetsOf(context).bottom;
+      final rail = TechnicianLayout.useRail(constraints.maxWidth, availableHeight, textScale);
       const labels = ['Beranda', 'Kendaraan', 'GPS', 'Aktivitas', 'Sync'];
       const icons = [Icons.home_outlined, Icons.local_shipping_outlined, Icons.sensors,
         Icons.assignment_outlined, Icons.sync];

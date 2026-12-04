@@ -50,3 +50,6 @@ Batch 04 read-only GPS foundation and deferred tests authored. Continue Batch 05
 
 ## Checkpoint 014
 Read docs/ADAPTIVE_UI.md before all UI work. Both phone and tablet/iPad portrait layouts mandatory; respect viewport constraints, keyboard and 2x text scaling, shared state and offline feature parity. Native orientation preferences are best-effort; verify large-screen OS behavior locally. Next Batch 05 Vehicle Device Assignment discovery, with adaptive UI criteria; no new backend calls. All NOT TESTED.
+
+## Checkpoint 015
+Adaptive UI test sources authored in test/adaptive_layout_test.dart; do not run on GitHub. Next Batch 05 discovery. Every new UI must follow docs/ADAPTIVE_UI.md. Native lock and iPad multitasking behavior, full feature layouts, accessibility and keyboard acceptance remain unverified.

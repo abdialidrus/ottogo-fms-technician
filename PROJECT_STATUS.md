@@ -85,3 +85,7 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 ## Checkpoint 014 — adaptive portrait UI foundation
 
 - Mandatory phone/tablet/iPad portrait-first requirement documented; shared width classes, constrained content, adaptive navigation/cards, scrollable inventory header, constrained form/detail/scan layouts and chart sizing authored. Native bootstrap portrait preferences added; no strict lock guarantee on modern large-screen OS. Existing auth max-width retained. Full accessibility/device acceptance pending. No tests/build/analyzer/native generation/CI.
+
+## Checkpoint 015 — adaptive UI verification sources
+
+- Added width/height/text-scale rules, shell widget matrix (7 portrait viewports × 3 text scales), GPS search preservation during resize and constrained-width widget test source. Keyboard inset now considered for rail selection. NOT TESTED. Native orientation behavior, scanner and full work-flow acceptance pending local device testing.
