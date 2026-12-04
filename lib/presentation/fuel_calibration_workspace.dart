@@ -9,10 +9,11 @@ import 'calibration_chart.dart';
 /// and persistence. No API calls or claim of durable storage.
 class FuelCalibrationWorkspace extends StatelessWidget {
   const FuelCalibrationWorkspace({super.key,required this.draft,required this.onChanged,
-    this.enabled=true,this.onEditRequested,this.onDiscardRequested});
+    this.enabled=true,this.onEditRequested,this.onDiscardRequested,this.header});
   final FuelCalibrationDraft draft;
   final ValueChanged<FuelCalibrationDraft> onChanged;
   final bool enabled;
+  final Widget? header;
   final ValueChanged<FuelPointDraft>? onEditRequested;
   final ValueChanged<String>? onDiscardRequested;
 
@@ -77,7 +78,9 @@ class FuelCalibrationWorkspace extends StatelessWidget {
       Text('Kapasitas master: ${c.tankCapacityL} L'),
       Text('Perubahan lokal: ${draft.additions.length} baru, ${draft.corrections.length} koreksi'),
       const Text('Editor lokal — belum tersimpan permanen atau dikirim ke backend. Kelengkapan snapshot belum terverifikasi.'),
-      if(!editable) const Text('Kalibrasi atau kendaraan nonaktif; hanya baca.'),
+      if(!c.active || !c.vehicle.active) const Text('Kalibrasi atau kendaraan nonaktif; hanya baca.'),
+      if(!enabled) const Text('Operasi sedang berlangsung; perubahan sementara dinonaktifkan.'),
+      if(header!=null) header!,
       const SizedBox(height:16),
       LayoutBuilder(builder:(context,constraints){
         final wide=constraints.maxWidth>=760 && MediaQuery.textScalerOf(context).scale(16)/16<=1.5;
