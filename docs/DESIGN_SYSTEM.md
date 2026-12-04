@@ -23,3 +23,5 @@ Next ESA-09.3 native gen-l10n ID/EN scaffolding and locale resolution; no fabric
 
 ## ESA-09.3 — Native localization (Checkpoint 042)
 See LOCALIZATION.md: ID/EN ARB and generator configuration, ordered locale resolution, localized locked/startup/error shells, presentation formatting helpers. 12 tests authored, NOT TESTED. Generated sources deliberately absent; full feature localization and component consumers next ESA-09.4.
+
+Checkpoint 043 (ESA-09.4A): auth preview and dashboard adopt shared components and paired ID/EN labels. Other screens and confirmation migration remain pending. See LOCALIZATION.md. NOT TESTED.

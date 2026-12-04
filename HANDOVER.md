@@ -150,3 +150,6 @@ Read docs/DESIGN_SYSTEM.md and engineering standard sections 9.2–9.3. Eight re
 
 ## Checkpoint 042 — ESA-09.3 authored, ESA-09.4 next
 Read docs/LOCALIZATION.md and DESIGN_SYSTEM.md. RoutedApp installs generated localization delegates, ID fallback, safe LockedReason messages. Generated app_localizations.dart intentionally absent, additional compile prerequisite; no fake generation. Next localize feature screens and integrate standard components, preserve existing semantics/test fixtures, explicit timezone/precision. No tests/analyzer/build/codegen/dependency resolution/CI/live API. DI/lockfile/native and operational gates unchanged.
+
+## Checkpoint 043 — ESA-09.4A authored, ESA-09.4B next
+Read docs/LOCALIZATION.md and DESIGN_SYSTEM.md. Auth preview and dashboard/nav migrated; shared label functions accept explicit generated strings with temporary ID fallback for unmigrated consumers. Next inventory, activity, scanner and Sync Center localization/components; preserve scan and outbox restrictions. Then work editor, fuel/assignment standalone, confirmations and formatting review. Update standalone widget fixtures with ID locale/delegates. No generator output, tests/analyzer/build/CI/live API. ESA-09.4 not complete.

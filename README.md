@@ -107,3 +107,5 @@ Checkpoint 040 (ESA-09.1): Material 3 visual foundation with light/dark system t
 Checkpoint 041 (ESA-09.2): eight reusable presentation components authored; 14 widget test cases written, NOT TESTED. See docs/DESIGN_SYSTEM.md. Next ESA-09.3 localization.
 
 Checkpoint 042 (ESA-09.3): ID/EN native localization foundation and safe startup/error shells authored. 12 tests written, NOT TESTED; actual gen-l10n output pending. See docs/LOCALIZATION.md. Next ESA-09.4 consumer migration.
+
+Checkpoint 043 (ESA-09.4A): authentication and dashboard localization/component consumers authored; five tests written, NOT TESTED. Feature localization still in progress. Next ESA-09.4B.

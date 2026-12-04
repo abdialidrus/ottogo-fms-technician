@@ -5,6 +5,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../features/authentication/domain/auth_repository.dart';
 import '../features/authentication/presentation/auth_failure_message.dart';
 import '../features/authentication/presentation/bloc/auth_bloc.dart';
+import '../core/design_system/components/app_action_button.dart';
+import '../core/design_system/components/app_message.dart';
+import '../core/design_system/components/app_section_header.dart';
+import '../core/design_system/components/app_status_badge.dart';
+import '../core/design_system/theme/app_semantic_colors.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../l10n/app_formats.dart';
 import '../core/design_system/theme/app_theme.dart';
 
 class AuthPreviewApp extends StatelessWidget {
@@ -35,7 +42,7 @@ class _AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<_AuthScreen> {
   final _email = TextEditingController(), _password = TextEditingController();
   bool _obscure = true;
-  String? _inputMessage;
+  bool _missingCredentials = false;
   Timer? _timer;
   int _lastRemaining = 0;
 
@@ -66,77 +73,83 @@ class _AuthScreenState extends State<_AuthScreen> {
     final email = _email.text.trim();
     final password = _password.text;
     if (email.isEmpty || password.isEmpty) {
-      setState(() => _inputMessage = 'Email dan password wajib diisi.');
+      setState(() => _missingCredentials = true);
       return;
     }
     FocusScope.of(context).unfocus();
-    setState(() => _inputMessage = null);
+    setState(() => _missingCredentials = false);
     _password.clear();
     await bloc.login(LoginParams(email: email, password: password));
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context);
     final bloc = context.watch<AuthBloc>();
     final state = bloc.state;
     final profile = state.profile;
     final remaining = bloc.remainingSeconds;
-    final message = _inputMessage ?? (state.failure != null
-        ? authFailureMessage(state.failure!, state.action)
-        : state.loggedOut ? 'Sesi lokal ditutup.' : null);
-    final colors = Theme.of(context).colorScheme;
-    return Scaffold(appBar: AppBar(title: const Text('FMS Technician')),
+    final message = _missingCredentials ? strings.authFailureRequired : (state.failure != null
+        ? authFailureMessage(state.failure!, state.action, strings: strings)
+        : state.loggedOut ? strings.authLocalClosed : null);
+    final hasError = _missingCredentials || state.failure != null;
+    return Scaffold(appBar: AppBar(title: Text(strings.appTitle)),
       body: SafeArea(child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
         child: ListView(padding: const EdgeInsets.all(24), children: [
-          const Card(child: ListTile(leading: Icon(Icons.lock_outline),
-            title: Text('Authentication preview'),
-            subtitle: Text('Akses operasional dan offline belum diaktifkan. Gunakan akun development yang diizinkan.'))),
+          AppSectionHeader(title: strings.authPreviewHeading),
+          const SizedBox(height: 8),
+          AppMessage(message: strings.authPreviewNotice, tone: AppTone.info, icon: Icons.lock_outline),
           const SizedBox(height: 16),
           if (message != null) Padding(padding: const EdgeInsets.only(bottom: 12),
-            child: Semantics(liveRegion: true, child: Text(message, style: TextStyle(color: colors.onSurface)))),
+            child: AppMessage(message: message, tone: hasError ? AppTone.danger : AppTone.info,
+              icon: hasError ? Icons.error_outline : Icons.info_outline, announce: true)),
           if (state.busy) const LinearProgressIndicator(),
           if (!state.ready)
-            FilledButton(onPressed: state.busy ? null : bloc.initialize, child: const Text('Siapkan penyimpanan sesi'))
+            AppActionButton(label: strings.authPrepare, loadingLabel: strings.authPreparing,
+              loading: state.busy, onPressed: bloc.initialize)
           else if (profile == null) ...[
-            Text('Masuk', style: Theme.of(context).textTheme.headlineMedium),
+            AppSectionHeader(title: strings.authSignIn),
             const SizedBox(height: 16),
             AutofillGroup(child: Column(children: [
               TextField(controller: _email, enabled: !state.busy, keyboardType: TextInputType.emailAddress,
                 autocorrect: false, autofillHints: const [AutofillHints.username],
-                decoration: const InputDecoration(labelText: 'Email')),
+                decoration: InputDecoration(labelText: strings.authEmail)),
               const SizedBox(height: 12),
               TextField(controller: _password, enabled: !state.busy, obscureText: _obscure,
                 autocorrect: false, enableSuggestions: false,
-                decoration: InputDecoration(labelText: 'Password', suffixIcon: IconButton(
-                  tooltip: _obscure ? 'Tampilkan password' : 'Sembunyikan password',
+                decoration: InputDecoration(labelText: strings.authPassword, suffixIcon: IconButton(
+                  tooltip: _obscure ? strings.authShowPassword : strings.authHidePassword,
                   onPressed: () => setState(() => _obscure = !_obscure),
                   icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined)))),
             ])),
             const SizedBox(height: 16),
-            FilledButton(onPressed: state.busy || bloc.coolingDown ? null : _login,
-              child: Text(state.retryBlocked ? 'Percobaan diblokir' : remaining > 0 ? 'Tunggu $remaining detik' : 'Masuk')),
+            AppActionButton(label: state.retryBlocked ? strings.authBlocked : remaining > 0 ? strings.authWait(remaining) : strings.authSignIn,
+              loadingLabel: strings.authSigningIn, loading: state.busy, onPressed: bloc.coolingDown ? null : _login),
           ] else ...[
-            if (state.stale) const Text('Profil terakhir belum terverifikasi ulang. Akses operasional tetap terkunci.'),
+            if (state.stale) AppMessage(message: strings.authStale, tone: AppTone.warning, icon: Icons.warning_amber),
             Text(profile.identity.fullName, style: Theme.of(context).textTheme.headlineSmall),
             Text(profile.identity.email),
-            Text(profile.organizationName ?? 'Organisasi belum tersedia'),
-            Text('Role: ${profile.identity.orgRole ?? "Belum tersedia"}'),
+            Text(profile.organizationName ?? strings.authNoOrganization),
+            Text(strings.authRole(profile.identity.orgRole ?? strings.authUnavailable)),
             if (profile.identity.isFirstLogin)
-              const Card(child: ListTile(leading: Icon(Icons.info_outline),
-                title: Text('First login'),
-                subtitle: Text('Aktivasi belum termasuk scope. Akses operasional tetap terkunci.'))),
+              AppMessage(message: '${strings.authFirstLogin} — ${strings.authActivationNotice}', tone: AppTone.info, icon: Icons.info_outline),
             const SizedBox(height: 16),
-            Text('Snapshot akses dari respons terakhir', style: Theme.of(context).textTheme.titleLarge),
-            Text('${profile.features.length} fitur · ${profile.modules.length} modul · ${profile.groups.length} grup'),
+            AppSectionHeader(title: strings.authAccessSnapshot),
+            Text(strings.authCounts(AppFormats.count(profile.features.length, locale), AppFormats.count(profile.modules.length, locale), AppFormats.count(profile.groups.length, locale))),
             for (final m in profile.modules)
               ListTile(contentPadding: EdgeInsets.zero,
                 leading: Icon(profile.allows(m.key) ? Icons.check_circle_outline : Icons.block),
                 title: Text(m.key),
-                subtitle: Text(profile.allows(m.key) ? 'Izin tercatat' : 'Tidak diizinkan / ambigu')),
+                subtitle: Align(alignment: AlignmentDirectional.centerStart, child: AppStatusBadge(
+                  label: profile.allows(m.key) ? strings.authPermissionRecorded : strings.authPermissionAmbiguous,
+                  tone: profile.allows(m.key) ? AppTone.info : AppTone.warning,
+                  icon: profile.allows(m.key) ? Icons.info_outline : Icons.block))),
             OutlinedButton(onPressed: state.busy || bloc.coolingDown ? null : bloc.refresh,
-              child: Text(state.retryBlocked ? 'Percobaan diblokir' : remaining > 0 ? 'Tunggu $remaining detik' : 'Perbarui profil')),
-            FilledButton(onPressed: state.busy ? null : bloc.logout, child: const Text('Keluar')),
+              child: Text(state.retryBlocked ? strings.authBlocked : remaining > 0 ? strings.authWait(remaining) : strings.authRefresh)),
+            AppActionButton(label: strings.authSignOut, loadingLabel: strings.authSigningOut,
+              onPressed: state.busy ? null : bloc.logout),
           ],
         ]),
       ))));

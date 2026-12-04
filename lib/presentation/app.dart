@@ -4,6 +4,13 @@ import 'package:uuid/uuid.dart';
 import '../app/router/routed_app.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../l10n/locked_reason.dart';
+import '../core/design_system/components/app_action_button.dart';
+import '../core/design_system/components/app_message.dart';
+import '../core/design_system/components/app_loading_state.dart';
+import '../core/design_system/components/app_error_state.dart';
+import '../core/design_system/components/app_section_header.dart';
+import '../core/design_system/components/app_empty_state.dart';
+import '../core/design_system/theme/app_semantic_colors.dart';
 import '../core/design_system/theme/app_theme.dart';
 import '../domain/work_session.dart';
 import '../features/work_sessions/presentation/bloc/demo_work_bloc.dart';
@@ -97,8 +104,8 @@ class _TechnicianShellState extends State<TechnicianShell> {
       if (!context.read<DemoWorkBloc>().state.canOpen ||
           (entry != null && (!inventory.state.canSelect || inventory.isClosed ||
             !identical(inventory.state, selection.snapshot)))) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
-          content: Text('Data lokal berubah. Mulai identifikasi kembali.'),
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+          content: Text(AppLocalizations.of(context).scanStale),
         ));
         return;
       }
@@ -112,18 +119,22 @@ class _TechnicianShellState extends State<TechnicianShell> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
     final bloc = context.watch<DemoWorkBloc>();
     final state = bloc.state;
     final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
     return LayoutBuilder(builder: (context, constraints) {
       final availableHeight = constraints.maxHeight - MediaQuery.viewInsetsOf(context).bottom;
       final rail = TechnicianLayout.useRail(constraints.maxWidth, availableHeight, textScale);
-      const labels = ['Beranda', 'Kendaraan', 'GPS', 'Aktivitas', 'Sync'];
+      final labels = [strings.navHome, strings.navVehicles, strings.navDevices, strings.navActivity, strings.navSync];
       const icons = [Icons.home_outlined, Icons.local_shipping_outlined, Icons.sensors,
         Icons.assignment_outlined, Icons.sync];
       final page = !state.loaded
-        ? Center(child: state.busy ? const CircularProgressIndicator() :
-            FilledButton(onPressed: bloc.refresh, child: const Text('Coba lagi')))
+        ? Center(child: SingleChildScrollView(child: state.busy
+            ? AppLoadingState(label: strings.loadingLocal)
+            : AppErrorState(title: strings.localLoadFailed,
+                message: state.failure == null ? strings.workFailureGeneric : workFailureMessage(state.failure!, strings: strings),
+                retryLabel: strings.retry, onRetry: bloc.refresh)))
         : switch (tab) {
           0 => _home(state),
           1 => const InventoryScreen(kind: InventoryKind.vehicle),
@@ -132,8 +143,8 @@ class _TechnicianShellState extends State<TechnicianShell> {
           _ => SyncCenter(operations: state.pending, sessions: state.sessions, onOpen: _open, busy: !state.canOpen, stale: state.stale),
         };
       return Scaffold(
-        appBar: AppBar(title: Text('DEMO · ${['FMS Technician', 'Kendaraan', 'Perangkat', 'Aktivitas', 'Sinkronisasi'][tab]}'),
-          actions: [IconButton(tooltip: 'Muat ulang data lokal',
+        appBar: AppBar(title: Text(strings.demoPageTitle([strings.appTitle, strings.navVehicles, strings.pageDevices, strings.navActivity, strings.pageSync][tab])),
+          actions: [IconButton(tooltip: strings.refreshLocal,
             onPressed: state.busy ? null : bloc.refresh, icon: const Icon(Icons.refresh))]),
         body: SafeArea(child: Row(children: [
           // Keep the content subtree in the same slot across width changes.
@@ -148,13 +159,14 @@ class _TechnicianShellState extends State<TechnicianShell> {
             Column(children: [
               // The app bar always identifies demo mode, even in a short keyboard viewport.
               if (body.maxHeight >= 350)
-                const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: Card(child: ListTile(leading: Icon(Icons.science_outlined),
-                    title: Text('DEMO — data sintetis saja'),
-                    subtitle: Text('Tidak terhubung ke FMS. Tidak ada pengiriman data.')))),
+                Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Card(child: ListTile(leading: const Icon(Icons.science_outlined),
+                    title: Text(strings.demoBannerTitle),
+                    subtitle: Text(strings.demoBannerBody)))),
               if (state.busy) const LinearProgressIndicator(),
-              if (state.failure != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(workFailureMessage(state.failure!, afterCommit: state.committedRefreshFailed), style: TextStyle(color: Theme.of(context).colorScheme.error))),
+              if (state.loaded && state.failure != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: AppMessage(message: workFailureMessage(state.failure!, afterCommit: state.committedRefreshFailed, strings: strings),
+                  tone: AppTone.warning, icon: Icons.warning_amber, announce: true)),
               Expanded(child: page),
             ])))),
         ])),
@@ -170,32 +182,32 @@ class _TechnicianShellState extends State<TechnicianShell> {
   }
 
   Widget _home(DemoWorkState state) {
+    final strings = AppLocalizations.of(context);
     final drafts = state.sessions.where((s) => s.state == WorkState.draft);
     return ListView(padding: const EdgeInsets.all(16), children: [
-      Text('Mulai pekerjaan', style: Theme.of(context).textTheme.headlineSmall),
+      AppSectionHeader(title: strings.startWork),
       const SizedBox(height: 12),
-      FilledButton.icon(onPressed: !state.canOpen || _scanActive ? null : _scan,
-        icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan perangkat')),
+      AppActionButton(label: strings.scanDevice, loadingLabel: strings.scanDevice,
+        onPressed: !state.canOpen || _scanActive ? null : _scan, icon: Icons.qr_code_scanner),
       const SizedBox(height: 12),
       AdaptiveCards(children: [
         for (final kind in WorkKind.values)
-          Card(child: ListTile(leading: Icon(kindIcon(kind)), title: Text(kindLabel(kind)),
-            subtitle: const Text('Buat sesi pencatatan lokal'),
+          Card(child: ListTile(leading: Icon(kindIcon(kind)), title: Text(kindLabel(kind, strings: strings)),
+            subtitle: Text(strings.createLocalSession),
             trailing: const Icon(Icons.chevron_right),
             onTap: !state.canOpen ? null : () => _start(kind))),
       ]),
       const SizedBox(height: 16),
-      Text('Lanjutkan pekerjaan', style: Theme.of(context).textTheme.titleLarge),
-      if (drafts.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 16),
-        child: Text('Belum ada draft tersimpan.')),
-      for (final session in drafts.take(5)) _tile(session, !state.canOpen),
+      AppSectionHeader(title: strings.resumeWork),
+      if (drafts.isEmpty) AppEmptyState(title: strings.noDrafts, message: strings.createLocalSession, icon: Icons.inbox_outlined),
+      for (final session in drafts.take(5)) _tile(session, !state.canOpen, strings),
     ]);
   }
 
-  Widget _tile(WorkSession session, bool busy) => Card(child: ListTile(
+  Widget _tile(WorkSession session, bool busy, AppLocalizations strings) => Card(child: ListTile(
     leading: Icon(kindIcon(session.kind)),
-    title: Text('${kindLabel(session.kind)} · ${session.unit.isEmpty ? "Belum ada unit" : session.unit}'),
-    subtitle: Text(session.state == WorkState.draft ? 'Draft lokal' : 'Selesai lokal · Belum dikirim'),
+    title: Text(strings.workTileTitle(kindLabel(session.kind, strings: strings), session.unit.isEmpty ? strings.noUnit : session.unit)),
+    subtitle: Text(session.state == WorkState.draft ? strings.localDraft : strings.localCompleted),
     trailing: const Icon(Icons.chevron_right),
     onTap: busy ? null : () => _open(session),
   ));

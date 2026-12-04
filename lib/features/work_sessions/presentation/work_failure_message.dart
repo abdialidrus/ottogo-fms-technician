@@ -1,16 +1,19 @@
+import '../../../l10n/generated/app_localizations.dart';
+import '../../../l10n/generated/app_localizations_id.dart';
 import '../../../core/domain/failure/failure.dart';
 
-String workFailureMessage(Failure failure, {bool afterCommit = false}) {
+String workFailureMessage(Failure failure, {bool afterCommit = false, AppLocalizations? strings}) {
+  final l10n = strings ?? AppLocalizationsId();
   if (afterCommit) {
-    return 'Data tersimpan, tetapi daftar gagal diperbarui. Muat ulang.';
+    return l10n.workFailureCommitted;
   }
   return switch (failure) {
     ConflictFailure() =>
-      'Draft telah berubah. Jangan timpa versi terbaru; buka kembali draft untuk review.',
+      l10n.workFailureConflict,
     InvalidOperationFailure() =>
-      'Operasi belum dapat dilakukan. Periksa revisi, referensi kendaraan/GPS, atau tunggu operasi lain selesai.',
-    ValidationFailure() => 'Lengkapi pencatatan lokal sebelum menyelesaikan.',
-    CancelledFailure() => 'Sesi pencatatan telah ditutup.',
-    _ => 'Data lokal belum dapat dikonfirmasi. Muat ulang dan periksa sebelum mencoba lagi.',
+      l10n.workFailureInvalid,
+    ValidationFailure() => l10n.workFailureValidation,
+    CancelledFailure() => l10n.workFailureCancelled,
+    _ => l10n.workFailureGeneric,
   };
 }

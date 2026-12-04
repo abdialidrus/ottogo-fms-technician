@@ -43,5 +43,327 @@
   "backToHome": "Kembali ke beranda",
   "@backToHome": {
     "description": "Return to the composed home route."
+  },
+  "navHome": "Beranda",
+  "@navHome": {
+    "description": "Presentation resource: navHome."
+  },
+  "navVehicles": "Kendaraan",
+  "@navVehicles": {
+    "description": "Presentation resource: navVehicles."
+  },
+  "navDevices": "GPS",
+  "@navDevices": {
+    "description": "Presentation resource: navDevices."
+  },
+  "navActivity": "Aktivitas",
+  "@navActivity": {
+    "description": "Presentation resource: navActivity."
+  },
+  "navSync": "Sync",
+  "@navSync": {
+    "description": "Presentation resource: navSync."
+  },
+  "pageDevices": "Perangkat",
+  "@pageDevices": {
+    "description": "Presentation resource: pageDevices."
+  },
+  "pageSync": "Sinkronisasi",
+  "@pageSync": {
+    "description": "Presentation resource: pageSync."
+  },
+  "refreshLocal": "Muat ulang data lokal",
+  "@refreshLocal": {
+    "description": "Presentation resource: refreshLocal."
+  },
+  "retry": "Coba lagi",
+  "@retry": {
+    "description": "Presentation resource: retry."
+  },
+  "loadingLocal": "Memuat data lokal…",
+  "@loadingLocal": {
+    "description": "Presentation resource: loadingLocal."
+  },
+  "localLoadFailed": "Data lokal belum tersedia",
+  "@localLoadFailed": {
+    "description": "Presentation resource: localLoadFailed."
+  },
+  "demoBannerTitle": "DEMO — data sintetis saja",
+  "@demoBannerTitle": {
+    "description": "Presentation resource: demoBannerTitle."
+  },
+  "demoBannerBody": "Tidak terhubung ke FMS. Tidak ada pengiriman data.",
+  "@demoBannerBody": {
+    "description": "Presentation resource: demoBannerBody."
+  },
+  "scanStale": "Data lokal berubah. Mulai identifikasi kembali.",
+  "@scanStale": {
+    "description": "Presentation resource: scanStale."
+  },
+  "startWork": "Mulai pekerjaan",
+  "@startWork": {
+    "description": "Presentation resource: startWork."
+  },
+  "scanDevice": "Scan perangkat",
+  "@scanDevice": {
+    "description": "Presentation resource: scanDevice."
+  },
+  "createLocalSession": "Buat sesi pencatatan lokal",
+  "@createLocalSession": {
+    "description": "Presentation resource: createLocalSession."
+  },
+  "resumeWork": "Lanjutkan pekerjaan",
+  "@resumeWork": {
+    "description": "Presentation resource: resumeWork."
+  },
+  "noDrafts": "Belum ada draft tersimpan.",
+  "@noDrafts": {
+    "description": "Presentation resource: noDrafts."
+  },
+  "noUnit": "Belum ada unit",
+  "@noUnit": {
+    "description": "Presentation resource: noUnit."
+  },
+  "localDraft": "Draft lokal",
+  "@localDraft": {
+    "description": "Presentation resource: localDraft."
+  },
+  "localCompleted": "Selesai lokal · Belum dikirim",
+  "@localCompleted": {
+    "description": "Presentation resource: localCompleted."
+  },
+  "kindInstallation": "Instalasi GPS",
+  "@kindInstallation": {
+    "description": "Presentation resource: kindInstallation."
+  },
+  "kindMaintenance": "Maintenance",
+  "@kindMaintenance": {
+    "description": "Presentation resource: kindMaintenance."
+  },
+  "kindCalibration": "Kalibrasi BBM",
+  "@kindCalibration": {
+    "description": "Presentation resource: kindCalibration."
+  },
+  "authPreviewHeading": "Pratinjau autentikasi",
+  "@authPreviewHeading": {
+    "description": "Presentation resource: authPreviewHeading."
+  },
+  "authPreviewNotice": "Akses operasional dan offline belum diaktifkan. Gunakan akun development yang diizinkan.",
+  "@authPreviewNotice": {
+    "description": "Presentation resource: authPreviewNotice."
+  },
+  "authLocalClosed": "Sesi lokal ditutup.",
+  "@authLocalClosed": {
+    "description": "Presentation resource: authLocalClosed."
+  },
+  "authPrepare": "Siapkan penyimpanan sesi",
+  "@authPrepare": {
+    "description": "Presentation resource: authPrepare."
+  },
+  "authPreparing": "Menyiapkan sesi…",
+  "@authPreparing": {
+    "description": "Presentation resource: authPreparing."
+  },
+  "authSignIn": "Masuk",
+  "@authSignIn": {
+    "description": "Presentation resource: authSignIn."
+  },
+  "authSigningIn": "Sedang masuk…",
+  "@authSigningIn": {
+    "description": "Presentation resource: authSigningIn."
+  },
+  "authEmail": "Email",
+  "@authEmail": {
+    "description": "Presentation resource: authEmail."
+  },
+  "authPassword": "Password",
+  "@authPassword": {
+    "description": "Presentation resource: authPassword."
+  },
+  "authShowPassword": "Tampilkan password",
+  "@authShowPassword": {
+    "description": "Presentation resource: authShowPassword."
+  },
+  "authHidePassword": "Sembunyikan password",
+  "@authHidePassword": {
+    "description": "Presentation resource: authHidePassword."
+  },
+  "authBlocked": "Percobaan diblokir",
+  "@authBlocked": {
+    "description": "Presentation resource: authBlocked."
+  },
+  "authStale": "Profil terakhir belum terverifikasi ulang. Akses operasional tetap terkunci.",
+  "@authStale": {
+    "description": "Presentation resource: authStale."
+  },
+  "authNoOrganization": "Organisasi belum tersedia",
+  "@authNoOrganization": {
+    "description": "Presentation resource: authNoOrganization."
+  },
+  "authUnavailable": "Belum tersedia",
+  "@authUnavailable": {
+    "description": "Presentation resource: authUnavailable."
+  },
+  "authFirstLogin": "Login pertama",
+  "@authFirstLogin": {
+    "description": "Presentation resource: authFirstLogin."
+  },
+  "authActivationNotice": "Aktivasi belum termasuk scope. Akses operasional tetap terkunci.",
+  "@authActivationNotice": {
+    "description": "Presentation resource: authActivationNotice."
+  },
+  "authAccessSnapshot": "Snapshot akses dari respons terakhir",
+  "@authAccessSnapshot": {
+    "description": "Presentation resource: authAccessSnapshot."
+  },
+  "authPermissionRecorded": "Izin tercatat",
+  "@authPermissionRecorded": {
+    "description": "Presentation resource: authPermissionRecorded."
+  },
+  "authPermissionAmbiguous": "Tidak diizinkan / ambigu",
+  "@authPermissionAmbiguous": {
+    "description": "Presentation resource: authPermissionAmbiguous."
+  },
+  "authRefresh": "Perbarui profil",
+  "@authRefresh": {
+    "description": "Presentation resource: authRefresh."
+  },
+  "authSignOut": "Keluar",
+  "@authSignOut": {
+    "description": "Presentation resource: authSignOut."
+  },
+  "authSigningOut": "Menutup sesi…",
+  "@authSigningOut": {
+    "description": "Presentation resource: authSigningOut."
+  },
+  "authFailureLogout": "Sesi lokal ditutup, tetapi logout server atau penghapusan credential belum dapat dikonfirmasi.",
+  "@authFailureLogout": {
+    "description": "Presentation resource: authFailureLogout."
+  },
+  "authFailureLogin": "Login ditolak. Periksa email dan password.",
+  "@authFailureLogin": {
+    "description": "Presentation resource: authFailureLogin."
+  },
+  "authFailureSession": "Sesi tidak berlaku. Silakan login kembali.",
+  "@authFailureSession": {
+    "description": "Presentation resource: authFailureSession."
+  },
+  "authFailureInactive": "Akun atau organisasi tidak aktif.",
+  "@authFailureInactive": {
+    "description": "Presentation resource: authFailureInactive."
+  },
+  "authFailureForbidden": "Akses ditolak.",
+  "@authFailureForbidden": {
+    "description": "Presentation resource: authFailureForbidden."
+  },
+  "authFailureRate": "Terlalu banyak request. Tunggu sebelum mencoba kembali.",
+  "@authFailureRate": {
+    "description": "Presentation resource: authFailureRate."
+  },
+  "authFailureNetwork": "Koneksi gagal. Periksa jaringan dan coba kembali.",
+  "@authFailureNetwork": {
+    "description": "Presentation resource: authFailureNetwork."
+  },
+  "authFailureServer": "Server belum dapat melayani request.",
+  "@authFailureServer": {
+    "description": "Presentation resource: authFailureServer."
+  },
+  "authFailureSecurity": "Koneksi aman tidak dapat diverifikasi. Akses ditolak.",
+  "@authFailureSecurity": {
+    "description": "Presentation resource: authFailureSecurity."
+  },
+  "authFailureResponse": "Respons tidak sesuai kontrak. Akses tidak dapat diverifikasi.",
+  "@authFailureResponse": {
+    "description": "Presentation resource: authFailureResponse."
+  },
+  "authFailureStorage": "Penyimpanan credential gagal. Periksa konfigurasi perangkat.",
+  "@authFailureStorage": {
+    "description": "Presentation resource: authFailureStorage."
+  },
+  "authFailureRequired": "Email dan password wajib diisi.",
+  "@authFailureRequired": {
+    "description": "Presentation resource: authFailureRequired."
+  },
+  "authFailureGeneric": "Request gagal. Coba kembali.",
+  "@authFailureGeneric": {
+    "description": "Presentation resource: authFailureGeneric."
+  },
+  "workFailureCommitted": "Data tersimpan, tetapi daftar gagal diperbarui. Muat ulang.",
+  "@workFailureCommitted": {
+    "description": "Presentation resource: workFailureCommitted."
+  },
+  "workFailureConflict": "Draft telah berubah. Jangan timpa versi terbaru; buka kembali draft untuk review.",
+  "@workFailureConflict": {
+    "description": "Presentation resource: workFailureConflict."
+  },
+  "workFailureInvalid": "Operasi belum dapat dilakukan. Periksa revisi, referensi kendaraan/GPS, atau tunggu operasi lain selesai.",
+  "@workFailureInvalid": {
+    "description": "Presentation resource: workFailureInvalid."
+  },
+  "workFailureValidation": "Lengkapi pencatatan lokal sebelum menyelesaikan.",
+  "@workFailureValidation": {
+    "description": "Presentation resource: workFailureValidation."
+  },
+  "workFailureCancelled": "Sesi pencatatan telah ditutup.",
+  "@workFailureCancelled": {
+    "description": "Presentation resource: workFailureCancelled."
+  },
+  "workFailureGeneric": "Data lokal belum dapat dikonfirmasi. Muat ulang dan periksa sebelum mencoba lagi.",
+  "@workFailureGeneric": {
+    "description": "Presentation resource: workFailureGeneric."
+  },
+  "demoPageTitle": "DEMO · {page}",
+  "@demoPageTitle": {
+    "description": "Presentation resource: demoPageTitle.",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "workTileTitle": "{kind} · {unit}",
+  "@workTileTitle": {
+    "description": "Presentation resource: workTileTitle.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "authWait": "Tunggu {seconds} detik",
+  "@authWait": {
+    "description": "Presentation resource: authWait.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authRole": "Role: {role}",
+  "@authRole": {
+    "description": "Presentation resource: authRole.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "authCounts": "{features} fitur · {modules} modul · {groups} grup",
+  "@authCounts": {
+    "description": "Presentation resource: authCounts.",
+    "placeholders": {
+      "features": {
+        "type": "String"
+      },
+      "modules": {
+        "type": "String"
+      },
+      "groups": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -1,23 +1,26 @@
+import '../../../l10n/generated/app_localizations.dart';
+import '../../../l10n/generated/app_localizations_id.dart';
 import '../../../core/domain/failure/failure.dart';
 import 'bloc/auth_state.dart';
 
-String authFailureMessage(Failure failure, AuthAction? action) {
+String authFailureMessage(Failure failure, AuthAction? action, {AppLocalizations? strings}) {
+  final l10n = strings ?? AppLocalizationsId();
   if (action == AuthAction.logout) {
-    return 'Sesi lokal ditutup, tetapi logout server atau penghapusan credential belum dapat dikonfirmasi.';
+    return l10n.authFailureLogout;
   }
   return switch (failure) {
     AuthenticationFailure() => action == AuthAction.login
-        ? 'Login ditolak. Periksa email dan password.'
-        : 'Sesi tidak berlaku. Silakan login kembali.',
-    InactiveAccountFailure() => 'Akun atau organisasi tidak aktif.',
-    AuthorizationFailure() => 'Akses ditolak.',
-    RateLimitFailure() => 'Terlalu banyak request. Tunggu sebelum mencoba kembali.',
-    NetworkFailure() || TimeoutFailure() => 'Koneksi gagal. Periksa jaringan dan coba kembali.',
-    AuthServiceFailure() || ServerFailure() => 'Server belum dapat melayani request.',
-    SecurityFailure() => 'Koneksi aman tidak dapat diverifikasi. Akses ditolak.',
-    InvalidResponseFailure() => 'Respons tidak sesuai kontrak. Akses tidak dapat diverifikasi.',
-    StorageFailure() => 'Penyimpanan credential gagal. Periksa konfigurasi perangkat.',
-    ValidationFailure() => 'Email dan password wajib diisi.',
-    _ => 'Request gagal. Coba kembali.',
+        ? l10n.authFailureLogin
+        : l10n.authFailureSession,
+    InactiveAccountFailure() => l10n.authFailureInactive,
+    AuthorizationFailure() => l10n.authFailureForbidden,
+    RateLimitFailure() => l10n.authFailureRate,
+    NetworkFailure() || TimeoutFailure() => l10n.authFailureNetwork,
+    AuthServiceFailure() || ServerFailure() => l10n.authFailureServer,
+    SecurityFailure() => l10n.authFailureSecurity,
+    InvalidResponseFailure() => l10n.authFailureResponse,
+    StorageFailure() => l10n.authFailureStorage,
+    ValidationFailure() => l10n.authFailureRequired,
+    _ => l10n.authFailureGeneric,
   };
 }

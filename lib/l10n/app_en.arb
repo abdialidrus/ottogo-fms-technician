@@ -43,5 +43,327 @@
   "backToHome": "Back to home",
   "@backToHome": {
     "description": "Return to the composed home route."
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Presentation resource: navHome."
+  },
+  "navVehicles": "Vehicles",
+  "@navVehicles": {
+    "description": "Presentation resource: navVehicles."
+  },
+  "navDevices": "GPS",
+  "@navDevices": {
+    "description": "Presentation resource: navDevices."
+  },
+  "navActivity": "Activity",
+  "@navActivity": {
+    "description": "Presentation resource: navActivity."
+  },
+  "navSync": "Sync",
+  "@navSync": {
+    "description": "Presentation resource: navSync."
+  },
+  "pageDevices": "Devices",
+  "@pageDevices": {
+    "description": "Presentation resource: pageDevices."
+  },
+  "pageSync": "Synchronization",
+  "@pageSync": {
+    "description": "Presentation resource: pageSync."
+  },
+  "refreshLocal": "Refresh local data",
+  "@refreshLocal": {
+    "description": "Presentation resource: refreshLocal."
+  },
+  "retry": "Try again",
+  "@retry": {
+    "description": "Presentation resource: retry."
+  },
+  "loadingLocal": "Loading local data…",
+  "@loadingLocal": {
+    "description": "Presentation resource: loadingLocal."
+  },
+  "localLoadFailed": "Local data unavailable",
+  "@localLoadFailed": {
+    "description": "Presentation resource: localLoadFailed."
+  },
+  "demoBannerTitle": "DEMO — synthetic data only",
+  "@demoBannerTitle": {
+    "description": "Presentation resource: demoBannerTitle."
+  },
+  "demoBannerBody": "Not connected to FMS. No data is sent.",
+  "@demoBannerBody": {
+    "description": "Presentation resource: demoBannerBody."
+  },
+  "scanStale": "Local data changed. Restart identification.",
+  "@scanStale": {
+    "description": "Presentation resource: scanStale."
+  },
+  "startWork": "Start work",
+  "@startWork": {
+    "description": "Presentation resource: startWork."
+  },
+  "scanDevice": "Scan device",
+  "@scanDevice": {
+    "description": "Presentation resource: scanDevice."
+  },
+  "createLocalSession": "Create a local work session",
+  "@createLocalSession": {
+    "description": "Presentation resource: createLocalSession."
+  },
+  "resumeWork": "Resume work",
+  "@resumeWork": {
+    "description": "Presentation resource: resumeWork."
+  },
+  "noDrafts": "No saved drafts yet.",
+  "@noDrafts": {
+    "description": "Presentation resource: noDrafts."
+  },
+  "noUnit": "No unit yet",
+  "@noUnit": {
+    "description": "Presentation resource: noUnit."
+  },
+  "localDraft": "Local draft",
+  "@localDraft": {
+    "description": "Presentation resource: localDraft."
+  },
+  "localCompleted": "Completed locally · Not sent",
+  "@localCompleted": {
+    "description": "Presentation resource: localCompleted."
+  },
+  "kindInstallation": "GPS installation",
+  "@kindInstallation": {
+    "description": "Presentation resource: kindInstallation."
+  },
+  "kindMaintenance": "Maintenance",
+  "@kindMaintenance": {
+    "description": "Presentation resource: kindMaintenance."
+  },
+  "kindCalibration": "Fuel calibration",
+  "@kindCalibration": {
+    "description": "Presentation resource: kindCalibration."
+  },
+  "authPreviewHeading": "Authentication preview",
+  "@authPreviewHeading": {
+    "description": "Presentation resource: authPreviewHeading."
+  },
+  "authPreviewNotice": "Operational and offline access are not enabled. Use an authorized development account.",
+  "@authPreviewNotice": {
+    "description": "Presentation resource: authPreviewNotice."
+  },
+  "authLocalClosed": "Local session closed.",
+  "@authLocalClosed": {
+    "description": "Presentation resource: authLocalClosed."
+  },
+  "authPrepare": "Prepare session storage",
+  "@authPrepare": {
+    "description": "Presentation resource: authPrepare."
+  },
+  "authPreparing": "Preparing session…",
+  "@authPreparing": {
+    "description": "Presentation resource: authPreparing."
+  },
+  "authSignIn": "Sign in",
+  "@authSignIn": {
+    "description": "Presentation resource: authSignIn."
+  },
+  "authSigningIn": "Signing in…",
+  "@authSigningIn": {
+    "description": "Presentation resource: authSigningIn."
+  },
+  "authEmail": "Email",
+  "@authEmail": {
+    "description": "Presentation resource: authEmail."
+  },
+  "authPassword": "Password",
+  "@authPassword": {
+    "description": "Presentation resource: authPassword."
+  },
+  "authShowPassword": "Show password",
+  "@authShowPassword": {
+    "description": "Presentation resource: authShowPassword."
+  },
+  "authHidePassword": "Hide password",
+  "@authHidePassword": {
+    "description": "Presentation resource: authHidePassword."
+  },
+  "authBlocked": "Attempts blocked",
+  "@authBlocked": {
+    "description": "Presentation resource: authBlocked."
+  },
+  "authStale": "The last profile has not been reverified. Operational access remains locked.",
+  "@authStale": {
+    "description": "Presentation resource: authStale."
+  },
+  "authNoOrganization": "Organization unavailable",
+  "@authNoOrganization": {
+    "description": "Presentation resource: authNoOrganization."
+  },
+  "authUnavailable": "Unavailable",
+  "@authUnavailable": {
+    "description": "Presentation resource: authUnavailable."
+  },
+  "authFirstLogin": "First login",
+  "@authFirstLogin": {
+    "description": "Presentation resource: authFirstLogin."
+  },
+  "authActivationNotice": "Activation is out of scope. Operational access remains locked.",
+  "@authActivationNotice": {
+    "description": "Presentation resource: authActivationNotice."
+  },
+  "authAccessSnapshot": "Access snapshot from the last response",
+  "@authAccessSnapshot": {
+    "description": "Presentation resource: authAccessSnapshot."
+  },
+  "authPermissionRecorded": "Recorded permission",
+  "@authPermissionRecorded": {
+    "description": "Presentation resource: authPermissionRecorded."
+  },
+  "authPermissionAmbiguous": "Not allowed / ambiguous",
+  "@authPermissionAmbiguous": {
+    "description": "Presentation resource: authPermissionAmbiguous."
+  },
+  "authRefresh": "Refresh profile",
+  "@authRefresh": {
+    "description": "Presentation resource: authRefresh."
+  },
+  "authSignOut": "Sign out",
+  "@authSignOut": {
+    "description": "Presentation resource: authSignOut."
+  },
+  "authSigningOut": "Closing session…",
+  "@authSigningOut": {
+    "description": "Presentation resource: authSigningOut."
+  },
+  "authFailureLogout": "The local session is closed, but server logout or credential removal could not be confirmed.",
+  "@authFailureLogout": {
+    "description": "Presentation resource: authFailureLogout."
+  },
+  "authFailureLogin": "Sign-in rejected. Check your email and password.",
+  "@authFailureLogin": {
+    "description": "Presentation resource: authFailureLogin."
+  },
+  "authFailureSession": "The session is invalid. Sign in again.",
+  "@authFailureSession": {
+    "description": "Presentation resource: authFailureSession."
+  },
+  "authFailureInactive": "The account or organization is inactive.",
+  "@authFailureInactive": {
+    "description": "Presentation resource: authFailureInactive."
+  },
+  "authFailureForbidden": "Access denied.",
+  "@authFailureForbidden": {
+    "description": "Presentation resource: authFailureForbidden."
+  },
+  "authFailureRate": "Too many requests. Wait before trying again.",
+  "@authFailureRate": {
+    "description": "Presentation resource: authFailureRate."
+  },
+  "authFailureNetwork": "Connection failed. Check the network and try again.",
+  "@authFailureNetwork": {
+    "description": "Presentation resource: authFailureNetwork."
+  },
+  "authFailureServer": "The server cannot handle the request right now.",
+  "@authFailureServer": {
+    "description": "Presentation resource: authFailureServer."
+  },
+  "authFailureSecurity": "The secure connection could not be verified. Access denied.",
+  "@authFailureSecurity": {
+    "description": "Presentation resource: authFailureSecurity."
+  },
+  "authFailureResponse": "The response does not match the contract. Access could not be verified.",
+  "@authFailureResponse": {
+    "description": "Presentation resource: authFailureResponse."
+  },
+  "authFailureStorage": "Credential storage failed. Check the device configuration.",
+  "@authFailureStorage": {
+    "description": "Presentation resource: authFailureStorage."
+  },
+  "authFailureRequired": "Email and password are required.",
+  "@authFailureRequired": {
+    "description": "Presentation resource: authFailureRequired."
+  },
+  "authFailureGeneric": "Request failed. Try again.",
+  "@authFailureGeneric": {
+    "description": "Presentation resource: authFailureGeneric."
+  },
+  "workFailureCommitted": "Data was saved, but the list could not be refreshed. Reload it.",
+  "@workFailureCommitted": {
+    "description": "Presentation resource: workFailureCommitted."
+  },
+  "workFailureConflict": "The draft changed. Do not overwrite the latest version; reopen it for review.",
+  "@workFailureConflict": {
+    "description": "Presentation resource: workFailureConflict."
+  },
+  "workFailureInvalid": "The operation is not available. Check the revision and vehicle/GPS references, or wait for another operation to finish.",
+  "@workFailureInvalid": {
+    "description": "Presentation resource: workFailureInvalid."
+  },
+  "workFailureValidation": "Complete the local record before finishing.",
+  "@workFailureValidation": {
+    "description": "Presentation resource: workFailureValidation."
+  },
+  "workFailureCancelled": "The work session has been closed.",
+  "@workFailureCancelled": {
+    "description": "Presentation resource: workFailureCancelled."
+  },
+  "workFailureGeneric": "Local data could not be confirmed. Reload and check it before trying again.",
+  "@workFailureGeneric": {
+    "description": "Presentation resource: workFailureGeneric."
+  },
+  "demoPageTitle": "DEMO · {page}",
+  "@demoPageTitle": {
+    "description": "Presentation resource: demoPageTitle.",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "workTileTitle": "{kind} · {unit}",
+  "@workTileTitle": {
+    "description": "Presentation resource: workTileTitle.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "authWait": "{seconds, plural, one{Wait 1 second} other{Wait {seconds} seconds}}",
+  "@authWait": {
+    "description": "Presentation resource: authWait.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authRole": "Role: {role}",
+  "@authRole": {
+    "description": "Presentation resource: authRole.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "authCounts": "Features: {features} · Modules: {modules} · Groups: {groups}",
+  "@authCounts": {
+    "description": "Presentation resource: authCounts.",
+    "placeholders": {
+      "features": {
+        "type": "String"
+      },
+      "modules": {
+        "type": "String"
+      },
+      "groups": {
+        "type": "String"
+      }
+    }
   }
 }

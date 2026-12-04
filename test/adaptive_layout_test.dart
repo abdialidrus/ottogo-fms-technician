@@ -8,6 +8,7 @@ import 'package:ottogo_fms_technician/domain/work_repository.dart';
 import 'package:ottogo_fms_technician/domain/work_session.dart';
 import 'package:ottogo_fms_technician/presentation/adaptive_layout.dart';
 import 'package:ottogo_fms_technician/presentation/app.dart';
+import 'package:ottogo_fms_technician/l10n/generated/app_localizations.dart';
 import 'package:ottogo_fms_technician/features/inventory/data/repositories/legacy_demo_inventory_reader.dart';
 import 'package:ottogo_fms_technician/features/inventory/domain/usecases/load_demo_inventory.dart';
 import 'package:ottogo_fms_technician/features/inventory/presentation/cubit/inventory_cubit.dart';
@@ -35,7 +36,7 @@ class _InventoryRepo implements InventoryRepository {
   @override
   Future<void> save(InventoryEntry entry) async => throw StateError('Read-only fixture');
 }
-Widget _shell(double scale) => BlocProvider(
+Widget _shell(double scale, {Locale locale = const Locale('id')}) => BlocProvider(
   create: (_) {
     final repository = LegacyDemoWorkRepository(_WorkRepo());
     final bloc = DemoWorkBloc(
@@ -52,7 +53,9 @@ Widget _shell(double scale) => BlocProvider(
       unawaited(cubit.refresh());
       return cubit;
     },
-    child: MaterialApp(theme:technicianTheme(), builder:(context,child) =>
+    child: MaterialApp(theme:technicianTheme(), locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales, builder:(context,child) =>
       MediaQuery(data:MediaQuery.of(context).copyWith(textScaler:TextScaler.linear(scale)),
         child:child!),home:const TechnicianShell()),
   ),
@@ -92,6 +95,17 @@ void main() {
       });
     }
   }
+
+  testWidgets('English dashboard labels at narrow viewport', (tester) async {
+    _viewport(tester, const Size(320,640));
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_shell(2, locale: const Locale('en')));
+    await tester.pumpAndSettle();
+    expect(find.text('Scan device'), findsOneWidget);
+    expect(find.text('GPS installation'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('selected GPS tab and search survive phone-to-tablet resize', (tester) async {
     _viewport(tester,const Size(390,844));

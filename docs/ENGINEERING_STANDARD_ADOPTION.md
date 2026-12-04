@@ -82,3 +82,5 @@ Checkpoint 040: ESA-09.1 FMS visual foundation authored, existing teal retained,
 Checkpoint 041: ESA-09.2 eight standard presentation components authored; caller-owned labels and actions, responsive heading, accessible progress and explicit confirmation. Consumer migration pending ESA-09.4. Next ESA-09.3 native localization. Local acceptance pending.
 
 Checkpoint 042: ESA-09.3 native localization foundation authored; generated source and local acceptance pending. Next ESA-09.4 feature localization and component consumer migration. See LOCALIZATION.md.
+
+Checkpoint 043: ESA-09.4A auth/dashboard localized consumers authored; split remaining migration into ESA-09.4B inventory/activity/scanner/sync and ESA-09.4C editor/fuel/history review. ESA-09.4 remains open.

@@ -184,3 +184,6 @@ Eight standard components implemented with caller-owned labels/callbacks, native
 
 ## Checkpoint 042 — ESA-09.3 native localization authored
 ID/EN ARB (11 paired resources), gen-l10n config, SDK localization/intl manifest, ordered locale resolution, localized startup/locked/error shells, formatting helpers. 12 tests authored, NOT TESTED. Generated localization source missing pending real generation; no operational access or backend changes. See docs/LOCALIZATION.md. Next ESA-09.4 consumer migration.
+
+## Checkpoint 043 — ESA-09.4A authentication/dashboard authored
+Auth preview, dashboard and navigation localized; shared presentation labels/failure mappings, design components, profile counts; 5 new test cases authored, NOT TESTED. ESA-09.4 remains IN PROGRESS. Next ESA-09.4B inventory/activity/scanner/sync; then ESA-09.4C editor/fuel/assignment. Generated localization/DI/lockfile/native and operational gates unchanged.
