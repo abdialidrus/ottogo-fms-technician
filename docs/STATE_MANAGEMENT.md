@@ -11,3 +11,5 @@ Baseline d340cf73075c5fac21b4f389724a890270084f33. Source authored, NOT TESTED. 
 - Future Bloc workflow rules: sequential for ordered event bucket, droppable for duplicate submit in one bucket, restartable for search with explicit cancellation where available, concurrent only independent tasks. Event transformers are not global locks, durable operation IDs or backend idempotency. No generic BaseBloc/God Bloc. Feature/route ownership, session invalidation and mutation gates remain mandatory.
 
 Next ESA-07 routing/bootstrap. Preserve locked default, explicit native flavors and no operational routes until gates met. Generated Injectable registration and lockfile still absent. No test/analyzer/build/codegen/API/CI execution by assistant.
+
+Checkpoint 031 supersession: DemoWorkBloc replaces remaining WorkController and direct Provider dependency; sequential event bucket with synchronous admission and known local commit receipts. See WORK_SESSION_MIGRATION.md. Auth and operational integration still pending.

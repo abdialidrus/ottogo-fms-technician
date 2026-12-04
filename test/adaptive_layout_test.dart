@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:ottogo_fms_technician/domain/inventory.dart';
 import 'package:ottogo_fms_technician/domain/work_repository.dart';
 import 'package:ottogo_fms_technician/domain/work_session.dart';
@@ -12,7 +11,9 @@ import 'package:ottogo_fms_technician/presentation/app.dart';
 import 'package:ottogo_fms_technician/features/inventory/data/repositories/legacy_demo_inventory_reader.dart';
 import 'package:ottogo_fms_technician/features/inventory/domain/usecases/load_demo_inventory.dart';
 import 'package:ottogo_fms_technician/features/inventory/presentation/cubit/inventory_cubit.dart';
-import 'package:ottogo_fms_technician/presentation/work_controller.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/data/legacy_demo_work_repository.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/domain/demo_work_usecases.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/presentation/bloc/demo_work_bloc.dart';
 import 'package:ottogo_fms_technician/presentation/inventory_screen.dart';
 
 class _WorkRepo implements WorkRepository {
@@ -34,8 +35,15 @@ class _InventoryRepo implements InventoryRepository {
   @override
   Future<void> save(InventoryEntry entry) async => throw StateError('Read-only fixture');
 }
-Widget _shell(double scale) => ChangeNotifierProvider(
-  create: (_) => WorkController(_WorkRepo())..refresh(),
+Widget _shell(double scale) => BlocProvider(
+  create: (_) {
+    final repository = LegacyDemoWorkRepository(_WorkRepo());
+    final bloc = DemoWorkBloc(
+      load: LoadDemoWork(repository), save: SaveDemoWork(repository),
+    );
+    unawaited(bloc.refresh());
+    return bloc;
+  },
   child: BlocProvider(
     create: (_) {
       final cubit = InventoryCubit(

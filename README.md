@@ -83,3 +83,5 @@ Checkpoint 028 (ESA-05): AppConfig, isolated GetIt/Injectable registration and r
 Checkpoint 029 (ESA-06): synthetic inventory vertical slice now uses BLoC/Cubit (InventoryCubit), typed Result and single-flight refresh. See docs/STATE_MANAGEMENT.md. Legacy WorkController remains Provider-backed; no duplicate inventory owner. 10 new test cases authored, NOT TESTED. Next ESA-07.
 
 Checkpoint 030 (ESA-07): GoRouter root lifecycle and safe route error, explicit configured entry points, validation and DI ownership authored. Legacy unflavored debug-only preview retained. Native flavors/schemes, generated DI, lockfile and tests pending; all configured launches locked. See docs/ROUTING_BOOTSTRAP.md. Next ESA-08.
+
+Checkpoint 031 (ESA-08.1): synthetic work sessions now use DemoWorkBloc and typed local commit receipts. Direct Provider dependency removed, bloc_concurrency introduced. Existing demo persistence unchanged. See docs/WORK_SESSION_MIGRATION.md. 11 new test cases authored, NOT TESTED. Next ESA-08.2.

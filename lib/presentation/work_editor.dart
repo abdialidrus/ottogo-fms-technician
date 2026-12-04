@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'adaptive_layout.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../core/domain/result/result.dart';
+import '../features/work_sessions/domain/demo_work_repository.dart';
+import '../features/work_sessions/presentation/bloc/demo_work_bloc.dart';
+import '../features/work_sessions/presentation/work_failure_message.dart';
 import '../domain/work_session.dart';
 import 'app.dart' show kindLabel;
-import 'work_controller.dart';
 import 'inventory_screen.dart';
 import '../domain/inventory.dart';
 import 'calibration_chart.dart';
@@ -139,18 +142,32 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
     }
     final generation = _editGeneration;
     setState(() { _writing = true; _closing = close; _saveError = null; });
-    final controller = context.read<WorkController>();
-    final ok = await controller.save(snapshot, complete: complete);
+    final bloc = context.read<DemoWorkBloc>();
+    final Result<LocalWorkReceipt> result;
+    try {
+      result = await bloc.save(snapshot, complete: complete);
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _writing = false;
+          _closing = false;
+          _saveError = 'Status penyimpanan belum dapat dikonfirmasi. Periksa draft sebelum mencoba lagi.';
+        });
+      }
+      rethrow;
+    }
+    final ok = result is Ok<LocalWorkReceipt>;
     if (!mounted) return ok;
     setState(() {
       _writing = false;
       _closing = false;
-      if (ok) {
-        _revision++;
-        _savedGeneration = generation;
-        if (close) _allowPop = true;
-      } else {
-        _saveError = controller.error ?? 'Draft belum tersimpan. Coba simpan lagi.';
+      switch (result) {
+        case Ok<LocalWorkReceipt>(:final value):
+          _revision = value.revision;
+          _savedGeneration = generation;
+          if (close) _allowPop = true;
+        case Err<LocalWorkReceipt>(:final failure):
+          _saveError = workFailureMessage(failure);
       }
     });
     if (ok && close) {
@@ -173,7 +190,7 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
         body: InventoryScreen(kind: kind, picking: true),
       )),
     );
-    if (!mounted || selected == null) return;
+    if (!mounted || selected == null || _closing || _allowPop) return;
     target.text = selected.identifier;
     final ref = InventoryReference(id: selected.id, identifier: selected.identifier.trim(), site: selected.site);
     if (kind == InventoryKind.vehicle) {

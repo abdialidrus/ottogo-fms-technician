@@ -58,3 +58,5 @@ Checkpoint 028: ESA-05 DI/config foundation authored; see DEPENDENCY_INJECTION.m
 Checkpoint 029: ESA-06 first BLoC/Cubit vertical slice authored for synthetic inventory. bloc/flutter_bloc added; bloc_concurrency deferred until first event-based workflow. No operational DI factory for legacy demo; constructor-injected route/shell ownership. See STATE_MANAGEMENT.md. Next ESA-07; local acceptance pending.
 
 Checkpoint 030: ESA-07 Dart route/bootstrap foundation authored; see ROUTING_BOOTSTRAP.md. Native flavor/scheme generation and verification remain explicitly pending, as do generated DI and lockfile. Next ESA-08.
+
+Checkpoint 031: ESA-08.1 work-session demo migration authored, direct Provider removed and bloc_concurrency consumed. See WORK_SESSION_MIGRATION.md; next ESA-08.2 authentication. Local acceptance pending.

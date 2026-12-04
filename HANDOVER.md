@@ -114,3 +114,6 @@ Read docs/STATE_MANAGEMENT.md. Synthetic inventory uses a single InventoryCubit;
 
 ## Checkpoint 030 — ESA-07 Dart foundation authored (native/local acceptance pending)
 Read docs/ROUTING_BOOTSTRAP.md. Configured entry points require matching Flutter appFlavor and explicit FMS_API_BASE_URL /api/, reject legacy flags; remain locked. Native directories/flavors/schemes and generated DI/lockfile pending real local setup. Legacy default main only explicit unflavored debug preview; root GoRouter with existing Navigator modal flows until ESA-08. Next migrate WorkController and auth/feature consumers with real event concurrency; preserve draft and return-value behavior, exact API contracts, scope gates. No live API, tests, generation, CI, analyzer or build.
+
+## Checkpoint 031 — ESA-08.1 authored (local acceptance pending)
+Read docs/WORK_SESSION_MIGRATION.md. DemoWorkBloc replaces WorkController; bloc_concurrency added, direct Provider removed. Preserve known commit vs refresh failure, revision and editor generation. No change to SQLite transaction or operational gates. Next ESA-08.2 authentication migration; preserve actual FMS login/profile/logout semantics, no offline restore or production routes. Existing local/native/DI/lockfile debt remains. No tests/analyzer/build/API/CI.

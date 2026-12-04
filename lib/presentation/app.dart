@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import '../app/router/routed_app.dart';
 import '../domain/work_session.dart';
-import 'work_controller.dart';
+import '../features/work_sessions/presentation/bloc/demo_work_bloc.dart';
+import '../features/work_sessions/presentation/bloc/demo_work_state.dart';
+import '../features/work_sessions/presentation/work_failure_message.dart';
 import 'work_editor.dart';
 import 'scanner_screen.dart';
 import 'inventory_screen.dart';
@@ -95,7 +96,8 @@ class _TechnicianShellState extends State<TechnicianShell> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<WorkController>();
+    final bloc = context.watch<DemoWorkBloc>();
+    final state = bloc.state;
     final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
     return LayoutBuilder(builder: (context, constraints) {
       final availableHeight = constraints.maxHeight - MediaQuery.viewInsetsOf(context).bottom;
@@ -105,18 +107,18 @@ class _TechnicianShellState extends State<TechnicianShell> {
         Icons.assignment_outlined, Icons.sync];
       final page = !state.loaded
         ? Center(child: state.busy ? const CircularProgressIndicator() :
-            FilledButton(onPressed: state.refresh, child: const Text('Coba lagi')))
+            FilledButton(onPressed: bloc.refresh, child: const Text('Coba lagi')))
         : switch (tab) {
           0 => _home(state),
           1 => const InventoryScreen(kind: InventoryKind.vehicle),
           2 => const InventoryScreen(kind: InventoryKind.device),
-          3 => ActivityScreen(sessions: state.sessions, busy: state.busy, onOpen: _open),
-          _ => SyncCenter(operations: state.pending, sessions: state.sessions, onOpen: _open, busy: state.busy),
+          3 => ActivityScreen(sessions: state.sessions, busy: !state.canOpen, onOpen: _open),
+          _ => SyncCenter(operations: state.pending, sessions: state.sessions, onOpen: _open, busy: !state.canOpen),
         };
       return Scaffold(
         appBar: AppBar(title: Text('DEMO · ${['FMS Technician', 'Kendaraan', 'Perangkat', 'Aktivitas', 'Sinkronisasi'][tab]}'),
           actions: [IconButton(tooltip: 'Muat ulang data lokal',
-            onPressed: state.busy ? null : state.refresh, icon: const Icon(Icons.refresh))]),
+            onPressed: state.busy ? null : bloc.refresh, icon: const Icon(Icons.refresh))]),
         body: SafeArea(child: Row(children: [
           // Keep the content subtree in the same slot across width changes.
           rail ? NavigationRail(
@@ -135,8 +137,8 @@ class _TechnicianShellState extends State<TechnicianShell> {
                     title: Text('DEMO — data sintetis saja'),
                     subtitle: Text('Tidak terhubung ke FMS. Tidak ada pengiriman data.')))),
               if (state.busy) const LinearProgressIndicator(),
-              if (state.error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(state.error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+              if (state.failure != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(workFailureMessage(state.failure!, afterCommit: state.committedRefreshFailed), style: TextStyle(color: Theme.of(context).colorScheme.error))),
               Expanded(child: page),
             ])))),
         ])),
@@ -151,12 +153,12 @@ class _TechnicianShellState extends State<TechnicianShell> {
     });
   }
 
-  Widget _home(WorkController state) {
+  Widget _home(DemoWorkState state) {
     final drafts = state.sessions.where((s) => s.state == WorkState.draft);
     return ListView(padding: const EdgeInsets.all(16), children: [
       Text('Mulai pekerjaan', style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 12),
-      FilledButton.icon(onPressed: state.busy ? null : _scan,
+      FilledButton.icon(onPressed: !state.canOpen ? null : _scan,
         icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan perangkat')),
       const SizedBox(height: 12),
       AdaptiveCards(children: [
@@ -164,13 +166,13 @@ class _TechnicianShellState extends State<TechnicianShell> {
           Card(child: ListTile(leading: Icon(kindIcon(kind)), title: Text(kindLabel(kind)),
             subtitle: const Text('Buat sesi pencatatan lokal'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: state.busy ? null : () => _start(kind))),
+            onTap: !state.canOpen ? null : () => _start(kind))),
       ]),
       const SizedBox(height: 16),
       Text('Lanjutkan pekerjaan', style: Theme.of(context).textTheme.titleLarge),
       if (drafts.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 16),
         child: Text('Belum ada draft tersimpan.')),
-      for (final session in drafts.take(5)) _tile(session, state.busy),
+      for (final session in drafts.take(5)) _tile(session, !state.canOpen),
     ]);
   }
 

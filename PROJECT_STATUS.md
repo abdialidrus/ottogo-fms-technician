@@ -148,3 +148,6 @@ Added typed demo inventory reader/use case/state/Cubit, constructor-injected com
 
 ## Checkpoint 030 — ESA-07 Dart routing/bootstrap authored
 GoRouter ^18.1.4, stable root routing for locked/demo/auth preview, generic route error, explicit development/staging/production entries, shared bootstrap, flavor/config validation and configured DI ownership. Default locked; legacy preview restricted to explicit unflavored debug. 10 new deferred test cases. Native flavor/scheme configuration not generated (local pending); generated Injectable file and lockfile absent. No feature routes/mutation, test/analyzer/build/CI/API. See docs/ROUTING_BOOTSTRAP.md. Next ESA-08, native gates retained.
+
+## Checkpoint 031 — ESA-08.1 work session migration authored
+Synthetic WorkController replaced by DemoWorkBloc, typed repository/use cases and local commit receipt distinct from projection refresh. Single sequential bucket + synchronous admission; close drains accepted operation. Editor awaits receipt revision; stale list blocks opening. Added bloc_concurrency, removed direct Provider dependency and legacy controller. Existing transaction/schema unchanged; 11 deferred tests, adaptive fixture migrated. See docs/WORK_SESSION_MIGRATION.md. NOT TESTED. Next ESA-08.2 authentication. No live API/CI/build/generation.

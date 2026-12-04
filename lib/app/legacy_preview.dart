@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:provider/provider.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../data/dio_auth_gateway.dart';
 import '../data/secure_credential_vault.dart';
@@ -11,7 +10,9 @@ import '../presentation/auth_preview.dart';
 import '../data/sqlite_work_repository.dart';
 import '../domain/inventory.dart';
 import '../presentation/app.dart';
-import '../presentation/work_controller.dart';
+import '../features/work_sessions/data/legacy_demo_work_repository.dart';
+import '../features/work_sessions/domain/demo_work_usecases.dart';
+import '../features/work_sessions/presentation/bloc/demo_work_bloc.dart';
 import '../features/inventory/data/repositories/legacy_demo_inventory_reader.dart';
 import '../features/inventory/domain/usecases/load_demo_inventory.dart';
 import '../features/inventory/presentation/cubit/inventory_cubit.dart';
@@ -48,8 +49,16 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
         kind: InventoryKind.device, identifier: 'DEMO-GPS-001', site: 'DEMO SITE',
         label: 'GPS contoh', updatedAt: DateTime.utc(2026, 12, 4)));
     }
-    runApp(ChangeNotifierProvider(
-      create: (_) => WorkController(repository)..refresh(),
+    final workRepository = LegacyDemoWorkRepository(repository);
+    runApp(BlocProvider(
+      create: (_) {
+        final bloc = DemoWorkBloc(
+          load: LoadDemoWork(workRepository),
+          save: SaveDemoWork(workRepository),
+        );
+        unawaited(bloc.refresh());
+        return bloc;
+      },
       child: BlocProvider(
         create: (_) {
           final cubit = InventoryCubit(
