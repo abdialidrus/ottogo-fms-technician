@@ -3,14 +3,16 @@ description: Offline-first technician workspace.
 publish_to: none
 version: 0.1.0+1
 environment:
-  sdk: ^3.11.0
-  flutter: ">=3.41.0"
+  sdk: ^3.12.0
+  flutter: ">=3.44.8"
 dependencies:
   flutter:
     sdk: flutter
+  # Legacy demo only; remove after all consumers migrate to BLoC/Cubit.
   provider: ^6.1.0
   dio: ^5.4.0
   flutter_secure_storage: ^9.2.4
+  # Legacy synthetic DB only; operational Drift/encryption follows M10.2.
   sqflite: ^2.4.2
   path: ^1.9.0
   uuid: ^4.5.1
@@ -20,6 +22,6 @@ dev_dependencies:
     sdk: flutter
   integration_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  very_good_analysis: ^10.3.0
 flutter:
   uses-material-design: true

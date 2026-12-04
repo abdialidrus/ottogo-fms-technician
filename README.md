@@ -5,13 +5,17 @@ Offline-first field application for internal TWKA technicians: GPS installation,
 **Development preview only. Do not enter real fleet data, identifiers or customer information.** Default launch is locked because production authorization and encrypted account-scoped storage are not yet implemented. Demo mode is explicitly opt-in, stores synthetic records locally and does not contact any backend.
 
 ## Local setup (macOS/Linux)
-Use Flutter >=3.41 and Dart ^3.11. Exact Flutter pin and dependency lockfile are pending local verification. Native Android/iOS templates are generated on your machine; no native project files are included yet.
+Use the initial FVM pin Flutter 3.44.8 (expected Dart 3.12.2), pending local verification. See docs/TOOLCHAIN.md before provisioning. Dependency lockfile and native Android/iOS directories are not yet generated. The following is a future local setup sequence, not an executed verification.
 
     git clone https://github.com/abdialidrus/ottogo-fms-technician.git
     cd ottogo-fms-technician
+    fvm install 3.44.8
+    fvm use 3.44.8
+    fvm flutter --version
+    fvm dart --version
     bash tool/bootstrap_platforms.sh
-    flutter pub get
-    flutter run --dart-define=FMS_DEMO_MODE=true
+    fvm flutter pub get
+    fvm flutter run --dart-define=FMS_DEMO_MODE=true
 
 Use a physical Android device for camera checks. For default locked mode, omit the dart-define. Native bootstrap generates directories only when neither exists. Review and commit the generated native configuration and pubspec.lock after local validation. iOS signing is not configured.
 
@@ -24,7 +28,7 @@ Use a physical Android device for camera checks. For default locked mode, omit t
 - Activity history and read-only sync queue, with no network dispatch.
 
 ## Deferred verification
-Run flutter analyze, flutter test and native builds only locally when ready. No GitHub Actions. Source has not been compiled or tested. See PROJECT_STATUS.md, HANDOVER.md and docs/ARCHITECTURE.md.
+Run fvm flutter analyze --fatal-infos --fatal-warnings, fvm flutter test and native builds only locally when ready. No GitHub Actions. Source has not been compiled or tested. See PROJECT_STATUS.md, HANDOVER.md and docs/ARCHITECTURE.md.
 
 Exact scan resolution uses synthetic local inventory and requires explicit choice for ambiguous sites. Completion rechecks selected inventory snapshots. Native integration tests are under integration_test/; execute manually on a local device later, not on GitHub.
 
@@ -34,7 +38,7 @@ Sync Center now shows persisted state and attempt counts; activity history suppo
 
 ## Online authentication preview (development only)
 
-    flutter run --dart-define=FMS_AUTH_PREVIEW=true --dart-define=FMS_API_ORIGIN=https://YOUR_DEV_HOST
+    fvm flutter run --dart-define=FMS_AUTH_PREVIEW=true --dart-define=FMS_API_ORIGIN=https://YOUR_DEV_HOST
 
 Do not combine with FMS_DEMO_MODE. Use an authorized development technician account; no secrets in dart-defines. Login/profile/logout only, no inventory or work data access. Every launch requires online login; no token restoration yet. Native secure storage configuration must be verified locally. See docs/AUTH_CONTRACT.md. No live requests or tests were executed during authoring.
 
@@ -67,3 +71,5 @@ Batch 07 adaptive local point editor and synthetic deferred contract/widget test
 M10.1 offline architecture static audit completed (Checkpoint 023). See docs/OFFLINE_ARCHITECTURE_PLAN.md for findings, proposed encrypted storage architecture and operation-specific gates. Next M10.2. Operational app remains locked; no testing executed.
 
 Checkpoint 024: [Engineering standard adoption (ADR-001)](docs/ENGINEERING_STANDARD_ADOPTION.md) is the current target. ESA-01 documented; ESA-02 next, before M10.2. Existing source still uses legacy Provider/sqflite demo; target stack not yet installed or verified. See AGENTS.md for project rules.
+
+Checkpoint 025 (ESA-02): initial FVM pin, SDK constraints, Very Good Analysis with strict typing and FVM-native bootstrap guard authored. Runtime dependencies remain unchanged until their consuming milestones. See docs/TOOLCHAIN.md. No lockfile, resolution, analysis, tests or builds yet; next ESA-03.

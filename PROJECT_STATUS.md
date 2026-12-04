@@ -130,3 +130,6 @@ Static audit at 90b7afff recorded in docs/OFFLINE_ARCHITECTURE_PLAN.md. Existing
 
 ## Checkpoint 024 — ESA-01 engineering standard adoption
 User-supplied Flutter Mobile Engineering Standard v1.0 reviewed. ADR-001 and AGENTS.md recorded; target replaces Provider/raw SQL with BLoC/Cubit and Drift for operational app, feature-first Clean Architecture and standard tooling. ESA-02 next; M10.2 held until alignment foundation. Existing contracts/tests preserved. Documentation only; NOT TESTED; no dependency resolution, generation, build, CI or API calls.
+
+## Checkpoint 025 — ESA-02 toolchain configuration authored
+Initial .fvmrc Flutter 3.44.8, Dart ^3.12.0, Flutter >=3.44.8; Very Good Analysis ^10.3.0 and strict typing configured. FVM-only native bootstrap and staged dependency plan in docs/TOOLCHAIN.md. No existing lib/test source or runtime constraints changed. Local SDK/dependency resolution, lockfile, lint remediation, native setup and verification pending; NOT TESTED. Next ESA-03 core domain.

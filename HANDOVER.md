@@ -96,3 +96,6 @@ Read docs/OFFLINE_ARCHITECTURE_PLAN.md for pinned source evidence, target logica
 
 ## Checkpoint 024 — ESA-01 complete (documentation)
 Read docs/ENGINEERING_STANDARD_ADOPTION.md and AGENTS.md first. Next ESA-02; inspect actual dependencies/toolchain and prepare FVM/manifest/lint/native setup without inventing a lockfile or generated code. Local resolution/generation/testing remains pending user's laptop. Preserve legacy demo while migrating feature slices; no operational mutation or live data activation. Resume M10.2 with Drift and independently verified encryption after alignment. Historical Provider/raw SQL recommendations superseded.
+
+## Checkpoint 025 — ESA-02 authored (local acceptance pending)
+Read docs/TOOLCHAIN.md. .fvmrc and analyzer config authored; actual SDK and lockfile unverified. Introduce dependencies at first consuming milestone; no invented generated code or versions. Existing demo is unchanged. Next ESA-03 pure Dart Result/Failure/UseCase with immutable safe failures, test sources only. No tests/build/analyzer/API/CI. Continue alignment, preserve release gates.

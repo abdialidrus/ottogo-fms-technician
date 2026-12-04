@@ -2,13 +2,26 @@
 # Generate native platform templates locally without running tests/builds.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -e android ] || [ -e ios ]; then
+if [ -e android ] || [ -L android ] || [ -e ios ] || [ -L ios ]; then
   echo "Native directories already exist; refusing to overwrite." >&2
+  exit 1
+fi
+# Require a provisioned project SDK; never install/upgrade or use global Flutter.
+command -v fvm >/dev/null || { echo "FVM is required." >&2; exit 1; }
+command -v python3 >/dev/null || { echo "Python 3 is required." >&2; exit 1; }
+if [ ! -x .fvm/flutter_sdk/bin/flutter ]; then
+  echo "Project SDK is not provisioned. Follow docs/TOOLCHAIN.md." >&2
+  exit 1
+fi
+expected="$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')"
+actual="$(fvm flutter --version --machine | python3 -c 'import json, sys; print(json.load(sys.stdin)["frameworkVersion"])')"
+if [ "$actual" != "$expected" ]; then
+  echo "Pinned Flutter SDK mismatch; refusing to generate native templates." >&2
   exit 1
 fi
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-flutter create --no-pub --platforms=android,ios --org id.ottogo --project-name ottogo_fms_technician "$tmp/ottogo_fms_technician"
+fvm flutter create --no-pub --platforms=android,ios --org id.ottogo --project-name ottogo_fms_technician "$tmp/ottogo_fms_technician"
 python3 - "$tmp/ottogo_fms_technician" <<'PY'
 import pathlib, sys, xml.etree.ElementTree as ET, plistlib, shutil
 root = pathlib.Path(sys.argv[1])
@@ -38,4 +51,4 @@ with plist.open('wb') as f:
 for name in ('android', 'ios'):
     shutil.copytree(root / name, pathlib.Path(name))
 PY
-echo "Native templates generated. Review native signing, backups and permissions before committing."
+echo "Native templates generated. Review native identifiers, flavors, signing, backups, plugin requirements and permissions before committing. No native builds or dependency resolution executed by this script."
