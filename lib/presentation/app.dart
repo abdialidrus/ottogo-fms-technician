@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
+import '../app/router/routed_app.dart';
 import '../domain/work_session.dart';
 import 'work_controller.dart';
 import 'work_editor.dart';
@@ -25,8 +26,8 @@ class LockedApp extends StatelessWidget {
       'Integrasi autentikasi belum tersedia. Gunakan mode demonstrasi hanya dengan data sintetis.'});
   final String message;
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    theme: technicianTheme(), home: Scaffold(
+  Widget build(BuildContext context) => RoutedApp(
+    title: 'FMS Technician', theme: technicianTheme(), home: Scaffold(
       appBar: AppBar(title: const Text('FMS Technician')),
       body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
         child: ListView(padding: const EdgeInsets.all(24), children: [Text(message)]))),
@@ -49,9 +50,9 @@ IconData kindIcon(WorkKind kind) => switch (kind) {
 class TechnicianApp extends StatelessWidget {
   const TechnicianApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => RoutedApp(
     title: 'FMS Technician', theme: technicianTheme(),
-    debugShowCheckedModeBanner: false, home: const TechnicianShell(),
+    home: const TechnicianShell(),
   );
 }
 

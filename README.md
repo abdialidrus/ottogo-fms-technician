@@ -17,7 +17,7 @@ Use the initial FVM pin Flutter 3.44.8 (expected Dart 3.12.2), pending local ver
     fvm flutter pub get
     fvm flutter run --dart-define=FMS_DEMO_MODE=true
 
-Use a physical Android device for camera checks. For default locked mode, omit the dart-define. Native bootstrap generates directories only when neither exists. Review and commit the generated native configuration and pubspec.lock after local validation. iOS signing is not configured.
+The unflavored legacy preview is restricted to explicit debug mode. Configured entry points require matching native flavors and FMS_API_BASE_URL; native setup is pending (see docs/ROUTING_BOOTSTRAP.md). Use a physical Android device for camera checks. For default locked mode, omit the dart-define. Native bootstrap generates directories only when neither exists. Review and commit the generated native configuration and pubspec.lock after local validation. iOS signing is not configured.
 
 ## Current preview
 - Work sessions for installation, maintenance and manual fuel measurement.
@@ -81,3 +81,5 @@ Checkpoint 027 (ESA-04): secure networking core and fake-adapter test sources au
 Checkpoint 028 (ESA-05): AppConfig, isolated GetIt/Injectable registration and resource ownership authored. See docs/DEPENDENCY_INJECTION.md. Actual dependency resolution and generated injection.config.dart pending local build_runner; analyzer/full suite cannot pass before generation. New DI not wired into legacy main. 11 test cases written, NOT TESTED. Next ESA-06.
 
 Checkpoint 029 (ESA-06): synthetic inventory vertical slice now uses BLoC/Cubit (InventoryCubit), typed Result and single-flight refresh. See docs/STATE_MANAGEMENT.md. Legacy WorkController remains Provider-backed; no duplicate inventory owner. 10 new test cases authored, NOT TESTED. Next ESA-07.
+
+Checkpoint 030 (ESA-07): GoRouter root lifecycle and safe route error, explicit configured entry points, validation and DI ownership authored. Legacy unflavored debug-only preview retained. Native flavors/schemes, generated DI, lockfile and tests pending; all configured launches locked. See docs/ROUTING_BOOTSTRAP.md. Next ESA-08.

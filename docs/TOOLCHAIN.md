@@ -57,3 +57,5 @@ Once alignment source is ready, run pinned dependency resolution, actual generat
 Next ESA-03: implement pure Dart Result/Failure/UseCase contracts and tests (write only).
 
 Checkpoint 029: bloc ^9.2.2 and flutter_bloc ^9.1.2 added for InventoryCubit; bloc_concurrency remains deferred to an actual event workflow. No resolved lockfile. Provider retained for remaining WorkController consumers only.
+
+Checkpoint 030: go_router ^18.1.4 introduced; see ROUTING_BOOTSTRAP.md for native flavor/scheme plan and configured-entry commands. Actual native platform source remains absent and must be generated/reviewed locally.

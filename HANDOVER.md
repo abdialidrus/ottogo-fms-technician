@@ -111,3 +111,6 @@ Read docs/DEPENDENCY_INJECTION.md. AppDependencies.initialize is composition-onl
 
 ## Checkpoint 029 — ESA-06 authored (local acceptance pending)
 Read docs/STATE_MANAGEMENT.md. Synthetic inventory uses a single InventoryCubit; legacy WorkController remains until ESA-08. Add bloc_concurrency only when a real event Bloc consumes it. Demo uses constructor injection via BlocProvider, not operational GetIt registration; no session access or dispatch. Next ESA-07 go_router/bootstrap/environment binding. Preserve demo opt-in, default locked mode and all release gates. Generated injection.config.dart and pubspec.lock pending local tooling. Tests/analyzer/build/CI not run.
+
+## Checkpoint 030 — ESA-07 Dart foundation authored (native/local acceptance pending)
+Read docs/ROUTING_BOOTSTRAP.md. Configured entry points require matching Flutter appFlavor and explicit FMS_API_BASE_URL /api/, reject legacy flags; remain locked. Native directories/flavors/schemes and generated DI/lockfile pending real local setup. Legacy default main only explicit unflavored debug preview; root GoRouter with existing Navigator modal flows until ESA-08. Next migrate WorkController and auth/feature consumers with real event concurrency; preserve draft and return-value behavior, exact API contracts, scope gates. No live API, tests, generation, CI, analyzer or build.

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../app/router/routed_app.dart';
 import '../domain/auth.dart';
 import '../domain/auth_session.dart';
 import 'app.dart' show technicianTheme;
@@ -8,7 +9,7 @@ class AuthPreviewApp extends StatelessWidget {
   const AuthPreviewApp({super.key, required this.session});
   final AuthSession session;
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => RoutedApp(
     title: 'FMS Technician — Auth Preview', theme: technicianTheme(),
     home: _AuthScreen(session: session),
   );

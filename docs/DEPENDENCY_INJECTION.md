@@ -11,3 +11,5 @@ Test sources: config 3, owner lifecycle 7, generated wiring 1 (11 total). Synthe
 Next ESA-06 state management foundation. Preserve legacy preview until migration, and distinguish source authoring from local acceptance.
 
 Checkpoint 029: first feature Cubit is constructed in explicit synthetic demo composition via BlocProvider, not registered in operational container. Session/route-owned production factories remain pending operational integration.
+
+Checkpoint 030: configured bootstrap invokes genuine generated initializer only after validated environment/URL; ConfiguredApp owns and disposes dependencies, stays locked without resolving ApiClient. Default legacy debug preview has separate composition. Generated file and runtime verification pending.

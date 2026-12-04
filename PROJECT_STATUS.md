@@ -145,3 +145,6 @@ Added explicit environment/AppConfig, isolated GetIt owner, Injectable network m
 
 ## Checkpoint 029 — ESA-06 inventory Cubit slice authored
 Added typed demo inventory reader/use case/state/Cubit, constructor-injected composition and single-flight refresh; migrated inventory screen, scan resolution and adaptive test fixture; removed legacy InventoryController. bloc/flutter_bloc constraints added, bloc_concurrency deferred to event-based workflow. 10 new test cases written, NOT TESTED. See docs/STATE_MANAGEMENT.md. WorkController/Provider remain transitional. No live data, schema, mutation, generation or verification. Next ESA-07.
+
+## Checkpoint 030 — ESA-07 Dart routing/bootstrap authored
+GoRouter ^18.1.4, stable root routing for locked/demo/auth preview, generic route error, explicit development/staging/production entries, shared bootstrap, flavor/config validation and configured DI ownership. Default locked; legacy preview restricted to explicit unflavored debug. 10 new deferred test cases. Native flavor/scheme configuration not generated (local pending); generated Injectable file and lockfile absent. No feature routes/mutation, test/analyzer/build/CI/API. See docs/ROUTING_BOOTSTRAP.md. Next ESA-08, native gates retained.
