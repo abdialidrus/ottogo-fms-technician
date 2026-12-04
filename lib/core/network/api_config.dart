@@ -1,0 +1,65 @@
+/// Immutable configuration for the approved FMS API origin and prefix.
+///
+/// Only HTTPS is supported here, including development. Loopback HTTP is not
+/// needed by the current product. No implicit production endpoint.
+final class ApiConfig {
+  ApiConfig({
+    required String baseUrl,
+    this.connectTimeout = const Duration(seconds: 15),
+    this.sendTimeout = const Duration(seconds: 30),
+    this.receiveTimeout = const Duration(seconds: 30),
+  }) : baseUri = _parseBase(baseUrl) {
+    if (connectTimeout <= Duration.zero ||
+        sendTimeout <= Duration.zero ||
+        receiveTimeout <= Duration.zero) {
+      throw ArgumentError('API timeouts must be positive.');
+    }
+  }
+
+  final Uri baseUri;
+  final Duration connectTimeout;
+  final Duration sendTimeout;
+  final Duration receiveTimeout;
+
+  static Uri _parseBase(String raw) {
+    // Validate raw text before URI normalization. FMS uses /api/, not /api/v1/.
+    if (!RegExp(r'^https://[A-Za-z0-9.\-\[\]:]+/api/$').hasMatch(raw)) {
+      throw ArgumentError('Expected an explicit HTTPS API base ending /api/.');
+    }
+    final uri = Uri.tryParse(raw);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        uri.path != '/api/' ||
+        uri.port < 1 ||
+        uri.port > 65535) {
+      throw ArgumentError('Invalid API base configuration.');
+    }
+    return uri;
+  }
+
+  /// Conservative path grammar: ASCII unreserved segments, no percent
+  /// escapes, query, fragment, empty or dot segments. Current example IDs
+  /// fit this grammar; any future encoded-ID requirement needs review.
+  Uri endpoint(String relativePath) {
+    if (!RegExp(r'^[A-Za-z0-9_~.\-]+(?:/[A-Za-z0-9_~.\-]+)*$')
+            .hasMatch(relativePath) ||
+        relativePath.split('/').any((s) => s == '.' || s == '..')) {
+      throw ArgumentError('Invalid relative API endpoint.');
+    }
+    return baseUri.resolve(relativePath);
+  }
+
+  bool matchesDestination(Uri actual, String relativePath) {
+    final expected = endpoint(relativePath);
+    return actual.scheme == expected.scheme &&
+        actual.host == expected.host &&
+        actual.port == expected.port &&
+        actual.userInfo.isEmpty &&
+        !actual.hasFragment &&
+        actual.path == expected.path;
+  }
+}

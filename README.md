@@ -75,3 +75,5 @@ Checkpoint 024: [Engineering standard adoption (ADR-001)](docs/ENGINEERING_STAND
 Checkpoint 025 (ESA-02): initial FVM pin, SDK constraints, Very Good Analysis with strict typing and FVM-native bootstrap guard authored. Runtime dependencies remain unchanged until their consuming milestones. See docs/TOOLCHAIN.md. No lockfile, resolution, analysis, tests or builds yet; next ESA-03.
 
 Checkpoint 026 (ESA-03): pure Dart core Result/Failure/UseCase contracts authored; 17 mirrored synthetic test cases written, not executed. See docs/CORE_DOMAIN.md. No feature migration or dependency changes yet; next ESA-04.
+
+Checkpoint 027 (ESA-04): secure networking core and fake-adapter test sources authored; Dio ^5.11.1 constraint, not resolved. See docs/NETWORKING.md. Existing adapters unchanged; no live API or verification. Next ESA-05.

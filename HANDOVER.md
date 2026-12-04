@@ -102,3 +102,6 @@ Read docs/TOOLCHAIN.md. .fvmrc and analyzer config authored; actual SDK and lock
 
 ## Checkpoint 026 — ESA-03 authored (local acceptance pending)
 Read docs/CORE_DOMAIN.md and lib/core/domain before ESA-04. Implement secure ApiConfig/DioFactory/ApiClient/error transformer/Failure mapper; preserve actual /api/ endpoints, endpoint-specific success status and auth semantics. Typed failure alone is not a retry or execution guarantee. Do not modify legacy feature behavior prematurely. No test execution, dependency resolution, CI or live API. Existing release gates unchanged.
+
+## Checkpoint 027 — ESA-04 authored (local acceptance pending)
+Read docs/NETWORKING.md. New ApiClient owns guarded Dio, exact endpoint status and safe failure mapping. No operational consumers; migrate in ESA-08, preserving FMS auth and response contracts. Next ESA-05 GetIt/Injectable composition, validated config, resource disposal. Actual dependency resolution, lockfile and generated registration must come from local toolchain. No tests, analyzer, builds, live API or CI. Existing release gates remain.

@@ -50,3 +50,5 @@ Implementation may proceed with clearly labeled local-verification debt as reque
 Checkpoint 025: ESA-02 configuration authored; see TOOLCHAIN.md for provisional exact pin, strict analyzer, FVM-only native template generation and staged manifest plan. Runtime constraints intentionally unchanged until consumed; real dependency/lockfile and native acceptance remain local. Next ESA-03.
 
 Checkpoint 026: ESA-03 pure Dart domain contracts and test sources authored. See CORE_DOMAIN.md for typed metadata policy and migration boundary. Next ESA-04; no runtime acceptance claimed.
+
+Checkpoint 027: ESA-04 secure networking foundation authored, see NETWORKING.md. Dio reference constraint updated; local compatibility, tests and feature adoption pending. Next ESA-05.

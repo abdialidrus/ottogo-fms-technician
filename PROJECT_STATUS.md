@@ -136,3 +136,6 @@ Initial .fvmrc Flutter 3.44.8, Dart ^3.12.0, Flutter >=3.44.8; Very Good Analysi
 
 ## Checkpoint 026 — ESA-03 core domain contracts authored
 Added native pure Dart sealed Result/Failure, typed immutable metadata with safe diagnostics and value equality, UseCase/StreamUseCase/NoParams. Three mirrored test files, 17 authored test cases; NOT TESTED. No new dependencies or existing feature changes. See docs/CORE_DOMAIN.md. Next ESA-04 secure networking foundation. Local SDK resolution, strict analyzer, tests and builds pending.
+
+## Checkpoint 027 — ESA-04 networking foundation authored
+Added validated FMS HTTPS /api/ configuration, typed ApiClient, Dio factory and final transport guard, error transformer, Failure/Retry-After mapping, 16 synthetic test cases. Dio ^5.11.1 constraint authored; no resolution. Legacy adapters unchanged; no dispatch or live calls. See docs/NETWORKING.md. NOT TESTED; next ESA-05 DI foundation.
