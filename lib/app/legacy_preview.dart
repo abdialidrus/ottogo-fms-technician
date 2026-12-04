@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import '../data/dio_auth_gateway.dart';
+import '../core/network/api_client.dart';
+import '../features/authentication/data/guarded_auth_gateway.dart';
 import '../data/secure_credential_vault.dart';
 import '../domain/auth_session.dart';
 import '../features/authentication/data/legacy_auth_repository.dart';
@@ -26,16 +27,13 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
   if (mode == LegacyLaunchMode.authPreview) {
     const origin = String.fromEnvironment('FMS_API_ORIGIN');
     try {
-      final dio = createAuthClient(origin);
-      // Validate configuration eagerly; each mounted preview owns its
-      // transport, session and repository rather than reusing a closed owner.
-      dio.close(force: true);
+      final config = authPreviewApiConfig(origin);
       runApp(AuthPreviewApp(createBloc: () {
-        final transport = createAuthClient(origin);
+        final transport = ApiClient(config: config);
         final repository = LegacyAuthRepository(
-          AuthSession(DioAuthGateway(transport),
+          AuthSession(GuardedAuthGateway(transport),
             SecureCredentialVault(const FlutterSecureStorage())),
-          closeTransport: () => transport.close(force: true),
+          closeTransport: transport.close,
         );
         return AuthBloc(repository: repository);
       }));

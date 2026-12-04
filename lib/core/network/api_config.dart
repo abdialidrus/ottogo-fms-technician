@@ -63,3 +63,10 @@ final class ApiConfig {
         actual.path == expected.path;
   }
 }
+
+/// RFC 6750 bearer syntax. Full-span match rejects trailing control characters
+/// as well as embedded whitespace; no token is retained or normalized.
+bool isValidBearerToken(String token) {
+  final match = RegExp(r'^[A-Za-z0-9._~+/\-]+=*$').firstMatch(token);
+  return match != null && match.end == token.length;
+}

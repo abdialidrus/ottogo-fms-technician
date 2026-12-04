@@ -62,3 +62,5 @@ Checkpoint 030: ESA-07 Dart route/bootstrap foundation authored; see ROUTING_BOO
 Checkpoint 031: ESA-08.1 work-session demo migration authored, direct Provider removed and bloc_concurrency consumed. See WORK_SESSION_MIGRATION.md; next ESA-08.2 authentication. Local acceptance pending.
 
 Checkpoint 032: ESA-08.2 split into A (typed domain/presentation, authored) and B (guarded authentication transport, next). No scope or release gate change. See AUTHENTICATION_MIGRATION.md.
+
+Checkpoint 033: ESA-08.2B guarded auth transport authored; both auth migration subphases now have source implementation, local acceptance pending. Next ESA-08.3 master data.

@@ -87,3 +87,5 @@ Checkpoint 030 (ESA-07): GoRouter root lifecycle and safe route error, explicit 
 Checkpoint 031 (ESA-08.1): synthetic work sessions now use DemoWorkBloc and typed local commit receipts. Direct Provider dependency removed, bloc_concurrency introduced. Existing demo persistence unchanged. See docs/WORK_SESSION_MIGRATION.md. 11 new test cases authored, NOT TESTED. Next ESA-08.2.
 
 Checkpoint 032 (ESA-08.2A): authentication preview migrated to AuthBloc + typed use cases, existing session and HTTP adapter preserved. 9 test cases authored, NOT TESTED. See docs/AUTHENTICATION_MIGRATION.md. Next ESA-08.2B guarded transport parity.
+
+Checkpoint 033 (ESA-08.2B): guarded authentication transport adopted in debug preview; 12 synthetic tests authored, NOT TESTED. No operational access or offline restoration. See docs/AUTHENTICATION_MIGRATION.md. Next ESA-08.3.

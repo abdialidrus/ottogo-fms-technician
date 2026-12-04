@@ -120,3 +120,6 @@ Read docs/WORK_SESSION_MIGRATION.md. DemoWorkBloc replaces WorkController; bloc_
 
 ## Checkpoint 032 — ESA-08.2A authored, ESA-08.2B next
 Read docs/AUTHENTICATION_MIGRATION.md and AUTH_CONTRACT.md. AuthBloc now owns preview state and repository teardown. Legacy AuthSession/DioAuthGateway behind typed bridge; do not claim transport migration done. Next adapt guarded ApiClient for FMS 403 inactive and 429 header/body semantics, retain exact parser/login/profile/logout behavior; no live API, offline restore or operational route. Generated DI/lockfile/native and local verification pending.
+
+## Checkpoint 033 — ESA-08.2B authored, ESA-08.3 next
+Read docs/AUTHENTICATION_MIGRATION.md, AUTH_CONTRACT.md and NETWORKING.md. Debug preview uses guarded transport; do not re-enable raw legacy gateway in composition. Preserve explicit /api/ paths, conservative auth error policy and no token restore. Master data migration next: inspect existing scoped repository, parsers, bounded pagination and synthetic store; no real storage, API calls or authorization. Native/generation/lockfile/tests pending. No CI/deploy.

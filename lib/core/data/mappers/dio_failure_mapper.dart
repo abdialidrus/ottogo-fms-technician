@@ -16,6 +16,7 @@ final class DioFailureMapper {
   Failure map(
     DioException exception, {
     Set<String> allowedValidationFields = const <String>{},
+    bool authentication = false,
   }) {
     final cause = exception.error;
     // Security failures are not connectivity failures, even if wrapped by Dio.
@@ -49,6 +50,12 @@ final class DioFailureMapper {
           case 401:
             return const AuthenticationFailure();
           case 403:
+            final body = response?.data;
+            if (authentication &&
+                body is Map<String, dynamic> &&
+                body['error'] == 'account_inactive') {
+              return const InactiveAccountFailure();
+            }
             return const AuthorizationFailure();
           case 404:
             return const NotFoundFailure();
@@ -59,6 +66,11 @@ final class DioFailureMapper {
               _validationFields(response?.data, allowedValidationFields),
             );
           case 429:
+            if (authentication) {
+              return _authRateLimit(
+                response?.headers['retry-after'], response?.data, _clock(),
+              );
+            }
             return RateLimitFailure(
               retryAfter: parseRetryAfter(
                 response?.headers['retry-after'],
@@ -146,4 +158,29 @@ Duration? parseRetryAfter(List<String>? values, {required DateTime now}) {
   } on HttpException {
     return null;
   }
+}
+
+/// Preserve the FMS legacy floor and max(header, body) for valid delays.
+/// A present but untrustworthy/excessive delay must not shorten the cooldown.
+/// Null retryAfter means blocked for the preview owner's lifetime.
+RateLimitFailure _authRateLimit(
+  List<String>? headers,
+  Object? body,
+  DateTime now,
+) {
+  var delay = const Duration(seconds: 10);
+  if (headers != null) {
+    final parsed = parseRetryAfter(headers, now: now);
+    if (parsed == null) return RateLimitFailure();
+    if (parsed > delay) delay = parsed;
+  }
+  if (body is Map<String, dynamic> && body.containsKey('retryAfterSeconds')) {
+    final raw = body['retryAfterSeconds'];
+    if (raw is! int || raw < 0 || raw > const Duration(days: 30).inSeconds) {
+      return RateLimitFailure();
+    }
+    final parsed = Duration(seconds: raw);
+    if (parsed > delay) delay = parsed;
+  }
+  return RateLimitFailure(retryAfter: delay);
 }

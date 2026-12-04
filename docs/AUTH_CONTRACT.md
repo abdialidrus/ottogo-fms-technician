@@ -12,3 +12,5 @@ Implementation: explicit opt-in online auth preview, HTTPS origin supplied exter
 Remaining: login security scheme, actual technician identity/permission values, JWT expiry and revocation, first-login behavior, offline authorization duration, nullable variants and response schema, real staging verification. Dependency resolution, native secure-storage configuration and tests deferred to local maintainer.
 
 Checkpoint 032: preview now uses AuthBloc and typed legacy repository bridge. Existing transport, endpoint examples and session checks remain unchanged. Guarded ApiClient migration pending ESA-08.2B; no offline restore or operational access. See AUTHENTICATION_MIGRATION.md.
+
+Checkpoint 033: guarded ApiClient now supplies the explicit debug auth preview; endpoint-specific error mapping retains inactive and valid 429 max/floor, with conservative block on present invalid/excessive delay. Existing session checks and vault namespace retained. No production authorization or offline restoration; actual MIME/token and permission semantics unverified.

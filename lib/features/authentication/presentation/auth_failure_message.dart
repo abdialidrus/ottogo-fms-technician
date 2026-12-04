@@ -14,6 +14,7 @@ String authFailureMessage(Failure failure, AuthAction? action) {
     RateLimitFailure() => 'Terlalu banyak request. Tunggu sebelum mencoba kembali.',
     NetworkFailure() || TimeoutFailure() => 'Koneksi gagal. Periksa jaringan dan coba kembali.',
     AuthServiceFailure() || ServerFailure() => 'Server belum dapat melayani request.',
+    SecurityFailure() => 'Koneksi aman tidak dapat diverifikasi. Akses ditolak.',
     InvalidResponseFailure() => 'Respons tidak sesuai kontrak. Akses tidak dapat diverifikasi.',
     StorageFailure() => 'Penyimpanan credential gagal. Periksa konfigurasi perangkat.',
     ValidationFailure() => 'Email dan password wajib diisi.',

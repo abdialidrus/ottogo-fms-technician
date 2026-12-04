@@ -57,7 +57,7 @@ final class ApiClient {
       return const Result.error(SecurityFailure());
     }
     if (bearerToken != null &&
-        !RegExp(r'^[A-Za-z0-9._~+/\-]+=*$').hasMatch(bearerToken)) {
+        !isValidBearerToken(bearerToken)) {
       return const Result.error(SecurityFailure());
     }
     if (method == ApiMethod.get && data != null) {
@@ -74,6 +74,13 @@ final class ApiClient {
       return const Result.error(InvalidOperationFailure());
     }
     final fields = Set<String>.unmodifiable(allowedValidationFields);
+    // FMS-specific error semantics only for the three reviewed auth routes.
+    final authentication = switch ((method, path)) {
+      (ApiMethod.post, 'auth/login-mobile') ||
+      (ApiMethod.get, 'auth/me') ||
+      (ApiMethod.post, 'auth/logout') => true,
+      _ => false,
+    };
     final Response<Object?> response;
     try {
       response = await _dio.request<Object?>(
@@ -97,7 +104,8 @@ final class ApiClient {
       );
     } on DioException catch (exception) {
       return Result.error(
-        _mapper.map(exception, allowedValidationFields: fields),
+        _mapper.map(exception, allowedValidationFields: fields,
+          authentication: authentication),
       );
     } on FormatException {
       return const Result.error(InvalidResponseFailure());

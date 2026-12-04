@@ -3,9 +3,11 @@ import '../../../core/domain/result/result.dart';
 import '../../../domain/auth.dart';
 import '../../../domain/auth_session.dart';
 import '../domain/auth_repository.dart';
+import 'guarded_auth_gateway.dart';
 
 /// Transitional adapter: retain the reviewed login/profile/vault ordering
-/// and error semantics until the guarded ApiClient transport is adopted.
+/// and error semantics. Both guarded and historical gateways can be used in
+/// synthetic regression fixtures; the preview composition uses guarded only.
 final class LegacyAuthRepository implements AuthRepository {
   LegacyAuthRepository(this._session, {required void Function() closeTransport})
     : _closeTransport = closeTransport;
@@ -24,7 +26,8 @@ final class LegacyAuthRepository implements AuthRepository {
     try {
       return Result.ok(await action());
     } on AuthFailure catch (failure) {
-      return Result.error(mapLegacyAuthFailure(failure));
+      return Result.error(failure is GuardedAuthFailure
+          ? failure.failure : mapLegacyAuthFailure(failure));
     }
   }
 

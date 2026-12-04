@@ -154,3 +154,6 @@ Synthetic WorkController replaced by DemoWorkBloc, typed repository/use cases an
 
 ## Checkpoint 032 — ESA-08.2A authentication presentation/domain authored
 AuthBloc, typed repository/use cases, immutable state and monotonic cooldown wired into explicit debug preview. Existing AuthSession/gateway retained behind adapter; two typed failures added, 9 deferred tests. No offline/operational access. ESA-08.2B required for guarded ApiClient transport and contract parity. See docs/AUTHENTICATION_MIGRATION.md. NOT TESTED.
+
+## Checkpoint 033 — ESA-08.2B guarded authentication transport authored
+Explicit debug preview now uses ApiClient/GuardedAuthGateway, exact auth paths, typed FMS-specific 403/429 and exact server status, bearer grammar and security invalidation. Existing AuthSession and vault retained; historical gateway/test retained for review. 12 new fake-adapter test cases, NOT TESTED. No new dependency, live API or operational access. Next ESA-08.3 master data feature migration.
