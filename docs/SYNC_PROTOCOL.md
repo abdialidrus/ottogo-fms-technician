@@ -13,6 +13,8 @@ States:
 
 Processor is transport-independent and not injected into the application. Store enforces one in-flight operation per database. Startup recovery requires exclusive ownership, not concurrent dispatch. No background scheduler. No generic HTTP retry assumptions.
 
-Before real dispatch: verified authentication and account/site authorization; encrypted store; idempotency or exact reconciliation; backend-specific payload mapping; operation dependencies and remote ID mapping; version-aware conflict handling; pull/reconciliation; telemetry and secure-command constraints. Unknown outcomes require evidence, never a user 'retry anyway'. The five-attempt budget and backoff are provisional. A retry limit is not proof of a server failure.
+Before real dispatch: verified authentication and account/site authorization; encrypted store; idempotency or exact reconciliation; backend-specific payload mapping; operation dependencies and remote ID mapping; version-aware conflict handling; pull/reconciliation; operation-specific verification constraints, including backend-owned odometer SMS dispatch. Unknown outcomes require evidence, never a user 'retry anyway'. The five-attempt budget and backoff are provisional. A retry limit is not proof of a server failure.
 
 Tests are authored only; run locally, never on GitHub.
+
+Checkpoint 022 scope: dedicated Secure Commands and Device Configuration are excluded; Device Diagnostics & Maintenance is deferred. Retain approved vehicle meter, assignment/odometer sync, and fuel-point operations only. No generic command or OTP transport. Batch 10 must distinguish durable local field work from backend acknowledgement and physical device execution; dedicated sync endpoints are not assumed. Existing demo work-session outbox is not an API mutation queue. Operational persistence and dispatch gates remain unresolved.
