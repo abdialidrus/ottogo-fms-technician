@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import '../features/scanner/domain/scan_resolution.dart';
 import 'adaptive_layout.dart';
 
 class ScannerScreen extends StatefulWidget {
@@ -11,6 +12,7 @@ class ScannerScreen extends StatefulWidget {
 class _ScannerScreenState extends State<ScannerScreen> {
   bool _returning = false;
   bool _manualOpen = false;
+  CaptureDisposition? _warning;
   final _controller = MobileScannerController();
   @override
   void dispose() {
@@ -19,9 +21,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
   }
 
   void _return(String value) {
-    if (_returning || value.trim().isEmpty || !mounted) return;
+    final id = normalizeScanInput(value);
+    if (_returning || !mounted || id == null ||
+        ModalRoute.of(context)?.isCurrent != true) return;
     _returning = true;
-    Navigator.of(context).pop(value.trim());
+    Navigator.of(context).pop(id);
   }
 
   Future<void> _manual() async {
@@ -49,9 +53,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
       child: LayoutBuilder(builder: (context, bounds) => Column(children: [
       Expanded(child: MobileScanner(controller: _controller, onDetect: (capture) {
         if (_manualOpen || _returning) return;
-        for (final barcode in capture.barcodes) {
-          final value = barcode.rawValue;
-          if (value != null && value.trim().isNotEmpty) { _return(value); break; }
+        final result = resolveCapture(capture.barcodes.map((b) => b.rawValue));
+        if (result.disposition == CaptureDisposition.single) {
+          _return(result.identifier!);
+        } else if (mounted && result.disposition != CaptureDisposition.empty &&
+            _warning != result.disposition) {
+          setState(() => _warning = result.disposition);
         }
       }, errorBuilder: (context, error) => const Center(child: Padding(
         padding: EdgeInsets.all(24), child: Text('Kamera tidak tersedia. Gunakan input manual.'))))),
@@ -59,6 +66,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
         child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Text('Gunakan label sintetis untuk demonstrasi. Hasil scan hanya mengisi identitas, bukan verifikasi perangkat.'),
+          if (_warning == CaptureDisposition.ambiguous)
+            const Text('Beberapa barcode terbaca. Arahkan kamera ke satu label saja.'),
+          if (_warning == CaptureDisposition.invalid)
+            const Text('Identifier tidak valid. Scan ulang atau gunakan input manual.'),
           const SizedBox(height: 12),
           OutlinedButton(onPressed: _manual, child: const Text('Input manual')),
         ]))),
@@ -81,10 +92,11 @@ class _ManualIdentifierDialogState extends State<_ManualIdentifierDialog> {
     title: const Text('Identitas perangkat'),
     content: TextField(controller: _text, autofocus: true,
       onChanged: (_) => setState(() {}),
+      maxLength: 256,
       decoration: const InputDecoration(labelText: 'External ID / barcode')),
     actions: [
       TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
-      FilledButton(onPressed: _text.text.trim().isEmpty ? null : () =>
-        Navigator.of(context).pop(_text.text.trim()), child: const Text('Gunakan')),
+      FilledButton(onPressed: normalizeScanInput(_text.text) == null ? null : () =>
+        Navigator.of(context).pop(normalizeScanInput(_text.text)), child: const Text('Gunakan')),
     ]);
 }

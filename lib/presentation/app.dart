@@ -65,6 +65,7 @@ class TechnicianShell extends StatefulWidget {
 
 class _TechnicianShellState extends State<TechnicianShell> {
   int tab = 0;
+  bool _scanActive = false;
 
   Future<void> _open(WorkSession session) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(
@@ -79,19 +80,33 @@ class _TechnicianShellState extends State<TechnicianShell> {
   }
 
   Future<void> _scan() async {
-    final value = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const ScannerScreen()));
-    if (!mounted || value == null) return;
-    final inventory = context.read<InventoryCubit>();
-    if (!inventory.state.canSelect) await inventory.refresh();
-    if (!mounted) return;
-    final selection = await Navigator.of(context).push<ScanSelection>(
-      MaterialPageRoute(builder: (_) => ScanResolutionScreen(identifier: value)));
-    if (!mounted || selection == null) return;
-    final entry = selection.entry;
-    await _start(selection.kind, device: entry?.identifier ?? value,
-      reference: entry == null ? null : InventoryReference(
-        id: entry.id, identifier: entry.identifier, site: entry.site));
+    if (_scanActive || !context.read<DemoWorkBloc>().state.canOpen) return;
+    setState(() => _scanActive = true);
+    try {
+      final value = await Navigator.of(context).push<String>(
+        MaterialPageRoute(builder: (_) => const ScannerScreen()));
+      if (!mounted || value == null) return;
+      final inventory = context.read<InventoryCubit>();
+      if (!inventory.state.canSelect) await inventory.refresh();
+      if (!mounted) return;
+      final selection = await Navigator.of(context).push<ScanSelection>(
+        MaterialPageRoute(builder: (_) => ScanResolutionScreen(identifier: value)));
+      if (!mounted || selection == null) return;
+      final entry = selection.entry;
+      if (!context.read<DemoWorkBloc>().state.canOpen ||
+          (entry != null && (!inventory.state.canSelect || inventory.isClosed ||
+            !identical(inventory.state, selection.snapshot)))) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
+          content: Text('Data lokal berubah. Mulai identifikasi kembali.'),
+        ));
+        return;
+      }
+      await _start(selection.kind, device: entry?.identifier ?? value,
+        reference: entry == null ? null : InventoryReference(
+          id: entry.id, identifier: entry.identifier, site: entry.site));
+    } finally {
+      if (mounted) setState(() => _scanActive = false);
+    }
   }
 
   @override
@@ -158,7 +173,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Text('Mulai pekerjaan', style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 12),
-      FilledButton.icon(onPressed: !state.canOpen ? null : _scan,
+      FilledButton.icon(onPressed: !state.canOpen || _scanActive ? null : _scan,
         icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan perangkat')),
       const SizedBox(height: 12),
       AdaptiveCards(children: [
