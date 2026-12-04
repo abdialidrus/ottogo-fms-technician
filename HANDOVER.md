@@ -56,3 +56,6 @@ Adaptive UI test sources authored in test/adaptive_layout_test.dart; do not run 
 
 ## Checkpoint 016
 Read docs/DEVICE_ASSIGNMENT_CONTRACT.md. Numeric history identifiers must remain separate from encoded IDs; no inference from names or history itself. All mutation paths remain disabled pending concurrency/idempotency/scope and command monitoring. Add synthetic test sources and adaptive read-only history component; no actual customer data in Git. Next Batch 06 Device Configuration discovery.
+
+## Checkpoint 017
+Batch 05 contract/read/intent and standalone adaptive history presentation authored; test sources NOT TESTED. Next Batch 06 Device Configuration: request actual endpoint list and confirm scope. Do not enable attach/detach/sync or history routing until concurrency, authorization, mapping and persistence gates resolved. No global history. Continue phone/tablet portrait criteria.

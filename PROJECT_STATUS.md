@@ -93,3 +93,7 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 ## Checkpoint 016 — assignment contracts and guarded history
 
 - Four approved Batch 05 examples recorded; actual history uses PascalCase numeric IDs. Added typed history and mutation result parsers, attach payload, local intent/review models and unregistered guarded history adapter. No trusted numeric/encoded mapping or mutation transport available. No operational data persisted. No tests/build/CI/API execution.
+
+## Checkpoint 017 — adaptive history presentation and deferred tests
+
+- Added standalone read-only assignment history view with responsive cards, explicit unverified completeness and separate assignment/master status, without showing SIM identifier. No route or live wiring. Added contract/intent tests and six portrait viewport/text-scale widget cases. No execution. Batch 05 foundation authored; next Batch 06 discovery. Mutation dispatch, durable local intents, trusted numeric mapping and operational UI remain blocked/pending.

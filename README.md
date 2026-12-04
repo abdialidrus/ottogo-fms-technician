@@ -55,3 +55,5 @@ Phone and tablet/iPad portrait-first support is mandatory; adaptive shell and co
 Adaptive widget test sources: test/adaptive_layout_test.dart (21 viewport/scale cases plus rule, resize and width tests); NOT TESTED.
 
 Batch 05 assignment contract foundation: docs/DEVICE_ASSIGNMENT_CONTRACT.md. Guarded history adapter, intent and result models authored; no mutation dispatch or trusted history-ID resolver yet.
+
+Batch 05 standalone assignment history view and deferred contract/widget test sources authored. Operational routing, durable intents and mutation execution pending.
