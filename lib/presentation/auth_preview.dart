@@ -187,6 +187,6 @@ class _AuthScreenState extends State<_AuthScreen> {
             FilledButton(onPressed: _busy ? null : _logout, child: const Text('Keluar')),
           ],
         ]),
-      )));
+      ))));
   }
 }

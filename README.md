@@ -2,7 +2,7 @@
 
 Offline-first field application for internal TWKA technicians: GPS installation, maintenance and fuel calibration.
 
-**Development preview only. Do not enter real fleet data, identifiers or customer information.** Default launch is locked because production auth and encrypted account-scoped storage are not yet implemented. Demo mode is explicitly opt-in, stores synthetic records locally and does not contact any backend.
+**Development preview only. Do not enter real fleet data, identifiers or customer information.** Default launch is locked because production authorization and encrypted account-scoped storage are not yet implemented. Demo mode is explicitly opt-in, stores synthetic records locally and does not contact any backend.
 
 ## Local setup (macOS/Linux)
 Use Flutter >=3.41 and Dart ^3.11. Exact Flutter pin and dependency lockfile are pending local verification. Native Android/iOS templates are generated on your machine; no native project files are included yet.

@@ -5,8 +5,8 @@
 | Milestone | Status |
 | --- | --- |
 | M0 | New main baseline initialized; native bootstrap script authored; toolchain, generated native platform files, dependency lockfile and builds pending local verification |
-| M1 | Product direction confirmed; sanitized Swagger/OpenAPI or Postman missing |
-| M2 | Provider shell/theme and locked-by-default demo entry implemented; production auth, network and encryption pending |
+| M1 | Product direction confirmed; Batch 01 auth examples received; other API contracts pending |
+| M2 | Provider shell/theme and locked-by-default demo entry implemented; isolated online auth preview implemented; production authorization, encrypted scoped storage pending |
 | M3 | Demo SQLite work session store and transactional outbox implemented; no server push/pull, scope security, retry, ID mapping or conflict resolution |
 | M4 | Synthetic local vehicle inventory create/edit/search and picker implemented; real vehicle contracts, remote identity, assignment and API integration pending |
 | M5 | Synthetic local device inventory create/edit/search and picker, scanner and manual identifier input implemented; real device contracts, assignment, configuration and API integration pending |
@@ -14,7 +14,7 @@
 | M7 | Initial home, activity and sync queue UI implemented; full app shell and field hardening pending |
 | M8 | NOT STARTED |
 
-No tests, analyzer, code generation or builds executed. No GitHub Actions. Preview uses plaintext isolated SQLite for synthetic data only. No production use. Explicit save is required; unsaved input may be lost on process death. Demo scanner records unverified identifiers. No real login, live telemetry, secure commands or synchronization.
+No tests, analyzer, code generation or builds executed. No GitHub Actions. Preview uses plaintext isolated SQLite for synthetic data only. No production use. Explicit save is required; unsaved input may be lost on process death. Demo scanner records unverified identifiers. No operational login in demo mode; separate auth preview authored. No live telemetry, secure commands or synchronization.
 
 Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not server mutations; session picker copies the display identifier as a snapshot, not an authoritative foreign key or assignment. All migration and UI behavior NOT TESTED.
 
