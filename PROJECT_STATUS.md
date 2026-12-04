@@ -199,3 +199,6 @@ Work editor, fuel workspace/panel and chart localization; typed completion issue
 
 ## Checkpoint 047 — ESA-10A mandatory local verification authored
 scripts/verify.sh and Python helper: FVM/lockfile/generated preflight, check-only format, analyzer, normal + optional seeded tests, fresh validated LCOV, protected drift and evidence recovery. Nine fixture test methods authored, NOT TESTED. ESA-10 remains open; next ESA-10B native debug build validation and command-log fixtures. Provisioning/acceptance blocked by missing real lockfile/generated/native files. DOC-03A follows ESA-10B.
+
+## Checkpoint 048 — ESA-10B native build validator authored
+Development-only Android debug APK/iOS simulator metadata validation, reviewed native identity configuration, shared quality lock, native snapshot/drift and artifact backup/recovery. 19 new fixture methods (14 native + 5 CLI); cumulative 28 tooling fixture methods, NOT TESTED. ESA source authoring complete; runtime acceptance OPEN (missing lockfile/generated/native prerequisites). No actual tests/build/analyzer/codegen/deployment/CI/API. Next DOC-03A mock Documents.

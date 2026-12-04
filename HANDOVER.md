@@ -165,3 +165,6 @@ Read LOCALIZATION.md/DESIGN_SYSTEM.md and approved DOCUMENTS_PRODUCT_SCOPE.md. F
 
 ## Checkpoint 047 — ESA-10A authored, ESA-10B next
 Read docs/LOCAL_VERIFICATION.md and TOOLCHAIN.md, standard §12–13. Mandatory verifier and fixture sources authored, no execution. Next ESA-10B native validator (development .invalid origin, APK/app metadata, platform-specific preflight, native drift, fresh artifact backups and recovery), reuse verifier once, add command-log fixture checks. No real lockfile/generated/native source yet. Then DOC-03A mock Documents per approved scope. No tests/analyzer/build/codegen/CI/live API.
+
+## Checkpoint 048 — ESA-10B authored, DOC-03A next
+Read docs/NATIVE_BUILD_VALIDATION.md, LOCAL_VERIFICATION.md and DOCUMENTS_PRODUCT_SCOPE.md/API discovery. ESA-01–10 source authoring complete, NOT TESTED. Native validator requires reviewed identity configuration, real native flavors and generated files/lockfile; no invented IDs or outputs. Next DOC-03A pure Dart document model/ports, fake repository/deterministic fixtures, localized list/detail and technical FAP, explicit demo-only composition. No guessed wire DTO/route, real signatures, PDF official claims, operational persistence/dispatch or live API. No tests/analyzer/build/codegen/CI.

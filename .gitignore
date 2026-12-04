@@ -21,3 +21,7 @@ ios/Flutter/ephemeral/
 
 # FVM local SDK link/cache; track .fvmrc and pubspec.lock.
 .fvm/
+
+# Python local quality-tool bytecode.
+__pycache__/
+*.pyc
