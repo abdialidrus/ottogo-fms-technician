@@ -178,3 +178,6 @@ Targeted static review and corrective commits: remove work-screen circular impor
 
 ## Checkpoint 040 — ESA-09.1 visual foundation authored
 FMS-specific Material3 light/dark themes, semantic ThemeExtension, centralized spacing/radius/typography/target policy, system brightness integration for demo/auth/locked shells. Six tests authored, NOT TESTED. Existing layout thresholds and operational gates retained. See docs/DESIGN_SYSTEM.md. Next ESA-09.2 reusable components.
+
+## Checkpoint 041 — ESA-09.2 reusable presentation components authored
+Eight standard components implemented with caller-owned labels/callbacks, native interaction states, semantic colors, responsive section header and explicit confirmation. 14 widget test cases authored, NOT TESTED. No dependencies or operational scope changes. See docs/DESIGN_SYSTEM.md. Next ESA-09.3 localization.

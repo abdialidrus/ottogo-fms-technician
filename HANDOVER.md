@@ -144,3 +144,6 @@ Read docs/ESA08_ARCHITECTURE_REVIEW.md and engineering standard sections 9, 12�
 
 ## Checkpoint 040 — ESA-09.1 authored, ESA-09.2 next
 Read docs/DESIGN_SYSTEM.md and engineering standard section 9. FMS existing teal retained; AppTheme, AppTokens and AppSemanticColors available, RoutedApp follows system brightness. Next implement eight reusable caller-owned presentation components; no business-state mapping or fetch/permission logic. Localization and complete consumer migration pending. No tests/analyzer/build/generation/CI/live API; DI/lockfile/native and operational gates unchanged.
+
+## Checkpoint 041 — ESA-09.2 authored, ESA-09.3 next
+Read docs/DESIGN_SYSTEM.md and engineering standard sections 9.2–9.3. Eight reusable components authored; caller owns all localized text, state and permissions. Next Flutter-native ID/EN ARB/gen-l10n, ordered device locale matching with ID fallback; no generated placeholders, actual generation deferred to local MacBook. Consumer migration follows ESA-09.4. No tests/analyzer/build/generation/dependency resolution/CI/live API. Native/DI/lockfile and operational gates unchanged.

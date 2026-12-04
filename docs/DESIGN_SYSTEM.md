@@ -9,3 +9,14 @@ Source baseline 662d4c83678e0402707217a205b4ff230200fd11. Authored, NOT TESTED. 
 - Six test cases authored: two brightness contrast/target tests, extension interpolation, system brightness switching, fallback and narrow 320dp/2x locked shell. No tests/analyzer/build/codegen/dependency resolution/CI/live API. Existing fixtures retained; actual native device and screen reader acceptance pending.
 
 Next ESA-09.2 eight reusable presentation components per standard; then native ID/EN localization and consumer migration.
+
+## ESA-09.2 — Reusable presentation components (Checkpoint 041)
+Baseline ba4de7107ee01bd6c79d3ec8bec51211d698eb53. Authored, NOT TESTED. Eight components from standard sections 9.1–9.3 are under lib/core/design_system/components; no additional dependency.
+- AppActionButton: required label/loadingLabel and nullable callback; loading removes native callback, replaces visible label, excludes decorative icon/progress semantics. Caller still owns admission and async completion. Native FilledButton, 48dp minimum target.
+- AppMessage: caller-provided message, tone, icon and optional live region; semantic color pair. AppStatusBadge: caller label/tone/icon, wrapping label; no business status mapping.
+- AppLoadingState: one explicit accessible progress label, inline state. AppEmptyState and AppErrorState: safe text, optional action/retry label + callback provided together; absent pair hides action, no fetch or retry policy. Caller owns scrolling and safe localized strings.
+- AppSectionHeader: responsive actual parent width below 400dp or effective title scaling >=1.5 (TextScaler.scale(actualTitleFontSize)/fontSize) stacks action; wide layout constrains trailing to 40% width. Unbounded width stacks; caller supplies responsive trailing widget.
+- showAppConfirmationDialog: native scrollable AlertDialog, explicit positive result only; cancel/back/barrier return false, destructive color optional, no mutation. Caller revalidates eligibility before action.
+- Decorative icons excluded from semantics; no fixed content heights, no global scaling override. 14 authored widget cases covering callbacks, disabled/loading, 320dp/2x, both themes, semantic labels, optional actions, header thresholds, dialog dismissal and long content. Actual screen reader, nonlinear scaler test, native focus and rendered accessibility remain pending. Test source is not runtime evidence.
+- Components are foundations only, not wired across existing screens until ESA-09.4. Indonesian/English caller resources follow ESA-09.3; no hardcoded user-visible copy in components. No operational route, permissions, storage or networking changes.
+Next ESA-09.3 native gen-l10n ID/EN scaffolding and locale resolution; no fabricated generated output. No tests/analyzer/build/dependency resolution/codegen/CI/live API.

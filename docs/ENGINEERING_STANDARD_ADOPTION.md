@@ -78,3 +78,5 @@ Checkpoint 038: ESA-08.7 scanner and Sync Center migration authored; synthetic-o
 Checkpoint 039: ESA-08.8 targeted static architecture review and corrective refactors authored; ESA-08 source milestones 9/9, runtime acceptance OPEN. See ESA08_ARCHITECTURE_REVIEW.md. Proposed ESA-09.1 visual foundation, ESA-09.2 components, ESA-09.3 localization scaffolding, ESA-09.4 consumer migration/review. Then ESA-10, resume M10.2. No scope/release gate changes.
 
 Checkpoint 040: ESA-09.1 FMS visual foundation authored, existing teal retained, light/dark theme integrated with all existing shells. See DESIGN_SYSTEM.md. Next ESA-09.2; acceptance pending.
+
+Checkpoint 041: ESA-09.2 eight standard presentation components authored; caller-owned labels and actions, responsive heading, accessible progress and explicit confirmation. Consumer migration pending ESA-09.4. Next ESA-09.3 native localization. Local acceptance pending.
