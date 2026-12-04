@@ -11,3 +11,6 @@ Next steps:
 4. Implement sync center recovery and verified completion semantics, then pilot and hardening. Keep secure device commands online-only and gated.
 
 Native bootstrap is local; maintainer must generate and review Android/iOS files, resolve dependencies, analyze, test and build later. No actual customer data in demo.
+
+## Checkpoint 002
+Structured work editor, local optimistic revisions, draft autosave and calibration scatter plot are authored. Next: exact scan resolution with ambiguity handling; validate inventory links against current records, not just snapshots; improve scanner lifecycle; add database-level transaction/restart tests for local execution; design transport-independent sync operation lifecycle with uncertain outcome/reconciliation (no live dispatch until contracts). Verify autosave and navigation on local devices later. All NOT TESTED.

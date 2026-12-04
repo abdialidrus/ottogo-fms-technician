@@ -17,3 +17,11 @@
 No tests, analyzer, code generation or builds executed. No GitHub Actions. Preview uses plaintext isolated SQLite for synthetic data only. No production use. Explicit save is required; unsaved input may be lost on process death. Demo scanner records unverified identifiers. No real login, live telemetry, secure commands or synchronization.
 
 Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not server mutations; session picker copies the display identifier as a snapshot, not an authoritative foreign key or assignment. All migration and UI behavior NOT TESTED.
+
+## Checkpoint 002 — structured work and draft recovery
+
+- Structured installation documentation checklist, placement and configuration notes; maintenance type, symptoms, actions and results. Provisional demo rules, not approved SOP.
+- Calibration point scatter plot (no interpolation), raw incomplete input persistence, debounced draft writes and best-effort lifecycle flush.
+- Local revision check inside write transaction; completed records immutable; outbox snapshot matches stored revision. Existing JSON records default to revision zero. No schema bump required for additive JSON fields.
+- Inventory references retain local ID, identifier and site snapshot; manual identifier changes invalidate reference. Cross-site demo snapshot validation only, not live authorization or assignment.
+- Autosave is not a guarantee against abrupt process termination before commit. Runtime verification, migration and all tests deferred. Backend, production encryption and identity remain blocked.

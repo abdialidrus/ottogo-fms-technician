@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../domain/work_session.dart';
@@ -5,6 +6,7 @@ import 'app.dart' show kindLabel;
 import 'work_controller.dart';
 import 'inventory_screen.dart';
 import '../domain/inventory.dart';
+import 'calibration_chart.dart';
 
 class WorkEditor extends StatefulWidget {
   const WorkEditor({super.key, required this.initial});
@@ -13,15 +15,22 @@ class WorkEditor extends StatefulWidget {
   State<WorkEditor> createState() => _WorkEditorState();
 }
 
-class _WorkEditorState extends State<WorkEditor> {
-  late final TextEditingController _unit, _device, _notes, _capacity, _readingUnit;
-  final _volume = TextEditingController();
-  final _reading = TextEditingController();
+class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
+  late final TextEditingController _unit, _device, _notes, _capacity, _readingUnit,
+      _placement, _config, _symptoms, _actions, _result, _volume, _reading;
   late final List<CalibrationPoint> _points;
-  bool _dirty = false;
-  bool _saving = false;
-  bool _allowPop = false;
+  late final Set<String> _checked;
+  late String _maintenanceType;
+  InventoryReference? _vehicleReference, _deviceReference;
+  late int _revision;
+  int _editGeneration = 0, _savedGeneration = 0;
+  Timer? _timer;
+  bool _writing = false, _closing = false, _allowPop = false;
+  String? _saveError;
+  bool get _dirty => _editGeneration != _savedGeneration;
   bool get _readOnly => widget.initial.state == WorkState.completedLocally;
+  List<TextEditingController> get _controllers => [_unit, _device, _notes, _capacity,
+    _readingUnit, _placement, _config, _symptoms, _actions, _result, _volume, _reading];
 
   @override
   void initState() {
@@ -30,91 +39,129 @@ class _WorkEditorState extends State<WorkEditor> {
     _unit = TextEditingController(text: s.unit);
     _device = TextEditingController(text: s.device);
     _notes = TextEditingController(text: s.notes);
-    _capacity = TextEditingController(text: s.tankCapacity?.toString() ?? '');
+    _capacity = TextEditingController(text: s.rawCapacity.isNotEmpty ? s.rawCapacity : s.tankCapacity?.toString() ?? '');
     _readingUnit = TextEditingController(text: s.readingUnit);
+    _placement = TextEditingController(text: s.placement);
+    _config = TextEditingController(text: s.configurationNotes);
+    _symptoms = TextEditingController(text: s.symptoms);
+    _actions = TextEditingController(text: s.actionsTaken);
+    _result = TextEditingController(text: s.resultNotes);
+    _volume = TextEditingController(text: s.pendingVolume);
+    _reading = TextEditingController(text: s.pendingReading);
     _points = List.of(s.points);
-    for (final c in [_unit, _device, _notes, _capacity, _readingUnit, _volume, _reading]) {
-      c.addListener(_markDirty);
+    _checked = Set.of(s.checkedItems);
+    _maintenanceType = s.maintenanceType;
+    _vehicleReference = s.vehicleReference;
+    _deviceReference = s.deviceReference;
+    _revision = s.revision;
+    for (final c in _controllers) { c.addListener(_changed); }
+    WidgetsBinding.instance.addObserver(this);
+    if (!_readOnly && s.revision == 0) {
+      // Also persists a newly scanned identifier before further editing.
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _changed(); });
     }
   }
 
-  void _markDirty() {
-    if (!_dirty && mounted) setState(() => _dirty = true);
+  void _changed() {
+    if (!mounted || _readOnly || _closing) return;
+    setState(() {
+      if (_vehicleReference?.identifier != _unit.text.trim()) _vehicleReference = null;
+      if (_deviceReference?.identifier != _device.text.trim()) _deviceReference = null;
+      _editGeneration++;
+    });
+    _schedule();
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    if (_closing || _readOnly || !_dirty) return;
+    _timer = Timer(const Duration(milliseconds: 650), () => unawaited(_persist()));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+      _timer?.cancel();
+      if (_dirty && !_writing && !_closing) unawaited(_persist());
+    }
   }
 
   @override
   void dispose() {
-    for (final c in [_unit, _device, _notes, _capacity, _readingUnit, _volume, _reading]) {
-      c.dispose();
-    }
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    for (final c in _controllers) { c.dispose(); }
     super.dispose();
   }
 
   void _message(String message) => ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: Text(message)));
 
-  double? _number(String value) => double.tryParse(value.trim().replaceAll(',', '.'));
+  double? _number(String value) {
+    final parsed = double.tryParse(value.trim().replaceAll(',', '.'));
+    return parsed != null && parsed.isFinite ? parsed : null;
+  }
 
   void _addPoint() {
     final volume = _number(_volume.text), reading = _number(_reading.text);
-    if (volume == null || reading == null || !volume.isFinite || !reading.isFinite || volume < 0) {
+    if (volume == null || reading == null || volume < 0) {
       _message('Masukkan volume dan nilai sensor yang valid.');
       return;
     }
-    setState(() {
-      _points.add(CalibrationPoint(volume: volume, reading: reading));
-      _dirty = true;
-    });
+    _points.add(CalibrationPoint(volume: volume, reading: reading));
     _volume.clear();
     _reading.clear();
+    _changed();
   }
 
-  Future<void> _save(bool complete) async {
-    if (_saving || _readOnly) return;
-    if (_volume.text.trim().isNotEmpty || _reading.text.trim().isNotEmpty) {
-      _message('Tambahkan atau kosongkan titik pengukuran yang belum disimpan.');
-      return;
-    }
-    final capacity = _number(_capacity.text);
-    if (_capacity.text.trim().isNotEmpty && (capacity == null || !capacity.isFinite)) {
-      _message('Kapasitas tangki tidak valid.');
-      return;
-    }
+  WorkSession _snapshot() {
     final s = widget.initial;
-    final draft = WorkSession(id: s.id, kind: s.kind, createdAt: s.createdAt,
+    return WorkSession(id: s.id, kind: s.kind, createdAt: s.createdAt,
       updatedAt: DateTime.now().toUtc(), unit: _unit.text.trim(), device: _device.text.trim(),
-      notes: _notes.text, tankCapacity: capacity, readingUnit: _readingUnit.text.trim(),
-      points: _points);
-    if (complete) {
-      final errors = validateCompletion(draft);
-      if (errors.isNotEmpty) { _message(errors.join('\n')); return; }
-    }
-    setState(() => _saving = true);
-    final ok = await context.read<WorkController>().save(draft, complete: complete);
-    if (!mounted) return;
-    if (ok) {
-      setState(() { _dirty = false; _saving = false; _allowPop = true; });
-      Navigator.of(context).pop();
-    } else {
-      setState(() => _saving = false);
-      _message('Data belum tersimpan. Coba kembali.');
-    }
+      notes: _notes.text, tankCapacity: _number(_capacity.text), readingUnit: _readingUnit.text.trim(),
+      points: _points, revision: _revision, rawCapacity: _capacity.text,
+      pendingVolume: _volume.text, pendingReading: _reading.text,
+      vehicleReference: _vehicleReference, deviceReference: _deviceReference,
+      placement: _placement.text, configurationNotes: _config.text,
+      maintenanceType: _maintenanceType, symptoms: _symptoms.text,
+      actionsTaken: _actions.text, resultNotes: _result.text,
+      checkedItems: _checked, structured: true);
   }
 
-  Future<void> _confirmDiscard() async {
-    if (_saving || _allowPop || !_dirty) return;
-    final discard = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Buang perubahan belum tersimpan?'),
-      content: const Text('Draft yang sudah disimpan sebelumnya tetap tersedia.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Lanjut edit')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Buang')),
-      ],
-    ));
-    if (discard == true && mounted) {
-      setState(() => _allowPop = true);
-      Navigator.of(context).pop();
+  Future<bool> _persist({bool complete = false, bool close = false}) async {
+    if (_writing || _readOnly || !mounted) return false;
+    _timer?.cancel();
+    final snapshot = _snapshot();
+    if (complete) {
+      final errors = validateCompletion(snapshot);
+      if (errors.isNotEmpty) { _message(errors.join('\n')); return false; }
     }
+    final generation = _editGeneration;
+    setState(() { _writing = true; _closing = close; _saveError = null; });
+    final ok = await context.read<WorkController>().save(snapshot, complete: complete);
+    if (!mounted) return ok;
+    setState(() {
+      _writing = false;
+      _closing = false;
+      if (ok) {
+        _revision++;
+        _savedGeneration = generation;
+        if (close) _allowPop = true;
+      } else {
+        _saveError = 'Draft belum tersimpan. Jangan tutup aplikasi; coba simpan lagi.';
+      }
+    });
+    if (ok && close) {
+      Navigator.of(context).pop();
+    } else if (ok && _dirty) {
+      _schedule();
+    }
+    return ok;
+  }
+
+  Future<void> _leave() async {
+    if (_writing || _closing || _allowPop) return;
+    if (_dirty || _saveError != null) await _persist(close: true);
   }
 
   Future<void> _pick(InventoryKind kind, TextEditingController target) async {
@@ -124,65 +171,105 @@ class _WorkEditorState extends State<WorkEditor> {
         body: InventoryScreen(kind: kind, picking: true),
       )),
     );
-    if (mounted && selected != null) target.text = selected.identifier;
+    if (!mounted || selected == null) return;
+    target.text = selected.identifier;
+    final ref = InventoryReference(id: selected.id, identifier: selected.identifier.trim(), site: selected.site);
+    if (kind == InventoryKind.vehicle) {
+      _vehicleReference = ref;
+    } else {
+      _deviceReference = ref;
+    }
+    _changed();
   }
 
   Widget _field(TextEditingController controller, String label,
       {int lines = 1, bool numeric = false}) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(controller: controller, readOnly: _readOnly || _saving,
+    child: TextField(controller: controller, readOnly: _readOnly || _closing,
       maxLines: lines, keyboardType: numeric
         ? const TextInputType.numberWithOptions(decimal: true, signed: true) : TextInputType.text,
       decoration: InputDecoration(labelText: label)),
   );
 
+  Widget _section(String label) => Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Text(label, style: Theme.of(context).textTheme.titleLarge));
+
   @override
   Widget build(BuildContext context) => PopScope<void>(
-    canPop: _allowPop || (!_dirty && !_saving),
-    onPopInvokedWithResult: (didPop, _) { if (!didPop) _confirmDiscard(); },
+    canPop: _allowPop || (!_dirty && !_writing && _saveError == null),
+    onPopInvokedWithResult: (didPop, _) { if (!didPop) unawaited(_leave()); },
     child: Scaffold(
       appBar: AppBar(title: Text(kindLabel(widget.initial.kind))),
       body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(_readOnly ? 'Selesai lokal · Belum dikirim' : 'Draft lokal · Simpan secara berkala'),
+        Text(_readOnly ? 'Selesai lokal · Belum dikirim' : _writing ? 'Menyimpan lokal…' :
+          _dirty ? 'Perubahan belum tersimpan' : 'Draft tersimpan lokal'),
+        if (_saveError != null) Text(_saveError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
         const SizedBox(height: 16),
+        _section('Identifikasi'),
         _field(_unit, 'Identitas kendaraan'),
-        if (!_readOnly) OutlinedButton(onPressed: _saving ? null : () => _pick(InventoryKind.vehicle, _unit),
+        if (_vehicleReference != null) Text('Referensi lokal · ${_vehicleReference!.site}'),
+        if (!_readOnly) OutlinedButton(onPressed: _closing ? null : () => _pick(InventoryKind.vehicle, _unit),
           child: const Text('Pilih kendaraan lokal')),
         const SizedBox(height: 12),
         _field(_device, 'Identitas GPS / External ID'),
-        if (!_readOnly) OutlinedButton(onPressed: _saving ? null : () => _pick(InventoryKind.device, _device),
+        if (_deviceReference != null) Text('Referensi lokal · ${_deviceReference!.site}'),
+        if (!_readOnly) OutlinedButton(onPressed: _closing ? null : () => _pick(InventoryKind.device, _device),
           child: const Text('Pilih GPS lokal')),
-        const SizedBox(height: 12),
-        _field(_notes, 'Catatan kondisi, tindakan dan hasil', lines: 4),
+        if (widget.initial.kind == WorkKind.installation) ...[
+          _section('Dokumentasi pemasangan'),
+          _field(_placement, 'Lokasi pemasangan', lines: 2),
+          _field(_config, 'Catatan konfigurasi dan pemeriksaan sambungan', lines: 3),
+          const Text('Checklist dokumentasi contoh, bukan SOP keselamatan atau verifikasi perangkat.'),
+          for (final item in installationChecklist.entries)
+            CheckboxListTile(contentPadding: EdgeInsets.zero, title: Text(item.value),
+              value: _checked.contains(item.key), onChanged: _readOnly || _closing ? null : (value) {
+                if (value == true) { _checked.add(item.key); } else { _checked.remove(item.key); }
+                _changed();
+              }),
+        ],
+        if (widget.initial.kind == WorkKind.maintenance) ...[
+          _section('Dokumentasi maintenance'),
+          DropdownButtonFormField<String>(
+            initialValue: maintenanceTypes.containsKey(_maintenanceType) ? _maintenanceType : null,
+            decoration: const InputDecoration(labelText: 'Jenis maintenance'),
+            items: maintenanceTypes.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+            onChanged: _readOnly || _closing ? null : (value) { _maintenanceType = value ?? ''; _changed(); }),
+          const SizedBox(height: 12),
+          _field(_symptoms, 'Kondisi awal / gejala', lines: 3),
+          _field(_actions, 'Tindakan yang dilakukan', lines: 3),
+          _field(_result, 'Hasil pemeriksaan', lines: 3),
+        ],
+        _section('Catatan'),
+        _field(_notes, 'Catatan tambahan / hasil pekerjaan', lines: 4),
         if (widget.initial.kind == WorkKind.calibration) ...[
+          _section('Pengukuran'),
           _field(_capacity, 'Kapasitas tangki (L)', numeric: true),
           _field(_readingUnit, 'Satuan pembacaan sensor (raw, mV, dll.)'),
-          Text('Titik pengukuran', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
           for (var i = 0; i < _points.length; i++)
             ListTile(contentPadding: EdgeInsets.zero,
               title: Text('${_points[i].volume} L'),
               subtitle: Text('Nilai sensor: ${_points[i].reading}'),
-              trailing: _readOnly ? null : IconButton(
-                tooltip: 'Hapus titik', onPressed: _saving ? null : () => setState(() {
-                  _points.removeAt(i); _dirty = true;
-                }), icon: const Icon(Icons.delete_outline))),
+              trailing: _readOnly ? null : IconButton(tooltip: 'Hapus titik',
+                onPressed: _closing ? null : () { _points.removeAt(i); _changed(); },
+                icon: const Icon(Icons.delete_outline))),
           if (!_readOnly) ...[
             _field(_volume, 'Volume pengukuran (L)', numeric: true),
             _field(_reading, 'Nilai sensor', numeric: true),
-            OutlinedButton.icon(onPressed: _saving ? null : _addPoint,
+            OutlinedButton.icon(onPressed: _closing ? null : _addPoint,
               icon: const Icon(Icons.add), label: const Text('Tambah titik')),
           ],
+          const SizedBox(height: 12),
+          CalibrationChart(points: List.of(_points), readingUnit: _readingUnit.text),
           const Padding(padding: EdgeInsets.symmetric(vertical: 12),
-            child: Text('Validasi pencatatan lokal saja. Belum memvalidasi algoritma atau SOP sensor FMS.')),
+            child: Text('Grafik dan validasi lokal saja. Bukan hasil konversi atau verifikasi FMS.')),
         ],
         if (!_readOnly) ...[
           const SizedBox(height: 16),
-          OutlinedButton(onPressed: _saving ? null : () => _save(false),
-            child: const Text('Simpan draft')),
-          FilledButton(onPressed: _saving ? null : () => _save(true),
+          OutlinedButton(onPressed: _writing ? null : () => _persist(close: true),
+            child: const Text('Simpan draft dan tutup')),
+          FilledButton(onPressed: _writing ? null : () => _persist(complete: true, close: true),
             child: const Text('Selesaikan pencatatan lokal')),
-          if (_saving) const LinearProgressIndicator(),
+          if (_writing) const LinearProgressIndicator(),
         ],
       ])),
     ),

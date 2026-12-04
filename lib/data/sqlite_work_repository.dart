@@ -53,15 +53,20 @@ class SqliteWorkRepository implements WorkRepository {
   }
 
   Future<void> _write(Transaction tx, WorkSession session) async {
-    final previous = await tx.query('work_sessions', columns: ['state'],
+    final previous = await tx.query('work_sessions', columns: ['state', 'body'],
       where: 'id = ?', whereArgs: [session.id], limit: 1);
     if (previous.isNotEmpty && previous.first['state'] != WorkState.draft.name) {
       throw StateError('Completed local records are immutable.');
     }
+    final storedRevision = previous.isEmpty ? 0 : WorkSession.fromJson(
+      Map<String, dynamic>.from(jsonDecode(previous.first['body'] as String) as Map),
+    ).revision;
+    if (storedRevision != session.revision) throw const DraftRevisionConflict();
+    final persisted = session.withRevision(storedRevision + 1);
     final row = <String, Object?>{
       'id': session.id, 'state': session.state.name,
       'updated_at': session.updatedAt.toUtc().toIso8601String(),
-      'body': jsonEncode(session.toJson()),
+      'body': jsonEncode(persisted.toJson()),
     };
     if (previous.isEmpty) {
       await tx.insert('work_sessions', row);
@@ -88,7 +93,7 @@ class SqliteWorkRepository implements WorkRepository {
         'id': 'work:${completed.id}',
         'session_id': completed.id,
         'created_at': completed.updatedAt.toIso8601String(),
-        'payload': jsonEncode(completed.toJson()),
+        'payload': jsonEncode(completed.withRevision(completed.revision + 1).toJson()),
       });
     });
   }

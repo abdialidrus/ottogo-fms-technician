@@ -19,7 +19,8 @@ Use a physical Android device for camera checks. For default locked mode, omit t
 - Work sessions for installation, maintenance and manual fuel measurement.
 - Synthetic vehicle and GPS inventory with local create/edit/search and identifier selection. No official assignment or remote mutation.
 - Barcode/QR capture with manual fallback; no lookup or assignment claim.
-- Explicit draft save/resume, local completion and immutable outbox snapshot in one SQLite transaction.
+- Debounced draft autosave, explicit save/resume, local completion and immutable outbox snapshot in one SQLite transaction. Only committed writes survive abrupt termination.
+- Provisional structured installation and maintenance documentation, calibration scatter plot and stable local inventory reference snapshots.
 - Activity history and read-only sync queue, with no network dispatch.
 
 ## Deferred verification

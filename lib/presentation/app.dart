@@ -66,7 +66,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
   Future<void> _start(WorkKind kind, {String device = ''}) async {
     final now = DateTime.now().toUtc();
     await _open(WorkSession(id: const Uuid().v4(), kind: kind,
-      createdAt: now, updatedAt: now, device: device));
+      createdAt: now, updatedAt: now, device: device, structured: true));
   }
 
   Future<void> _scan() async {
