@@ -89,3 +89,7 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 ## Checkpoint 015 — adaptive UI verification sources
 
 - Added width/height/text-scale rules, shell widget matrix (7 portrait viewports × 3 text scales), GPS search preservation during resize and constrained-width widget test source. Keyboard inset now considered for rail selection. NOT TESTED. Native orientation behavior, scanner and full work-flow acceptance pending local device testing.
+
+## Checkpoint 016 — assignment contracts and guarded history
+
+- Four approved Batch 05 examples recorded; actual history uses PascalCase numeric IDs. Added typed history and mutation result parsers, attach payload, local intent/review models and unregistered guarded history adapter. No trusted numeric/encoded mapping or mutation transport available. No operational data persisted. No tests/build/CI/API execution.

@@ -53,3 +53,5 @@ GPS test sources: test/gps_device_contract_test.dart and test/device_download_te
 Phone and tablet/iPad portrait-first support is mandatory; adaptive shell and content foundation authored. Native orientation preferences applied by bootstrap only when generating fresh platform templates. Existing native projects need manual review, not overwrite. See docs/ADAPTIVE_UI.md for OS restrictions and deferred verification matrix.
 
 Adaptive widget test sources: test/adaptive_layout_test.dart (21 viewport/scale cases plus rule, resize and width tests); NOT TESTED.
+
+Batch 05 assignment contract foundation: docs/DEVICE_ASSIGNMENT_CONTRACT.md. Guarded history adapter, intent and result models authored; no mutation dispatch or trusted history-ID resolver yet.

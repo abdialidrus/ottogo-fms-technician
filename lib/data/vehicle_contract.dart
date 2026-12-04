@@ -66,10 +66,10 @@ VehicleDeviceSummary _device(Object? value) {
     _invalid();
   }
 }
-OdometerSyncSummary _sync(Object? value) {
+OdometerSyncSummary parseOdometerSync(Object? value) {
   final j = _obj(value);
   return OdometerSyncSummary(status: _required(j,'status'), requestId: _str(j,'requestId'),
-    historyId: _str(j,'historyId'), publishedAt: _date(j,'publishedAt'),
+    historyId: _str(j,'historyId'), vehicleId: _str(j,'vehicleId'), deviceId: _str(j,'deviceId'), publishedAt: _date(j,'publishedAt'),
     respondedAt: _date(j,'respondedAt'), completedAt: _date(j,'completedAt'));
 }
 
@@ -90,7 +90,7 @@ Vehicle parseVehicle(Object? body) {
     device: _nested(j,'device',_device), marker: _str(j,'marker'), gpsPlacement: _str(j,'gpsPlacement'),
     color: _str(j,'color'), notes: _str(j,'keterangan'), fuelSource: _str(j,'fuelSource'),
     createdAt: _aliasDate(j,'createdAt','created_at'), updatedAt: _aliasDate(j,'updatedAt','updated_at'),
-    odometerSync: _nested(j,'odometerSync',_sync));
+    odometerSync: _nested(j,'odometerSync',parseOdometerSync));
 }
 
 AdjustmentHistory parseAdjustmentHistory(Object? body, String vehicleId) {

@@ -26,9 +26,9 @@ class Vehicle implements MasterRecord {
 
 class OdometerSyncSummary {
   const OdometerSyncSummary({required this.status, this.requestId, this.historyId,
-    this.publishedAt, this.respondedAt, this.completedAt});
+    this.publishedAt, this.respondedAt, this.completedAt, this.vehicleId, this.deviceId});
   final String status;
-  final String? requestId, historyId;
+  final String? requestId, historyId, vehicleId, deviceId;
   final DateTime? publishedAt, respondedAt, completedAt;
 }
 

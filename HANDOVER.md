@@ -53,3 +53,6 @@ Read docs/ADAPTIVE_UI.md before all UI work. Both phone and tablet/iPad portrait
 
 ## Checkpoint 015
 Adaptive UI test sources authored in test/adaptive_layout_test.dart; do not run on GitHub. Next Batch 05 discovery. Every new UI must follow docs/ADAPTIVE_UI.md. Native lock and iPad multitasking behavior, full feature layouts, accessibility and keyboard acceptance remain unverified.
+
+## Checkpoint 016
+Read docs/DEVICE_ASSIGNMENT_CONTRACT.md. Numeric history identifiers must remain separate from encoded IDs; no inference from names or history itself. All mutation paths remain disabled pending concurrency/idempotency/scope and command monitoring. Add synthetic test sources and adaptive read-only history component; no actual customer data in Git. Next Batch 06 Device Configuration discovery.
