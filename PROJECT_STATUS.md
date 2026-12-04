@@ -169,3 +169,6 @@ Guarded scoped assignment history read with trusted mapping gate, typed local as
 
 ## Checkpoint 037 — ESA-08.6 fuel calibration migration authored
 Three guarded GETs, typed list/snapshot and point edit use cases, FuelDraftCubit and standalone adaptive panel; original snapshot preserved and stale dialog/review guard. 14 synthetic test cases authored, NOT TESTED. POST/PUT blocked; no durable storage or operational registration. See docs/FUEL_CALIBRATION_MIGRATION.md. Next ESA-08.7 scanner/Sync Center.
+
+## Checkpoint 038 — ESA-08.7 scanner/Sync Center migration authored
+Typed demo capture/resolution, multiple-barcode rejection, snapshot-bound scan selection, single workflow admission, read-only SyncProjection and explicit reconciliation/integrity states. 12 synthetic tests authored, NOT TESTED. No mutation, schema, dependency or transport changes. See docs/SCANNER_SYNC_MIGRATION.md. Next ESA-08.8 architecture and legacy review.

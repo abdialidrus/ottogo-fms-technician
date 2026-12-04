@@ -1,0 +1,82 @@
+import '../../../domain/sync_operation.dart';
+import '../../../domain/work_repository.dart';
+import '../../../domain/work_session.dart';
+
+/// Read-only demo projection. No receipt, payload, attempt token, raw
+/// reason code, or dispatch/retry capability.
+final class SyncRow {
+  const SyncRow({
+    required this.status, required this.attempts, required this.scheduledAt,
+    required this.session, required this.inconsistent,
+  });
+  final SyncStatus status;
+  final int? attempts;
+  final DateTime? scheduledAt;
+  final WorkSession? session;
+  final bool inconsistent;
+
+  bool get needsReconciliation =>
+      inconsistent || status == SyncStatus.unknownOutcome;
+  bool get mayOpen => session != null && !inconsistent;
+}
+
+final class SyncProjection {
+  SyncProjection._(Iterable<SyncRow> rows, Map<SyncStatus, int> counts)
+    : rows = List<SyncRow>.unmodifiable(rows),
+      counts = Map<SyncStatus, int>.unmodifiable(counts);
+
+  final List<SyncRow> rows;
+  final Map<SyncStatus, int> counts;
+  bool get dispatchEnabled => false;
+  int get reconciliationCount =>
+      rows.where((row) => row.needsReconciliation).length;
+
+  List<SyncRow> filtered(SyncStatus? status) => List<SyncRow>.unmodifiable(
+    rows.where((row) => status == null || row.status == status),
+  );
+}
+
+/// Counts are recorded local statuses, never authoritative server state.
+/// The single-operation/session assumption applies only to the demo schema.
+SyncProjection projectDemoSync({
+  required Iterable<PendingOperation> operations,
+  required Iterable<WorkSession> sessions,
+}) {
+  final bySession = <String, List<WorkSession>>{};
+  for (final session in sessions) {
+    (bySession[session.id] ??= []).add(session);
+  }
+  final all = operations.toList(growable: false);
+  final opCounts = <String, int>{};
+  final sessionCounts = <String, int>{};
+  for (final op in all) {
+    opCounts.update(op.id, (n) => n + 1, ifAbsent: () => 1);
+    sessionCounts.update(op.sessionId, (n) => n + 1, ifAbsent: () => 1);
+  }
+  final counts = {for (final status in SyncStatus.values) status: 0};
+  final rows = <SyncRow>[];
+  for (final op in all) {
+    final s = op.sync;
+    final matches = bySession[op.sessionId] ?? const <WorkSession>[];
+    final session = matches.length == 1 ? matches.single : null;
+    final invalid = op.id.trim().isEmpty ||
+        op.sessionId.trim().isEmpty ||
+        opCounts[op.id] != 1 || sessionCounts[op.sessionId] != 1 ||
+        session == null || session.state != WorkState.completedLocally ||
+        s.attempts < 0 ||
+        (s.status == SyncStatus.inFlight &&
+          (s.attemptToken == null || s.attemptToken!.trim().isEmpty)) ||
+        (s.status == SyncStatus.retryScheduled && s.nextAttemptAt == null) ||
+        (s.status == SyncStatus.confirmed &&
+          (s.receipt == null || s.receipt!.trim().isEmpty));
+    counts.update(s.status, (n) => n + 1);
+    rows.add(SyncRow(
+      status: s.status,
+      attempts: s.attempts < 0 ? null : s.attempts,
+      scheduledAt: s.status == SyncStatus.retryScheduled ? s.nextAttemptAt : null,
+      session: invalid ? null : session,
+      inconsistent: invalid,
+    ));
+  }
+  return SyncProjection._(rows, counts);
+}

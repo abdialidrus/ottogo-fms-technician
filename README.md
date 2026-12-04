@@ -97,3 +97,5 @@ Checkpoint 035 (ESA-08.4): guarded vehicle/GPS read migration authored; eight GE
 Checkpoint 036 (ESA-08.5): guarded assignment history and local assignment/meter intent use cases authored, 15 tests written, NOT TESTED. No mutation dispatch or durable storage. See docs/ASSIGNMENT_METER_MIGRATION.md. Next ESA-08.6.
 
 Checkpoint 037 (ESA-08.6): guarded fuel reads and in-memory typed draft/Cubit review authored; standalone adaptive panel, 14 test cases written, NOT TESTED. No mutation dispatch or durable storage. See docs/FUEL_CALIBRATION_MIGRATION.md. Next ESA-08.7.
+
+Checkpoint 038 (ESA-08.7): typed demo scan resolution and read-only Sync Center projection authored, 12 tests written, NOT TESTED. No dispatch or durable storage change. See docs/SCANNER_SYNC_MIGRATION.md. Next ESA-08.8.

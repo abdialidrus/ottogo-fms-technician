@@ -135,3 +135,6 @@ Read docs/ASSIGNMENT_METER_MIGRATION.md and DEVICE_ASSIGNMENT_CONTRACT.md. No tr
 
 ## Checkpoint 037 — ESA-08.6 authored, ESA-08.7 next
 Read docs/FUEL_CALIBRATION_MIGRATION.md and FUEL_CALIBRATION_CONTRACT.md. Guarded read staging only, FuelDraftCubit owns in-memory edits and manual conflict review. Standalone panel not registered. No backend writes or durable drafts; preserve original and dedicated points completeness=false. Next scanner and Sync Center migration, keep demo isolated and all dispatch blocked. No tests/analyzer/build/generation/CI/live API; native/DI/lockfile and encryption/session gates unchanged.
+
+## Checkpoint 038 — ESA-08.7 authored, ESA-08.8 next
+Read docs/SCANNER_SYNC_MIGRATION.md and SYNC_PROTOCOL.md. Scanner and Sync Center remain synthetic-only, share existing inventory/work state owners; snapshot-bound selection and read-only projection. No dispatch/retry/reconcile action. Next ESA-08.8 audit architecture/legacy imports, compile-risk and verification debt, preserve contracts and regression evidence. Native/DI/lockfile and operational storage/session gates unchanged. No tests/analyzer/build/CI/live API.

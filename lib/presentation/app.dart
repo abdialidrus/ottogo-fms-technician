@@ -128,7 +128,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
           1 => const InventoryScreen(kind: InventoryKind.vehicle),
           2 => const InventoryScreen(kind: InventoryKind.device),
           3 => ActivityScreen(sessions: state.sessions, busy: !state.canOpen, onOpen: _open),
-          _ => SyncCenter(operations: state.pending, sessions: state.sessions, onOpen: _open, busy: !state.canOpen),
+          _ => SyncCenter(operations: state.pending, sessions: state.sessions, onOpen: _open, busy: !state.canOpen, stale: state.stale),
         };
       return Scaffold(
         appBar: AppBar(title: Text('DEMO · ${['FMS Technician', 'Kendaraan', 'Perangkat', 'Aktivitas', 'Sinkronisasi'][tab]}'),

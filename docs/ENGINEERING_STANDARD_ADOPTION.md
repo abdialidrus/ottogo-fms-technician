@@ -72,3 +72,5 @@ Checkpoint 035: ESA-08.4 vehicle/GPS guarded read migration authored; staging on
 Checkpoint 036: ESA-08.5 guarded history and review-only assignment/meter intents authored. See ASSIGNMENT_METER_MIGRATION.md. Next ESA-08.6; local acceptance pending.
 
 Checkpoint 037: ESA-08.6 guarded fuel reads and in-memory draft Cubit/panel authored. See FUEL_CALIBRATION_MIGRATION.md. Next ESA-08.7; local acceptance pending.
+
+Checkpoint 038: ESA-08.7 scanner and Sync Center migration authored; synthetic-only state owners retained, no dispatcher. See SCANNER_SYNC_MIGRATION.md. Next ESA-08.8; local acceptance pending.
