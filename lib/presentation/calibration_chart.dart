@@ -15,8 +15,9 @@ class CalibrationChart extends StatelessWidget {
       Text('Nilai sensor (${readingUnit.isEmpty ? "satuan belum diisi" : readingUnit})'),
       const SizedBox(height: 8),
       Semantics(label: 'Grafik ${valid.length} titik pengukuran; nilai lengkap tersedia pada daftar.',
-        child: SizedBox(height: 190, width: double.infinity,
-          child: CustomPaint(painter: _PointPainter(valid, Theme.of(context).colorScheme)))),
+        child: LayoutBuilder(builder: (context, constraints) => SizedBox(
+          height: constraints.maxWidth >= 560 ? 260 : 190, width: double.infinity,
+          child: CustomPaint(painter: _PointPainter(valid, Theme.of(context).colorScheme))))),
       const Text('Volume (L) · titik pengukuran aktual, tanpa interpolasi'),
     ]);
   }

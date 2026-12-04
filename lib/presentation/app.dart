@@ -11,6 +11,7 @@ import 'inventory_controller.dart';
 import 'scan_resolution_screen.dart';
 import 'sync_center.dart';
 import 'activity_screen.dart';
+import 'adaptive_layout.dart';
 
 ThemeData technicianTheme() => ThemeData(
   useMaterial3: true,
@@ -26,7 +27,8 @@ class LockedApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     theme: technicianTheme(), home: Scaffold(
       appBar: AppBar(title: const Text('FMS Technician')),
-      body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(message))),
+      body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
+        child: ListView(padding: const EdgeInsets.all(24), children: [Text(message)]))),
     ),
   );
 }
@@ -92,39 +94,58 @@ class _TechnicianShellState extends State<TechnicianShell> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<WorkController>();
-    return Scaffold(
-      appBar: AppBar(title: Text(['FMS Technician', 'Kendaraan', 'Perangkat', 'Aktivitas', 'Sinkronisasi'][tab]),
-        actions: [IconButton(tooltip: 'Muat ulang data lokal',
-          onPressed: state.busy ? null : state.refresh, icon: const Icon(Icons.refresh))]),
-      body: SafeArea(child: Column(children: [
-        const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Card(child: ListTile(leading: Icon(Icons.science_outlined),
-            title: Text('DEMO — data sintetis saja'),
-            subtitle: Text('Tidak terhubung ke FMS. Tidak ada pengiriman data.')))),
-        if (state.busy) const LinearProgressIndicator(),
-        if (state.error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(state.error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
-        Expanded(child: !state.loaded
-          ? Center(child: state.busy ? const CircularProgressIndicator() :
-              FilledButton(onPressed: state.refresh, child: const Text('Coba lagi')))
-          : switch (tab) {
-            0 => _home(state),
-            1 => const InventoryScreen(kind: InventoryKind.vehicle),
-            2 => const InventoryScreen(kind: InventoryKind.device),
-            3 => ActivityScreen(sessions: state.sessions, busy: state.busy, onOpen: _open),
-            _ => SyncCenter(operations: state.pending, sessions: state.sessions, onOpen: _open, busy: state.busy),
-          }),
-      ])),
-      bottomNavigationBar: NavigationBar(selectedIndex: tab,
-        onDestinationSelected: (value) => setState(() => tab = value),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Beranda'),
-          NavigationDestination(icon: Icon(Icons.local_shipping_outlined), label: 'Kendaraan'),
-          NavigationDestination(icon: Icon(Icons.sensors), label: 'GPS'),
-          NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Aktivitas'),
-          NavigationDestination(icon: Icon(Icons.sync), label: 'Sync'),
-        ]),
-    );
+    final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    return LayoutBuilder(builder: (context, constraints) {
+      final rail = TechnicianLayout.useRail(constraints.maxWidth, constraints.maxHeight, textScale);
+      const labels = ['Beranda', 'Kendaraan', 'GPS', 'Aktivitas', 'Sync'];
+      const icons = [Icons.home_outlined, Icons.local_shipping_outlined, Icons.sensors,
+        Icons.assignment_outlined, Icons.sync];
+      final page = !state.loaded
+        ? Center(child: state.busy ? const CircularProgressIndicator() :
+            FilledButton(onPressed: state.refresh, child: const Text('Coba lagi')))
+        : switch (tab) {
+          0 => _home(state),
+          1 => const InventoryScreen(kind: InventoryKind.vehicle),
+          2 => const InventoryScreen(kind: InventoryKind.device),
+          3 => ActivityScreen(sessions: state.sessions, busy: state.busy, onOpen: _open),
+          _ => SyncCenter(operations: state.pending, sessions: state.sessions, onOpen: _open, busy: state.busy),
+        };
+      return Scaffold(
+        appBar: AppBar(title: Text('DEMO · ${['FMS Technician', 'Kendaraan', 'Perangkat', 'Aktivitas', 'Sinkronisasi'][tab]}'),
+          actions: [IconButton(tooltip: 'Muat ulang data lokal',
+            onPressed: state.busy ? null : state.refresh, icon: const Icon(Icons.refresh))]),
+        body: SafeArea(child: Row(children: [
+          // Keep the content subtree in the same slot across width changes.
+          rail ? NavigationRail(
+            selectedIndex: tab, labelType: NavigationRailLabelType.all,
+            onDestinationSelected: (value) => setState(() => tab = value),
+            destinations: [for (var i = 0; i < labels.length; i++)
+              NavigationRailDestination(icon: Icon(icons[i]), label: Text(labels[i]))],
+          ) : const SizedBox.shrink(),
+          if (rail) const VerticalDivider(width: 1) else const SizedBox.shrink(),
+          Expanded(child: AdaptiveContent(child: LayoutBuilder(builder: (context, body) =>
+            Column(children: [
+              // The app bar always identifies demo mode, even in a short keyboard viewport.
+              if (body.maxHeight >= 350)
+                const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Card(child: ListTile(leading: Icon(Icons.science_outlined),
+                    title: Text('DEMO — data sintetis saja'),
+                    subtitle: Text('Tidak terhubung ke FMS. Tidak ada pengiriman data.')))),
+              if (state.busy) const LinearProgressIndicator(),
+              if (state.error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(state.error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+              Expanded(child: page),
+            ])))),
+        ])),
+        bottomNavigationBar: rail ? null : NavigationBar(selectedIndex: tab,
+          labelBehavior: textScale > 1.5 ? NavigationDestinationLabelBehavior.alwaysHide :
+            constraints.maxWidth < 360 ? NavigationDestinationLabelBehavior.onlyShowSelected :
+              NavigationDestinationLabelBehavior.alwaysShow,
+          onDestinationSelected: (value) => setState(() => tab = value),
+          destinations: [for (var i = 0; i < labels.length; i++)
+            NavigationDestination(icon: Icon(icons[i]), label: labels[i])]),
+      );
+    });
   }
 
   Widget _home(WorkController state) {
@@ -135,11 +156,13 @@ class _TechnicianShellState extends State<TechnicianShell> {
       FilledButton.icon(onPressed: state.busy ? null : _scan,
         icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan perangkat')),
       const SizedBox(height: 12),
-      for (final kind in WorkKind.values)
-        Card(child: ListTile(leading: Icon(kindIcon(kind)), title: Text(kindLabel(kind)),
-          subtitle: const Text('Buat sesi pencatatan lokal'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: state.busy ? null : () => _start(kind))),
+      AdaptiveCards(children: [
+        for (final kind in WorkKind.values)
+          Card(child: ListTile(leading: Icon(kindIcon(kind)), title: Text(kindLabel(kind)),
+            subtitle: const Text('Buat sesi pencatatan lokal'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: state.busy ? null : () => _start(kind))),
+      ]),
       const SizedBox(height: 16),
       Text('Lanjutkan pekerjaan', style: Theme.of(context).textTheme.titleLarge),
       if (drafts.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 16),

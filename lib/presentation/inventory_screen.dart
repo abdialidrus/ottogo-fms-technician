@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../domain/inventory.dart';
 import 'inventory_controller.dart';
+import 'adaptive_layout.dart';
 
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key, required this.kind, this.picking = false});
@@ -29,8 +30,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
       (search.isEmpty || entry.identifier.toUpperCase().contains(search) ||
         entry.site.toUpperCase().contains(search) || entry.label.toUpperCase().contains(search)))
       .toList(growable: false);
-    return Column(children: [
-      Padding(padding: const EdgeInsets.all(16), child: Column(
+    return AdaptiveContent(child: CustomScrollView(slivers: [
+      SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(16), child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Text('Inventory contoh lokal — bukan data FMS atau assignment resmi.'),
           const SizedBox(height: 12),
@@ -48,26 +49,26 @@ class _InventoryScreenState extends State<InventoryScreen> {
           if (state.error != null) Text(state.error!,
             style: TextStyle(color: Theme.of(context).colorScheme.error)),
           if (state.busy) const LinearProgressIndicator(),
-        ])),
-      Expanded(child: !state.loaded
-        ? Center(child: state.busy ? const CircularProgressIndicator() :
-            const Text('Belum dapat memuat inventory.'))
-        : entries.isEmpty ? const Center(child: Text('Tidak ada hasil lokal.'))
-        : ListView.builder(itemCount: entries.length, padding: const EdgeInsets.symmetric(horizontal: 16),
-          itemBuilder: (_, i) {
-            final entry = entries[i];
-            return Card(child: ListTile(
-              title: Text(entry.identifier), subtitle: Text('${entry.site} · ${entry.label}'),
-              trailing: Icon(widget.picking ? Icons.check : Icons.chevron_right),
-              onTap: state.busy ? null : () {
-                if (widget.picking) { Navigator.of(context).pop(entry); }
-                else {
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _InventoryDemoDetail(entry: entry)));
-                }
-              },
-            ));
-          })),
-    ]);
+        ]))),
+      if (!state.loaded || entries.isEmpty)
+        SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24),
+          child: Center(child: !state.loaded && state.busy ? const CircularProgressIndicator() :
+            Text(!state.loaded ? 'Belum dapat memuat inventory.' : 'Tidak ada hasil lokal.'))))
+      else SliverPadding(padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverList.builder(itemCount: entries.length, itemBuilder: (_, i) {
+          final entry = entries[i];
+          return Card(child: ListTile(
+            title: Text(entry.identifier), subtitle: Text('${entry.site} · ${entry.label}'),
+            trailing: Icon(widget.picking ? Icons.check : Icons.chevron_right),
+            onTap: state.busy ? null : () {
+              if (widget.picking) { Navigator.of(context).pop(entry); }
+              else {
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _InventoryDemoDetail(entry: entry)));
+              }
+            },
+          ));
+        })),
+    ]));
   }
 }
 
@@ -77,7 +78,8 @@ class _InventoryDemoDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(entry.kind == InventoryKind.vehicle ? 'Detail kendaraan' : 'Detail GPS')),
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
+    body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
+      child: ListView(padding: const EdgeInsets.all(16), children: [
       const Text('Inventory contoh · hanya baca · bukan data FMS.'),
       ListTile(title: Text(entry.kind == InventoryKind.vehicle ? 'Identitas kendaraan' : 'External ID contoh'), subtitle: Text(entry.identifier)),
       ListTile(title: const Text('Site contoh'), subtitle: Text(entry.site)),
@@ -87,6 +89,6 @@ class _InventoryDemoDetail extends StatelessWidget {
         subtitle: Text('Belum ada snapshot meter terverifikasi. Integrasi operasional belum diaktifkan.')))
       else const Card(child: ListTile(title: Text('Status pemasangan belum terverifikasi'),
         subtitle: Text('Data contoh bukan bukti assignment atau kondisi GPS.'))),
-    ])),
+    ]))),
   );
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'adaptive_layout.dart';
 import 'package:provider/provider.dart';
 import '../domain/work_session.dart';
 import 'app.dart' show kindLabel;
@@ -201,7 +202,8 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
     onPopInvokedWithResult: (didPop, _) { if (!didPop) unawaited(_leave()); },
     child: Scaffold(
       appBar: AppBar(title: Text(kindLabel(widget.initial.kind))),
-      body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
+      body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
+        child: ListView(padding: const EdgeInsets.all(16), children: [
         Text(_readOnly ? 'Selesai lokal · Belum dikirim' : _writing ? 'Menyimpan lokal…' :
           _dirty ? 'Perubahan belum tersimpan' : _revision == 0 ? 'Draft belum tersimpan' : 'Draft tersimpan lokal'),
         if (_saveError != null) Text(_saveError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -232,6 +234,7 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
           _section('Dokumentasi maintenance'),
           DropdownButtonFormField<String>(
             initialValue: maintenanceTypes.containsKey(_maintenanceType) ? _maintenanceType : null,
+            isExpanded: true,
             decoration: const InputDecoration(labelText: 'Jenis maintenance'),
             items: maintenanceTypes.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
             onChanged: _readOnly || _closing ? null : (value) { _maintenanceType = value ?? ''; _changed(); }),
@@ -272,7 +275,7 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
             child: const Text('Selesaikan pencatatan lokal')),
           if (_writing) const LinearProgressIndicator(),
         ],
-      ])),
+      ]))),
     ),
   );
 }

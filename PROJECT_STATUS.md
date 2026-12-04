@@ -81,3 +81,7 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 ## Checkpoint 013 — GPS deferred verification sources
 
 - Added GPS contract, scope, identity, assignment evidence and bounded candidate-download unit test sources. No execution. Batch 04 foundation authored; actual device inventory/persistence and unassigned eligibility remain gated. No real API calls, build or CI.
+
+## Checkpoint 014 — adaptive portrait UI foundation
+
+- Mandatory phone/tablet/iPad portrait-first requirement documented; shared width classes, constrained content, adaptive navigation/cards, scrollable inventory header, constrained form/detail/scan layouts and chart sizing authored. Native bootstrap portrait preferences added; no strict lock guarantee on modern large-screen OS. Existing auth max-width retained. Full accessibility/device acceptance pending. No tests/build/analyzer/native generation/CI.

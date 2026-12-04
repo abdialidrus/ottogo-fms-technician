@@ -49,3 +49,5 @@ Vehicle contract and staged download tests authored in test/vehicle_contract_tes
 Batch 04 GPS read adapters and bounded candidate download foundation authored; completeness unverified, no operational cache or dispatch. See docs/GPS_DEVICE_CONTRACT.md.
 
 GPS test sources: test/gps_device_contract_test.dart and test/device_download_test.dart. Written only, NOT TESTED.
+
+Phone and tablet/iPad portrait-first support is mandatory; adaptive shell and content foundation authored. Native orientation preferences applied by bootstrap only when generating fresh platform templates. Existing native projects need manual review, not overwrite. See docs/ADAPTIVE_UI.md for OS restrictions and deferred verification matrix.

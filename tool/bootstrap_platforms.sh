@@ -16,11 +16,23 @@ manifest = root / 'android/app/src/main/AndroidManifest.xml'
 text = manifest.read_text()
 text = text.replace('<application', '<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.INTERNET" />\n    <application android:allowBackup="false"', 1)
 manifest.write_text(text)
-ET.parse(manifest)
+ET.register_namespace('android', 'http://schemas.android.com/apk/res/android')
+xml = ET.parse(manifest)
+ns = '{http://schemas.android.com/apk/res/android}'
+activity = next((a for a in xml.getroot().findall('./application/activity')
+                 if a.get(ns + 'name') == '.MainActivity'), None)
+if activity is None:
+    raise RuntimeError('Generated MainActivity not found; review Flutter template.')
+activity.set(ns + 'screenOrientation', 'portrait')
+xml.write(manifest, encoding='utf-8', xml_declaration=True)
 plist = root / 'ios/Runner/Info.plist'
 with plist.open('rb') as f:
     data = plistlib.load(f)
 data['NSCameraUsageDescription'] = 'Scan label perangkat untuk pencatatan pekerjaan teknisi.'
+# Portrait-first compatibility preference; modern iPadOS may ignore fullscreen/lock.
+data['UISupportedInterfaceOrientations'] = ['UIInterfaceOrientationPortrait']
+data['UISupportedInterfaceOrientations~ipad'] = ['UIInterfaceOrientationPortrait']
+data['UIRequiresFullScreen'] = True
 with plist.open('wb') as f:
     plistlib.dump(data, f, sort_keys=False)
 for name in ('android', 'ios'):

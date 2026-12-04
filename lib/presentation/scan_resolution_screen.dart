@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../domain/inventory.dart';
 import '../domain/work_session.dart';
 import 'inventory_controller.dart';
+import 'adaptive_layout.dart';
 import 'app.dart' show kindLabel, kindIcon;
 
 class ScanSelection {
@@ -40,7 +41,8 @@ class _ScanResolutionScreenState extends State<ScanResolutionScreen> {
     final ready = _manual || selected != null;
     final chosen = selected;
     return Scaffold(appBar: AppBar(title: const Text('Identifikasi perangkat')),
-      body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
+      body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
+        child: ListView(padding: const EdgeInsets.all(16), children: [
         Text(widget.identifier, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
         Text(!reliable ? 'Inventory belum dapat dipastikan.' :
@@ -68,6 +70,6 @@ class _ScanResolutionScreenState extends State<ScanResolutionScreen> {
           Card(child: ListTile(leading: Icon(kindIcon(kind)), title: Text(kindLabel(kind)),
             enabled: ready, onTap: !ready ? null : () =>
               Navigator.of(context).pop(ScanSelection(kind, chosen)))),
-      ])));
+      ]))));
   }
 }

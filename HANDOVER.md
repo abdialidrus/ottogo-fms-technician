@@ -47,3 +47,6 @@ Read docs/GPS_DEVICE_CONTRACT.md. Batch 04 read-only device contracts and staged
 
 ## Checkpoint 013
 Batch 04 read-only GPS foundation and deferred tests authored. Continue Batch 05 Vehicle Device Assignment discovery (exact endpoints and payloads from Swagger). Do not infer availability from active or absence of assignment, or dispatch offline changes. Encrypted account-bound storage and session/permission policy remain outstanding. All NOT TESTED.
+
+## Checkpoint 014
+Read docs/ADAPTIVE_UI.md before all UI work. Both phone and tablet/iPad portrait layouts mandatory; respect viewport constraints, keyboard and 2x text scaling, shared state and offline feature parity. Native orientation preferences are best-effort; verify large-screen OS behavior locally. Next Batch 05 Vehicle Device Assignment discovery, with adaptive UI criteria; no new backend calls. All NOT TESTED.

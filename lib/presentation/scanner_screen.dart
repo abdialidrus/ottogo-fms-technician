@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'adaptive_layout.dart';
 
 class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key});
@@ -44,7 +45,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
             const SnackBar(content: Text('Lampu kamera tidak tersedia.')));
         }
       }, tooltip: 'Lampu kamera', icon: const Icon(Icons.flashlight_on))]),
-    body: Column(children: [
+    body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.cameraMaxWidth,
+      child: LayoutBuilder(builder: (context, bounds) => Column(children: [
       Expanded(child: MobileScanner(controller: _controller, onDetect: (capture) {
         if (_manualOpen || _returning) return;
         for (final barcode in capture.barcodes) {
@@ -53,13 +55,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
         }
       }, errorBuilder: (context, error) => const Center(child: Padding(
         padding: EdgeInsets.all(24), child: Text('Kamera tidak tersedia. Gunakan input manual.'))))),
-      SafeArea(top: false, child: Padding(padding: const EdgeInsets.all(16), child: Column(
+      ConstrainedBox(constraints: BoxConstraints(maxHeight: bounds.maxHeight * .45),
+        child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Text('Gunakan label sintetis untuk demonstrasi. Hasil scan hanya mengisi identitas, bukan verifikasi perangkat.'),
           const SizedBox(height: 12),
           OutlinedButton(onPressed: _manual, child: const Text('Input manual')),
         ]))),
-    ]),
+    ])))),
   );
 }
 
@@ -74,6 +77,7 @@ class _ManualIdentifierDialogState extends State<_ManualIdentifierDialog> {
   void dispose() { _text.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: const Text('Identitas perangkat'),
     content: TextField(controller: _text, autofocus: true,
       onChanged: (_) => setState(() {}),

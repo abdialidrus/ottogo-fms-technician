@@ -13,3 +13,6 @@ Confirmed: internal technicians; informal assignments; installation, maintenance
 
 ## Backend contract gate
 Obtain sanitized OpenAPI or Postman documentation. Confirm auth, profile/role scope, pagination, data download, vehicle/device payloads and update null semantics, assignment/replacement atomicity, calibration write/units/versioning, idempotency, duplicate lookup, remote IDs, version and deletion handling, telemetry and secure command status. Do not invent paths or treat HTTP acceptance as physical execution.
+
+## Responsive UI requirement
+See docs/ADAPTIVE_UI.md. Portrait-first phone/tablet/iPad support is mandatory for every feature. Width-based layouts share domain/state; OS-level orientation lock is best-effort and requires native verification.

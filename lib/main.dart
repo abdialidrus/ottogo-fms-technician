@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'data/dio_auth_gateway.dart';
@@ -13,6 +14,15 @@ import 'presentation/inventory_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // OS-level preference; modern large-screen/windowing policies may override it.
+  // Never prevent app launch when the platform cannot honor the preference.
+  try {
+    await SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
+  } on PlatformException {
+    // Layout remains constraint-driven.
+  } on MissingPluginException {
+    // Development platform may not implement orientation control.
+  }
   const demo = bool.fromEnvironment('FMS_DEMO_MODE');
   const authPreview = bool.fromEnvironment('FMS_AUTH_PREVIEW');
   if (demo && authPreview) {
