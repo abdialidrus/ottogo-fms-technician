@@ -23,3 +23,6 @@ Read docs/SYNC_PROTOCOL.md. SQLite v3 and transport-independent state foundation
 
 ## Checkpoint 005
 Sync Center and activity filters, lifecycle unit tests and migration/recovery integration test authored. Next: structured SIM/GPS replacement capture (document only), robust draft revision recovery, camera lifecycle, native platform generation/bootstrap review, design system and UX. Do not build speculative API endpoints or enable demo dispatch. Actual sync dependencies and remote-ID mapping are gated by sanitized API contracts. No tests/CI run.
+
+## Checkpoint 006
+Auth Batch 01 documented in docs/AUTH_CONTRACT.md. Data/domain foundation authored. Wire explicit online auth preview and unit tests next. Do not enable operational data, demo-to-real migration, offline access or sync dispatch until account isolation and backend contract gates are resolved.

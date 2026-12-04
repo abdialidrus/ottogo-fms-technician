@@ -44,3 +44,8 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 - Sync Center displays durable lifecycle status, attempts, filter and linked work detail. No user-controlled release, retry or confirmation. Actual demo rows remain blocked.
 - Activity search by unit/GPS/site and filters by type/local state. Added unit test source for state machine and processor, integration test source for v2 migration, blocked dispatch and interrupted claim recovery. No tests executed.
 - Fixed initial draft label before first persisted revision. Native app bootstrap, production adapter, dependency/ID mapping, conflict correction, account security, SOP and physical-device validation remain outstanding.
+
+## Checkpoint 006 — Auth contract and data/domain foundation
+
+- Batch 01 documented (login-mobile, me, logout). Added Dio HTTPS client, endpoint-specific parsers, typed failures, conservative UI permission evaluation, secure credential vault and online-only session coordinator. No backend request executed. No operational data unlocked. UI wiring follows next checkpoint.
+- Auth security scheme, JWT expiry/revocation, offline authorization and encrypted account store remain open. Dependencies and tests NOT VERIFIED.
