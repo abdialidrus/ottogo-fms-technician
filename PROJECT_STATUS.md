@@ -49,3 +49,8 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 
 - Batch 01 documented (login-mobile, me, logout). Added Dio HTTPS client, endpoint-specific parsers, typed failures, conservative UI permission evaluation, secure credential vault and online-only session coordinator. No backend request executed. No operational data unlocked. UI wiring follows next checkpoint.
 - Auth security scheme, JWT expiry/revocation, offline authorization and encrypted account store remain open. Dependencies and tests NOT VERIFIED.
+
+## Checkpoint 007 — authentication preview
+
+- Explicit FMS_AUTH_PREVIEW mode, login, profile permission display, manual refresh, rate-limit countdown and logout. Mutually exclusive with demo mode; normal operational mode remains locked. Secure storage token cleared at startup; fresh online login required. No offline authorization or account DB migration.
+- Unit test sources for auth contracts, conservative permissions, secure storage failure, identity mismatch, logout/401 and rate limit. All NOT TESTED; no live API calls, analyzer, build or CI. Native secure-storage setup, login security scheme and real technician contract variants remain unverified.

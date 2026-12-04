@@ -26,3 +26,6 @@ Sync Center and activity filters, lifecycle unit tests and migration/recovery in
 
 ## Checkpoint 006
 Auth Batch 01 documented in docs/AUTH_CONTRACT.md. Data/domain foundation authored. Wire explicit online auth preview and unit tests next. Do not enable operational data, demo-to-real migration, offline access or sync dispatch until account isolation and backend contract gates are resolved.
+
+## Checkpoint 007
+Batch 01 implemented as isolated online auth preview. Continue Batch 02 organization/master data contract discovery; then scoped inventory persistence and vehicle/device contracts. Do not open operational workspace until account isolation, encrypted persistence, offline authorization and actual role/scope rules are confirmed. User excluded change password, SSO and mobile session endpoints for now. No live tests or CI; do not commit credentials or API keys.

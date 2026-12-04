@@ -31,3 +31,9 @@ Exact scan resolution uses synthetic local inventory and requires explicit choic
 SQLite v3 adds persisted synchronization lifecycle metadata. All demo snapshots remain blocked; no transport or dispatch is installed. See docs/SYNC_PROTOCOL.md.
 
 Sync Center now shows persisted state and attempt counts; activity history supports local search and filters. No send/retry action exists in demo. All verification remains local and deferred.
+
+## Online authentication preview (development only)
+
+    flutter run --dart-define=FMS_AUTH_PREVIEW=true --dart-define=FMS_API_ORIGIN=https://YOUR_DEV_HOST
+
+Do not combine with FMS_DEMO_MODE. Use an authorized development technician account; no secrets in dart-defines. Login/profile/logout only, no inventory or work data access. Every launch requires online login; no token restoration yet. Native secure storage configuration must be verified locally. See docs/AUTH_CONTRACT.md. No live requests or tests were executed during authoring.

@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'data/dio_auth_gateway.dart';
+import 'data/secure_credential_vault.dart';
+import 'domain/auth_session.dart';
+import 'presentation/auth_preview.dart';
 import 'data/sqlite_work_repository.dart';
 import 'presentation/app.dart';
 import 'presentation/work_controller.dart';
@@ -8,8 +13,24 @@ import 'presentation/inventory_controller.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const demo = bool.fromEnvironment('FMS_DEMO_MODE');
+  const authPreview = bool.fromEnvironment('FMS_AUTH_PREVIEW');
+  if (demo && authPreview) {
+    runApp(const LockedApp(message: 'Pilih satu mode development.'));
+    return;
+  }
+  if (authPreview) {
+    const origin = String.fromEnvironment('FMS_API_ORIGIN');
+    try {
+      final dio = createAuthClient(origin);
+      runApp(AuthPreviewApp(session: AuthSession(DioAuthGateway(dio),
+        SecureCredentialVault(const FlutterSecureStorage()))));
+    } catch (_) {
+      runApp(const LockedApp(message: 'Konfigurasi HTTPS API belum valid.'));
+    }
+    return;
+  }
   if (!demo) {
-    runApp(const LockedApp());
+    runApp(const LockedApp(message: 'Akses operasional belum tersedia. Pilih mode development secara eksplisit.'));
     return;
   }
   try {
