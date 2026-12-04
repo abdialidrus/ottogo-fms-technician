@@ -29,3 +29,5 @@ Run flutter analyze, flutter test and native builds only locally when ready. No 
 Exact scan resolution uses synthetic local inventory and requires explicit choice for ambiguous sites. Completion rechecks selected inventory snapshots. Native integration tests are under integration_test/; execute manually on a local device later, not on GitHub.
 
 SQLite v3 adds persisted synchronization lifecycle metadata. All demo snapshots remain blocked; no transport or dispatch is installed. See docs/SYNC_PROTOCOL.md.
+
+Sync Center now shows persisted state and attempt counts; activity history supports local search and filters. No send/retry action exists in demo. All verification remains local and deferred.

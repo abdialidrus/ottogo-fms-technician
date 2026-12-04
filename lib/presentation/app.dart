@@ -9,6 +9,8 @@ import 'inventory_screen.dart';
 import '../domain/inventory.dart';
 import 'inventory_controller.dart';
 import 'scan_resolution_screen.dart';
+import 'sync_center.dart';
+import 'activity_screen.dart';
 
 ThemeData technicianTheme() => ThemeData(
   useMaterial3: true,
@@ -109,8 +111,8 @@ class _TechnicianShellState extends State<TechnicianShell> {
             0 => _home(state),
             1 => const InventoryScreen(kind: InventoryKind.vehicle),
             2 => const InventoryScreen(kind: InventoryKind.device),
-            3 => _activity(state),
-            _ => _sync(state),
+            3 => ActivityScreen(sessions: state.sessions, busy: state.busy, onOpen: _open),
+            _ => SyncCenter(operations: state.pending, sessions: state.sessions, onOpen: _open, busy: state.busy),
           }),
       ])),
       bottomNavigationBar: NavigationBar(selectedIndex: tab,
@@ -146,11 +148,6 @@ class _TechnicianShellState extends State<TechnicianShell> {
     ]);
   }
 
-  Widget _activity(WorkController state) => state.sessions.isEmpty
-    ? const Center(child: Text('Belum ada pekerjaan tersimpan.'))
-    : ListView.builder(padding: const EdgeInsets.all(16), itemCount: state.sessions.length,
-      itemBuilder: (_, i) => _tile(state.sessions[i], state.busy));
-
   Widget _tile(WorkSession session, bool busy) => Card(child: ListTile(
     leading: Icon(kindIcon(session.kind)),
     title: Text('${kindLabel(session.kind)} · ${session.unit.isEmpty ? "Belum ada unit" : session.unit}'),
@@ -159,13 +156,4 @@ class _TechnicianShellState extends State<TechnicianShell> {
     onTap: busy ? null : () => _open(session),
   ));
 
-  Widget _sync(WorkController state) => ListView(padding: const EdgeInsets.all(16), children: [
-    Text('${state.pending.length} catatan menunggu integrasi',
-      style: Theme.of(context).textTheme.titleLarge),
-    const Padding(padding: EdgeInsets.symmetric(vertical: 12),
-      child: Text('Pengiriman dinonaktifkan hingga kontrak backend dan kebijakan keamanan diverifikasi.')),
-    for (final op in state.pending)
-      Card(child: ListTile(leading: const Icon(Icons.cloud_off_outlined),
-        title: Text('Sesi ${op.sessionId}'), subtitle: const Text('Tersimpan lokal · Belum dikirim'))),
-  ]);
 }

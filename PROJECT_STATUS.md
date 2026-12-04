@@ -38,3 +38,9 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 - SQLite v3 adds durable state, attempt token/count, retry timestamp, receipt and reason code to existing outbox. Existing/new snapshots default to blocked; payloads unchanged.
 - Transport-independent processor, transactional claim/settlement, bounded retry only for definitive non-application, unknown-outcome recovery and reconciliation interfaces authored. No adapter registered or live dispatch enabled; demo store rejects release/settlement.
 - No operation dependency graph or remote-ID mapping implemented yet; existing outbox is a single work-session snapshot, not a backend mutation. All tests/migrations NOT TESTED.
+
+## Checkpoint 005 — sync center and activity filters
+
+- Sync Center displays durable lifecycle status, attempts, filter and linked work detail. No user-controlled release, retry or confirmation. Actual demo rows remain blocked.
+- Activity search by unit/GPS/site and filters by type/local state. Added unit test source for state machine and processor, integration test source for v2 migration, blocked dispatch and interrupted claim recovery. No tests executed.
+- Fixed initial draft label before first persisted revision. Native app bootstrap, production adapter, dependency/ID mapping, conflict correction, account security, SOP and physical-device validation remain outstanding.

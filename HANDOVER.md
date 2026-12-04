@@ -20,3 +20,6 @@ Exact scan resolution and current inventory-reference validation implemented; lo
 
 ## Checkpoint 004
 Read docs/SYNC_PROTOCOL.md. SQLite v3 and transport-independent state foundation implemented; blocked by default, no live adapter. Next: Sync Center status/filter UI, state/recovery and v2-to-v3 migration tests; then structured replacement capture, draft conflict recovery and field UX. Actual mutation dependency ordering/remote ID mapping must follow confirmed backend contracts. All NOT TESTED.
+
+## Checkpoint 005
+Sync Center and activity filters, lifecycle unit tests and migration/recovery integration test authored. Next: structured SIM/GPS replacement capture (document only), robust draft revision recovery, camera lifecycle, native platform generation/bootstrap review, design system and UX. Do not build speculative API endpoints or enable demo dispatch. Actual sync dependencies and remote-ID mapping are gated by sanitized API contracts. No tests/CI run.

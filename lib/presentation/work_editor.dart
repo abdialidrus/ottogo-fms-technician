@@ -203,7 +203,7 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
       appBar: AppBar(title: Text(kindLabel(widget.initial.kind))),
       body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
         Text(_readOnly ? 'Selesai lokal · Belum dikirim' : _writing ? 'Menyimpan lokal…' :
-          _dirty ? 'Perubahan belum tersimpan' : 'Draft tersimpan lokal'),
+          _dirty ? 'Perubahan belum tersimpan' : _revision == 0 ? 'Draft belum tersimpan' : 'Draft tersimpan lokal'),
         if (_saveError != null) Text(_saveError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
         const SizedBox(height: 16),
         _section('Identifikasi'),
