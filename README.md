@@ -89,3 +89,5 @@ Checkpoint 031 (ESA-08.1): synthetic work sessions now use DemoWorkBloc and type
 Checkpoint 032 (ESA-08.2A): authentication preview migrated to AuthBloc + typed use cases, existing session and HTTP adapter preserved. 9 test cases authored, NOT TESTED. See docs/AUTHENTICATION_MIGRATION.md. Next ESA-08.2B guarded transport parity.
 
 Checkpoint 033 (ESA-08.2B): guarded authentication transport adopted in debug preview; 12 synthetic tests authored, NOT TESTED. No operational access or offline restoration. See docs/AUTHENTICATION_MIGRATION.md. Next ESA-08.3.
+
+Checkpoint 034 (ESA-08.3): six master-data read contracts migrated to guarded typed foundation; snapshot staging only, no operational persistence. 13 synthetic tests authored, NOT TESTED. See docs/MASTER_DATA_MIGRATION.md. Next ESA-08.4.

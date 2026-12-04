@@ -157,3 +157,6 @@ AuthBloc, typed repository/use cases, immutable state and monotonic cooldown wir
 
 ## Checkpoint 033 — ESA-08.2B guarded authentication transport authored
 Explicit debug preview now uses ApiClient/GuardedAuthGateway, exact auth paths, typed FMS-specific 403/429 and exact server status, bearer grammar and security invalidation. Existing AuthSession and vault retained; historical gateway/test retained for review. 12 new fake-adapter test cases, NOT TESTED. No new dependency, live API or operational access. Next ESA-08.3 master data feature migration.
+
+## Checkpoint 034 — ESA-08.3 master data migration authored
+Six guarded GET routes, typed scoped remote/repository/use cases, existing strict parser and bounded pagination, complete in-memory staging only. 13 new synthetic test cases, NOT TESTED. No dependencies, persistence, live API or operational DI. Legacy synthetic store untouched; durable atomic publication pending M10.2–M10.4. See docs/MASTER_DATA_MIGRATION.md. Next ESA-08.4 Vehicle & GPS.

@@ -31,6 +31,9 @@ final class ApiClient {
   final DioFailureMapper _mapper;
   bool _closed = false;
 
+  /// Canonical origin, used for explicit scope binding by read adapters.
+  String get origin => _config.baseUri.origin;
+
   /// The decoder validates an endpoint-specific response envelope. Expected
   /// contract mismatches use FormatException; programming errors propagate.
   /// Token, data and query values must come from the authorized feature.

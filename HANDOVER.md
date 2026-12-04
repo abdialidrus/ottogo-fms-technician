@@ -123,3 +123,6 @@ Read docs/AUTHENTICATION_MIGRATION.md and AUTH_CONTRACT.md. AuthBloc now owns pr
 
 ## Checkpoint 033 — ESA-08.2B authored, ESA-08.3 next
 Read docs/AUTHENTICATION_MIGRATION.md, AUTH_CONTRACT.md and NETWORKING.md. Debug preview uses guarded transport; do not re-enable raw legacy gateway in composition. Preserve explicit /api/ paths, conservative auth error policy and no token restore. Master data migration next: inspect existing scoped repository, parsers, bounded pagination and synthetic store; no real storage, API calls or authorization. Native/generation/lockfile/tests pending. No CI/deploy.
+
+## Checkpoint 034 — ESA-08.3 authored, ESA-08.4 next
+Read docs/MASTER_DATA_MIGRATION.md and MASTER_DATA_CONTRACT.md. New guarded scoped remote and staging-only repository preserve typed failures and bounded page traversal. Do not wire real data to synthetic SQLite or infer authorization from scope. Next Vehicle/GPS migration, preserve strict vehicle paging, incomplete GPS staging and unassigned scope intersection. No live API/CI/build/test/generation. Encrypted storage/session/publication gates remain.

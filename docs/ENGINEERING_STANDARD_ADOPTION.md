@@ -64,3 +64,5 @@ Checkpoint 031: ESA-08.1 work-session demo migration authored, direct Provider r
 Checkpoint 032: ESA-08.2 split into A (typed domain/presentation, authored) and B (guarded authentication transport, next). No scope or release gate change. See AUTHENTICATION_MIGRATION.md.
 
 Checkpoint 033: ESA-08.2B guarded auth transport authored; both auth migration subphases now have source implementation, local acceptance pending. Next ESA-08.3 master data.
+
+Checkpoint 034: ESA-08.3 typed master-data guarded remote and staging repository authored; legacy synthetic storage preserved, real publication deferred. Next ESA-08.4; local acceptance pending.
