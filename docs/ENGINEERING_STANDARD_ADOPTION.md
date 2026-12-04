@@ -48,3 +48,5 @@ Reference SDK Flutter 3.44.8 / Dart 3.12.2 / FVM 3.2.1; Dart ^3.12.0 candidate. 
 Implementation may proceed with clearly labeled local-verification debt as requested; do not represent code as verified. Generated files/lockfile/native builds and encryption support require actual local toolchain. All release blockers remain. No routine user confirmation for scoped technical implementation; request only materially missing backend/business policy. No production access.
 
 Checkpoint 025: ESA-02 configuration authored; see TOOLCHAIN.md for provisional exact pin, strict analyzer, FVM-only native template generation and staged manifest plan. Runtime constraints intentionally unchanged until consumed; real dependency/lockfile and native acceptance remain local. Next ESA-03.
+
+Checkpoint 026: ESA-03 pure Dart domain contracts and test sources authored. See CORE_DOMAIN.md for typed metadata policy and migration boundary. Next ESA-04; no runtime acceptance claimed.

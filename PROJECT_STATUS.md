@@ -133,3 +133,6 @@ User-supplied Flutter Mobile Engineering Standard v1.0 reviewed. ADR-001 and AGE
 
 ## Checkpoint 025 — ESA-02 toolchain configuration authored
 Initial .fvmrc Flutter 3.44.8, Dart ^3.12.0, Flutter >=3.44.8; Very Good Analysis ^10.3.0 and strict typing configured. FVM-only native bootstrap and staged dependency plan in docs/TOOLCHAIN.md. No existing lib/test source or runtime constraints changed. Local SDK/dependency resolution, lockfile, lint remediation, native setup and verification pending; NOT TESTED. Next ESA-03 core domain.
+
+## Checkpoint 026 — ESA-03 core domain contracts authored
+Added native pure Dart sealed Result/Failure, typed immutable metadata with safe diagnostics and value equality, UseCase/StreamUseCase/NoParams. Three mirrored test files, 17 authored test cases; NOT TESTED. No new dependencies or existing feature changes. See docs/CORE_DOMAIN.md. Next ESA-04 secure networking foundation. Local SDK resolution, strict analyzer, tests and builds pending.

@@ -73,3 +73,5 @@ M10.1 offline architecture static audit completed (Checkpoint 023). See docs/OFF
 Checkpoint 024: [Engineering standard adoption (ADR-001)](docs/ENGINEERING_STANDARD_ADOPTION.md) is the current target. ESA-01 documented; ESA-02 next, before M10.2. Existing source still uses legacy Provider/sqflite demo; target stack not yet installed or verified. See AGENTS.md for project rules.
 
 Checkpoint 025 (ESA-02): initial FVM pin, SDK constraints, Very Good Analysis with strict typing and FVM-native bootstrap guard authored. Runtime dependencies remain unchanged until their consuming milestones. See docs/TOOLCHAIN.md. No lockfile, resolution, analysis, tests or builds yet; next ESA-03.
+
+Checkpoint 026 (ESA-03): pure Dart core Result/Failure/UseCase contracts authored; 17 mirrored synthetic test cases written, not executed. See docs/CORE_DOMAIN.md. No feature migration or dependency changes yet; next ESA-04.

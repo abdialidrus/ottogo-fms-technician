@@ -99,3 +99,6 @@ Read docs/ENGINEERING_STANDARD_ADOPTION.md and AGENTS.md first. Next ESA-02; ins
 
 ## Checkpoint 025 — ESA-02 authored (local acceptance pending)
 Read docs/TOOLCHAIN.md. .fvmrc and analyzer config authored; actual SDK and lockfile unverified. Introduce dependencies at first consuming milestone; no invented generated code or versions. Existing demo is unchanged. Next ESA-03 pure Dart Result/Failure/UseCase with immutable safe failures, test sources only. No tests/build/analyzer/API/CI. Continue alignment, preserve release gates.
+
+## Checkpoint 026 — ESA-03 authored (local acceptance pending)
+Read docs/CORE_DOMAIN.md and lib/core/domain before ESA-04. Implement secure ApiConfig/DioFactory/ApiClient/error transformer/Failure mapper; preserve actual /api/ endpoints, endpoint-specific success status and auth semantics. Typed failure alone is not a retry or execution guarantee. Do not modify legacy feature behavior prematurely. No test execution, dependency resolution, CI or live API. Existing release gates unchanged.
