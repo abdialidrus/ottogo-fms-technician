@@ -68,3 +68,5 @@ Checkpoint 033: ESA-08.2B guarded auth transport authored; both auth migration s
 Checkpoint 034: ESA-08.3 typed master-data guarded remote and staging repository authored; legacy synthetic storage preserved, real publication deferred. Next ESA-08.4; local acceptance pending.
 
 Checkpoint 035: ESA-08.4 vehicle/GPS guarded read migration authored; staging only, no operational publication. See VEHICLE_GPS_MIGRATION.md. Next ESA-08.5.
+
+Checkpoint 036: ESA-08.5 guarded history and review-only assignment/meter intents authored. See ASSIGNMENT_METER_MIGRATION.md. Next ESA-08.6; local acceptance pending.

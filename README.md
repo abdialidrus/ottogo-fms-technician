@@ -93,3 +93,5 @@ Checkpoint 033 (ESA-08.2B): guarded authentication transport adopted in debug pr
 Checkpoint 034 (ESA-08.3): six master-data read contracts migrated to guarded typed foundation; snapshot staging only, no operational persistence. 13 synthetic tests authored, NOT TESTED. See docs/MASTER_DATA_MIGRATION.md. Next ESA-08.4.
 
 Checkpoint 035 (ESA-08.4): guarded vehicle/GPS read migration authored; eight GET contracts, typed staging, GPS completeness unverified. 14 test cases authored, NOT TESTED. See docs/VEHICLE_GPS_MIGRATION.md. Next ESA-08.5.
+
+Checkpoint 036 (ESA-08.5): guarded assignment history and local assignment/meter intent use cases authored, 15 tests written, NOT TESTED. No mutation dispatch or durable storage. See docs/ASSIGNMENT_METER_MIGRATION.md. Next ESA-08.6.

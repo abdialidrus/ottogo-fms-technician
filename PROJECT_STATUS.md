@@ -163,3 +163,6 @@ Six guarded GET routes, typed scoped remote/repository/use cases, existing stric
 
 ## Checkpoint 035 — ESA-08.4 vehicle/GPS read migration authored
 Five vehicle and three GPS GET contracts use guarded adapters and typed staging repositories; existing bounded traversals and parsers retained. GPS candidate remains unverified; no operational storage/DI/UI or dispatch. Narrow by-plate %20 path exception, 14 synthetic test cases authored, NOT TESTED. See docs/VEHICLE_GPS_MIGRATION.md. Next ESA-08.5.
+
+## Checkpoint 036 — ESA-08.5 assignment/meter migration authored
+Guarded scoped assignment history read with trusted mapping gate, typed local assignment and meter intent use cases, preserved observed target/baseline and review-only conflicts. 15 synthetic test cases authored, NOT TESTED. No mutation transport, persistence, operational UI, SMS or live requests. See docs/ASSIGNMENT_METER_MIGRATION.md. Next ESA-08.6 Fuel Calibration.

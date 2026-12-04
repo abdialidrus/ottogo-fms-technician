@@ -24,3 +24,5 @@ Read adapter source only, not wired. Meter and logs lack organization fields, so
 VehicleInventoryRepository reuses the bounded master download coordinator with requested page size 20, explicit workspace and organization/group checks on every page, one atomic-store replace contract and local exact plate matching. No real or synthetic vehicle snapshot store implementation yet; test uses memory fake. Post-commit scope check does not roll back a committed write; production must coordinate session generation with storage. No live verification.
 
 Checkpoint 035: guarded read/staging path authored, narrowly encoded plate spaces supported; no persistence or mutation dispatch. See VEHICLE_GPS_MIGRATION.md. NOT TESTED.
+
+Checkpoint 036: local calibration and full meter-update proposal use cases preserve baseline, expected device and measurement time; review does not authorize dispatch. No persistence or mutation. See ASSIGNMENT_METER_MIGRATION.md.

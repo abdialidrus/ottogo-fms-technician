@@ -17,3 +17,5 @@ Local assignment intents attach/detach/replace/sync capture workspace, expected/
 Standalone AssignmentHistoryView uses shared adaptive layout, local-time labels, record status separate from master status, and no SIM identifier display. Not wired to live data. Synthetic contract tests and six portrait widget cases authored, not executed. No verified history resolver, mutation transport, or encrypted assignment persistence.
 
 Scope update (Checkpoint 018): no device-configuration step or mutation in the technician installation workflow. Continue to verification and applicable meter/fuel calibration activities, subject to confirmed contracts and authorization. Existing assignment gates remain unchanged.
+
+Checkpoint 036: guarded history adapter and typed local assignment intent/review authored. Trusted numeric/encoded mapping still unavailable; no operational registration or write dispatch. See ASSIGNMENT_METER_MIGRATION.md.
