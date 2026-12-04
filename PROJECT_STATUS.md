@@ -68,3 +68,7 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 
 - Eight approved endpoints documented. Five read adapters, typed vehicle/meter/history parsers, calibration/update request and result models authored. Mutation HTTP dispatch intentionally absent; stale measurement, permissions and reconciliation gates unresolved.
 - Demo vehicle create/edit removed from presentation and controller; existing demo data retained and synthetic seed added only when no vehicle exists. Real encrypted vehicle store and operational UI remain pending. No tests executed.
+
+## Checkpoint 011 — scoped vehicle download and test sources
+
+- Added staged vehicle download repository and scoped snapshot-store interface; no concrete operational vehicle cache. Added unit test sources for vehicle/meter/history contracts and scope/failed download preservation. All NOT TESTED. No API requests or mutation transport.

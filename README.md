@@ -43,3 +43,5 @@ Batch 02 master data read adapters and staged download foundation are authored (
 Master data tests: test/master_data_contract_test.dart, test/master_download_test.dart and integration_test/master_snapshot_test.dart. Written only, NOT TESTED.
 
 Batch 03 vehicle read adapters and meter request/result contracts authored; no mutation dispatch or live vehicle cache. See docs/VEHICLE_CONTRACT.md.
+
+Vehicle contract and staged download tests authored in test/vehicle_contract_test.dart and test/vehicle_download_test.dart; no execution. Vehicle snapshot store remains an interface pending encrypted operational persistence.

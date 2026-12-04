@@ -38,3 +38,6 @@ Batch 02 foundation and deferred test sources complete. Next: Batch 03 Vehicle M
 
 ## Checkpoint 010
 Read docs/VEHICLE_CONTRACT.md. Vehicle read adapter and meter contract models authored; no mutation transport, real persistence or authenticated wiring. Demo vehicle master is read-only. Next add deferred tests and a scoped vehicle download foundation; then Batch 04 GPS Device Management. Real offline calibration workflow needs encrypted draft storage and measured-time/anchor semantics. No remote execution.
+
+## Checkpoint 011
+Batch 03 contract/read/download foundation and test sources authored. Next Batch 04 GPS Device Management; confirm scope before writing adapters. Meter UI and durable observation persistence not implemented; require scoped encrypted store, permission mapping and stale-reading reconciliation before real mutation. Keep create/edit vehicle excluded. No CI, analyzer or build.
