@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import '../domain/work_repository.dart';
 import '../domain/work_session.dart';
 import 'sqlite_inventory_repository.dart';
+import '../domain/inventory.dart';
 
 /// Isolated synthetic-data workspace. Never open this database for a real account.
 /// Real deployment requires encrypted, account/site-scoped storage and auth.
@@ -12,9 +13,11 @@ class SqliteWorkRepository implements WorkRepository {
   final Database _db;
   SqliteInventoryRepository get inventory => SqliteInventoryRepository(_db);
 
-  static Future<SqliteWorkRepository> openDemo() async {
+  Future<void> close() => _db.close();
+
+  static Future<SqliteWorkRepository> openDemo({String? databasePath}) async {
     final db = await openDatabase(
-      p.join(await getDatabasesPath(), 'fms_technician_demo_v1.db'),
+      databasePath ?? p.join(await getDatabasesPath(), 'fms_technician_demo_v1.db'),
       version: 2,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await SqliteInventoryRepository.createSchema(db);
@@ -81,6 +84,16 @@ class SqliteWorkRepository implements WorkRepository {
     await _db.transaction((tx) => _write(tx, session));
   }
 
+  Future<void> _validateReference(Transaction tx, InventoryReference? reference, InventoryKind kind) async {
+    if (reference == null) return;
+    final rows = await tx.query('demo_inventory', columns: ['kind', 'identifier', 'site'],
+      where: 'id = ?', whereArgs: [reference.id], limit: 1);
+    if (rows.isEmpty || rows.single['kind'] != kind.name ||
+        rows.single['identifier'] != reference.identifier || rows.single['site'] != reference.site) {
+      throw const StaleInventoryReference();
+    }
+  }
+
   @override
   Future<void> complete(WorkSession session) async {
     if (session.state != WorkState.draft || validateCompletion(session).isNotEmpty) {
@@ -88,6 +101,8 @@ class SqliteWorkRepository implements WorkRepository {
     }
     final completed = session.complete(DateTime.now().toUtc());
     await _db.transaction((tx) async {
+      await _validateReference(tx, completed.vehicleReference, InventoryKind.vehicle);
+      await _validateReference(tx, completed.deviceReference, InventoryKind.device);
       await _write(tx, completed);
       await tx.insert('sync_outbox', {
         'id': 'work:${completed.id}',

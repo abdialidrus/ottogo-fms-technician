@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../domain/work_repository.dart';
 import '../domain/work_session.dart';
+import '../domain/inventory.dart';
 
 class WorkController extends ChangeNotifier {
   WorkController(this._repository);
@@ -52,6 +53,12 @@ class WorkController extends ChangeNotifier {
         error = 'Data tersimpan, tetapi daftar gagal diperbarui. Muat ulang.';
       }
       return true;
+    } on DraftRevisionConflict {
+      error = 'Draft telah berubah. Jangan timpa versi terbaru; buka kembali draft untuk review.';
+      return false;
+    } on StaleInventoryReference {
+      error = 'Referensi inventory berubah. Pilih ulang kendaraan/GPS sebelum menyelesaikan.';
+      return false;
     } catch (_) {
       error = 'Penyimpanan lokal gagal. Perubahan belum dikonfirmasi.';
       return false;

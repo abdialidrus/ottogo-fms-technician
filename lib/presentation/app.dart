@@ -7,6 +7,8 @@ import 'work_editor.dart';
 import 'scanner_screen.dart';
 import 'inventory_screen.dart';
 import '../domain/inventory.dart';
+import 'inventory_controller.dart';
+import 'scan_resolution_screen.dart';
 
 ThemeData technicianTheme() => ThemeData(
   useMaterial3: true,
@@ -63,17 +65,26 @@ class _TechnicianShellState extends State<TechnicianShell> {
     ));
   }
 
-  Future<void> _start(WorkKind kind, {String device = ''}) async {
+  Future<void> _start(WorkKind kind, {String device = '', InventoryReference? reference}) async {
     final now = DateTime.now().toUtc();
     await _open(WorkSession(id: const Uuid().v4(), kind: kind,
-      createdAt: now, updatedAt: now, device: device, structured: true));
+      createdAt: now, updatedAt: now, device: device, deviceReference: reference, structured: true));
   }
 
   Future<void> _scan() async {
     final value = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => const ScannerScreen()));
     if (!mounted || value == null) return;
-    await _start(WorkKind.installation, device: value);
+    final inventory = context.read<InventoryController>();
+    if (!inventory.loaded || inventory.error != null) await inventory.refresh();
+    if (!mounted) return;
+    final selection = await Navigator.of(context).push<ScanSelection>(
+      MaterialPageRoute(builder: (_) => ScanResolutionScreen(identifier: value)));
+    if (!mounted || selection == null) return;
+    final entry = selection.entry;
+    await _start(selection.kind, device: entry?.identifier ?? value,
+      reference: entry == null ? null : InventoryReference(
+        id: entry.id, identifier: entry.identifier, site: entry.site));
   }
 
   @override

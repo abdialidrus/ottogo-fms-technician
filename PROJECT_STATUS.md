@@ -25,3 +25,10 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 - Local revision check inside write transaction; completed records immutable; outbox snapshot matches stored revision. Existing JSON records default to revision zero. No schema bump required for additive JSON fields.
 - Inventory references retain local ID, identifier and site snapshot; manual identifier changes invalidate reference. Cross-site demo snapshot validation only, not live authorization or assignment.
 - Autosave is not a guarantee against abrupt process termination before commit. Runtime verification, migration and all tests deferred. Backend, production encryption and identity remain blocked.
+
+## Checkpoint 003 — exact scan and integrity
+
+- Exact normalized device lookup with explicit site selection on ambiguity; manual unverified identifier remains available. Scan now offers all three work kinds.
+- Completion checks current inventory reference snapshots inside the same SQLite transaction; stale links block completion. Drafts remain recoverable. Manual input does not establish a verified assignment.
+- Scanner ignores detections while manual dialog is open; dialog owns input controller. Camera lifecycle still needs physical-device verification.
+- Added unit and native integration test sources for exact matching, revision, restart, completion/outbox and stale reference rejection. All NOT TESTED. No remote calls or CI.

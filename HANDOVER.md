@@ -14,3 +14,6 @@ Native bootstrap is local; maintainer must generate and review Android/iOS files
 
 ## Checkpoint 002
 Structured work editor, local optimistic revisions, draft autosave and calibration scatter plot are authored. Next: exact scan resolution with ambiguity handling; validate inventory links against current records, not just snapshots; improve scanner lifecycle; add database-level transaction/restart tests for local execution; design transport-independent sync operation lifecycle with uncertain outcome/reconciliation (no live dispatch until contracts). Verify autosave and navigation on local devices later. All NOT TESTED.
+
+## Checkpoint 003
+Exact scan resolution and current inventory-reference validation implemented; local persistence integration tests authored. Next: durable sync state model (blocked, pending, in-flight, unknown outcome, conflict, confirmed), attempt metadata and transport interface with no production dispatcher; improve draft revision conflict recovery, scan camera lifecycle, structured maintenance replacement capture, activity filters and accessibility. OpenAPI/Postman still needed. Run nothing on GitHub.

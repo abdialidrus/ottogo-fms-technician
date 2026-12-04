@@ -138,7 +138,8 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
     }
     final generation = _editGeneration;
     setState(() { _writing = true; _closing = close; _saveError = null; });
-    final ok = await context.read<WorkController>().save(snapshot, complete: complete);
+    final controller = context.read<WorkController>();
+    final ok = await controller.save(snapshot, complete: complete);
     if (!mounted) return ok;
     setState(() {
       _writing = false;
@@ -148,7 +149,7 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
         _savedGeneration = generation;
         if (close) _allowPop = true;
       } else {
-        _saveError = 'Draft belum tersimpan. Jangan tutup aplikasi; coba simpan lagi.';
+        _saveError = controller.error ?? 'Draft belum tersimpan. Coba simpan lagi.';
       }
     });
     if (ok && close) {

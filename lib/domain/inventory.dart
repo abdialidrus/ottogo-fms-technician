@@ -21,3 +21,15 @@ abstract interface class InventoryRepository {
 class DuplicateInventoryIdentifier implements Exception {
   const DuplicateInventoryIdentifier();
 }
+
+/// Only exact normalized matches; a caller must resolve multiple sites explicitly.
+List<InventoryEntry> exactDeviceMatches(Iterable<InventoryEntry> entries, String identifier) {
+  final key = identifier.trim().toUpperCase();
+  if (key.isEmpty) return const [];
+  return entries.where((e) => e.kind == InventoryKind.device &&
+      e.normalizedIdentifier == key).toList(growable: false);
+}
+
+class StaleInventoryReference implements Exception {
+  const StaleInventoryReference();
+}

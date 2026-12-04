@@ -9,6 +9,7 @@ class ScannerScreen extends StatefulWidget {
 
 class _ScannerScreenState extends State<ScannerScreen> {
   bool _returning = false;
+  bool _manualOpen = false;
   final _controller = MobileScannerController();
   @override
   void dispose() {
@@ -23,19 +24,15 @@ class _ScannerScreenState extends State<ScannerScreen> {
   }
 
   Future<void> _manual() async {
-    final controller = TextEditingController();
-    final value = await showDialog<String>(context: context, builder: (dialogContext) =>
-      AlertDialog(title: const Text('Identitas perangkat'),
-        content: TextField(controller: controller, autofocus: true,
-          decoration: const InputDecoration(labelText: 'External ID / barcode')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text),
-            child: const Text('Gunakan')),
-        ]));
-    // The dialog may still animate after its result resolves.
-    WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
-    if (value != null) _return(value);
+    if (_manualOpen || _returning) return;
+    _manualOpen = true;
+    try {
+      final value = await showDialog<String>(context: context,
+        builder: (_) => const _ManualIdentifierDialog());
+      if (value != null) _return(value);
+    } finally {
+      _manualOpen = false;
+    }
   }
 
   @override
@@ -49,6 +46,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
       }, tooltip: 'Lampu kamera', icon: const Icon(Icons.flashlight_on))]),
     body: Column(children: [
       Expanded(child: MobileScanner(controller: _controller, onDetect: (capture) {
+        if (_manualOpen || _returning) return;
         for (final barcode in capture.barcodes) {
           final value = barcode.rawValue;
           if (value != null && value.trim().isNotEmpty) { _return(value); break; }
@@ -63,4 +61,26 @@ class _ScannerScreenState extends State<ScannerScreen> {
         ]))),
     ]),
   );
+}
+
+class _ManualIdentifierDialog extends StatefulWidget {
+  const _ManualIdentifierDialog();
+  @override
+  State<_ManualIdentifierDialog> createState() => _ManualIdentifierDialogState();
+}
+class _ManualIdentifierDialogState extends State<_ManualIdentifierDialog> {
+  final _text = TextEditingController();
+  @override
+  void dispose() { _text.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Identitas perangkat'),
+    content: TextField(controller: _text, autofocus: true,
+      onChanged: (_) => setState(() {}),
+      decoration: const InputDecoration(labelText: 'External ID / barcode')),
+    actions: [
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
+      FilledButton(onPressed: _text.text.trim().isEmpty ? null : () =>
+        Navigator.of(context).pop(_text.text.trim()), child: const Text('Gunakan')),
+    ]);
 }
