@@ -55,3 +55,5 @@ Review actual generated Android Gradle/JDK/SDK/NDK/min SDK and plugin requiremen
 Once alignment source is ready, run pinned dependency resolution, actual generators only when configured, format check, strict analyzer, full unit/widget suite and relevant integration/native tests on the user's laptop. ESA-10 will provide audited local verification/build entrypoints. No CI, no test/build/analyzer executed by assistant. Pending: exact SDK provisioning, dependency resolution/lockfile, lint remediation, codegen, native setup, physical-device acceptance. Existing source and tests preserved. Operational authorization, storage encryption and mutation gates unchanged.
 
 Next ESA-03: implement pure Dart Result/Failure/UseCase contracts and tests (write only).
+
+Checkpoint 029: bloc ^9.2.2 and flutter_bloc ^9.1.2 added for InventoryCubit; bloc_concurrency remains deferred to an actual event workflow. No resolved lockfile. Provider retained for remaining WorkController consumers only.

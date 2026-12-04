@@ -9,3 +9,5 @@ Baseline 38c4c6edb8ce12b645e8037efaba34ce83763801. Authored, NOT TESTED. Enginee
 
 Test sources: config 3, owner lifecycle 7, generated wiring 1 (11 total). Synthetic .invalid endpoints only; no dispatched requests (closed-client test checks pre-dispatch rejection). Cover config mismatch, distinct container/lazy lifetime, disposal sharing and blocked resolution, cleanup on init failure/missing registration, double failure and terminal reset failure, actual generated wiring after generation. Factory registrations for feature-owned Bloc/Cubit not introduced until ESA-06. Session-bound database/permissions and all mutation gates remain pending.
 Next ESA-06 state management foundation. Preserve legacy preview until migration, and distinguish source authoring from local acceptance.
+
+Checkpoint 029: first feature Cubit is constructed in explicit synthetic demo composition via BlocProvider, not registered in operational container. Session/route-owned production factories remain pending operational integration.

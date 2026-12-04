@@ -108,3 +108,6 @@ Read docs/NETWORKING.md. New ApiClient owns guarded Dio, exact endpoint status a
 
 ## Checkpoint 028 — ESA-05 authored (generation and acceptance pending)
 Read docs/DEPENDENCY_INJECTION.md. AppDependencies.initialize is composition-only, createAppDependencies uses actual generated initializer; lib/app/di/injection.config.dart intentionally absent until fvm dart run build_runner build locally. Do not handwrite or bypass it. Native flavor binding in ESA-07, feature factory registration in ESA-06. Existing main and session gates unchanged. No tests/analyzer/build/API/CI. Next ESA-06 BLoC/Cubit; preserve legacy preview while migrating.
+
+## Checkpoint 029 — ESA-06 authored (local acceptance pending)
+Read docs/STATE_MANAGEMENT.md. Synthetic inventory uses a single InventoryCubit; legacy WorkController remains until ESA-08. Add bloc_concurrency only when a real event Bloc consumes it. Demo uses constructor injection via BlocProvider, not operational GetIt registration; no session access or dispatch. Next ESA-07 go_router/bootstrap/environment binding. Preserve demo opt-in, default locked mode and all release gates. Generated injection.config.dart and pubspec.lock pending local tooling. Tests/analyzer/build/CI not run.

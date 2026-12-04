@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:ottogo_fms_technician/domain/inventory.dart';
@@ -6,7 +9,9 @@ import 'package:ottogo_fms_technician/domain/work_repository.dart';
 import 'package:ottogo_fms_technician/domain/work_session.dart';
 import 'package:ottogo_fms_technician/presentation/adaptive_layout.dart';
 import 'package:ottogo_fms_technician/presentation/app.dart';
-import 'package:ottogo_fms_technician/presentation/inventory_controller.dart';
+import 'package:ottogo_fms_technician/features/inventory/data/repositories/legacy_demo_inventory_reader.dart';
+import 'package:ottogo_fms_technician/features/inventory/domain/usecases/load_demo_inventory.dart';
+import 'package:ottogo_fms_technician/features/inventory/presentation/cubit/inventory_cubit.dart';
 import 'package:ottogo_fms_technician/presentation/work_controller.dart';
 import 'package:ottogo_fms_technician/presentation/inventory_screen.dart';
 
@@ -29,12 +34,21 @@ class _InventoryRepo implements InventoryRepository {
   @override
   Future<void> save(InventoryEntry entry) async => throw StateError('Read-only fixture');
 }
-Widget _shell(double scale) => MultiProvider(providers: [
-  ChangeNotifierProvider(create: (_) => WorkController(_WorkRepo())..refresh()),
-  ChangeNotifierProvider(create: (_) => InventoryController(_InventoryRepo())..refresh()),
-], child: MaterialApp(theme:technicianTheme(), builder:(context,child) =>
-  MediaQuery(data:MediaQuery.of(context).copyWith(textScaler:TextScaler.linear(scale)),
-    child:child!),home:const TechnicianShell()));
+Widget _shell(double scale) => ChangeNotifierProvider(
+  create: (_) => WorkController(_WorkRepo())..refresh(),
+  child: BlocProvider(
+    create: (_) {
+      final cubit = InventoryCubit(
+        LoadDemoInventory(LegacyDemoInventoryReader(_InventoryRepo())),
+      );
+      unawaited(cubit.refresh());
+      return cubit;
+    },
+    child: MaterialApp(theme:technicianTheme(), builder:(context,child) =>
+      MediaQuery(data:MediaQuery.of(context).copyWith(textScaler:TextScaler.linear(scale)),
+        child:child!),home:const TechnicianShell()),
+  ),
+);
 
 void _viewport(WidgetTester tester, Size size) {
   tester.view.devicePixelRatio = 1;

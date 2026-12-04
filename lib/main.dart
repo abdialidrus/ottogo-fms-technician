@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -10,7 +13,9 @@ import 'data/sqlite_work_repository.dart';
 import 'domain/inventory.dart';
 import 'presentation/app.dart';
 import 'presentation/work_controller.dart';
-import 'presentation/inventory_controller.dart';
+import 'features/inventory/data/repositories/legacy_demo_inventory_reader.dart';
+import 'features/inventory/domain/usecases/load_demo_inventory.dart';
+import 'features/inventory/presentation/cubit/inventory_cubit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -57,12 +62,18 @@ Future<void> main() async {
         kind: InventoryKind.device, identifier: 'DEMO-GPS-001', site: 'DEMO SITE',
         label: 'GPS contoh', updatedAt: DateTime.utc(2026, 12, 4)));
     }
-    runApp(MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => WorkController(repository)..refresh()),
-        ChangeNotifierProvider(create: (_) => InventoryController(repository.inventory)..refresh()),
-      ],
-      child: const TechnicianApp(),
+    runApp(ChangeNotifierProvider(
+      create: (_) => WorkController(repository)..refresh(),
+      child: BlocProvider(
+        create: (_) {
+          final cubit = InventoryCubit(
+            LoadDemoInventory(LegacyDemoInventoryReader(repository.inventory)),
+          );
+          unawaited(cubit.refresh());
+          return cubit;
+        },
+        child: const TechnicianApp(),
+      ),
     ));
   } catch (_) {
     runApp(const LockedApp(message: 'Penyimpanan lokal tidak dapat dibuka. Buka ulang aplikasi.'));

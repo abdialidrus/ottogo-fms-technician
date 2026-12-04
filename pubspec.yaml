@@ -10,6 +10,8 @@ dependencies:
     sdk: flutter
   # Legacy demo only; remove after all consumers migrate to BLoC/Cubit.
   provider: ^6.1.0
+  bloc: ^9.2.2
+  flutter_bloc: ^9.1.2
   dio: ^5.11.1
   get_it: ^9.3.0
   injectable: ^3.0.0

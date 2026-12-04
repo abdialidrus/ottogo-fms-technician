@@ -54,3 +54,5 @@ Checkpoint 026: ESA-03 pure Dart domain contracts and test sources authored. See
 Checkpoint 027: ESA-04 secure networking foundation authored, see NETWORKING.md. Dio reference constraint updated; local compatibility, tests and feature adoption pending. Next ESA-05.
 
 Checkpoint 028: ESA-05 DI/config foundation authored; see DEPENDENCY_INJECTION.md. Actual generated registration and lockfile pending; no verified compilation. Next ESA-06.
+
+Checkpoint 029: ESA-06 first BLoC/Cubit vertical slice authored for synthetic inventory. bloc/flutter_bloc added; bloc_concurrency deferred until first event-based workflow. No operational DI factory for legacy demo; constructor-injected route/shell ownership. See STATE_MANAGEMENT.md. Next ESA-07; local acceptance pending.

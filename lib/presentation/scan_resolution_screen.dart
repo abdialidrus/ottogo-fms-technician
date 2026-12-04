@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/inventory.dart';
 import '../domain/work_session.dart';
-import 'inventory_controller.dart';
+import '../features/inventory/presentation/cubit/inventory_cubit.dart';
 import 'adaptive_layout.dart';
 import 'app.dart' show kindLabel, kindIcon;
 
@@ -25,9 +25,10 @@ class _ScanResolutionScreenState extends State<ScanResolutionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<InventoryController>();
+    final cubit = context.watch<InventoryCubit>();
+    final state = cubit.state;
     final matches = exactDeviceMatches(state.entries, widget.identifier);
-    final reliable = state.loaded && state.error == null && !state.busy;
+    final reliable = state.canSelect;
     InventoryEntry? selected;
     if (reliable && !_manual) {
       if (matches.length == 1) {
@@ -52,7 +53,7 @@ class _ScanResolutionScreenState extends State<ScanResolutionScreen> {
         const Text('Kecocokan lokal bukan verifikasi server atau bukti perangkat terhubung.'),
         if (state.busy) const LinearProgressIndicator(),
         if (!reliable && !state.busy)
-          OutlinedButton(onPressed: state.refresh, child: const Text('Muat ulang inventory')),
+          OutlinedButton(onPressed: cubit.refresh, child: const Text('Muat ulang inventory')),
         if (reliable)
           for (final entry in matches)
             Card(child: ListTile(

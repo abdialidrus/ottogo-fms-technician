@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/inventory.dart';
-import 'inventory_controller.dart';
+import '../features/inventory/presentation/cubit/inventory_cubit.dart';
 import 'adaptive_layout.dart';
 
 class InventoryScreen extends StatefulWidget {
@@ -24,7 +24,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<InventoryController>();
+    final cubit = context.watch<InventoryCubit>();
+    final state = cubit.state;
     final search = _search.text.trim().toUpperCase();
     final entries = state.entries.where((entry) => entry.kind == widget.kind &&
       (search.isEmpty || entry.identifier.toUpperCase().contains(search) ||
@@ -43,10 +44,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
           const SizedBox(height: 8),
           Row(children: [
             Expanded(child: Text('Inventory $_name existing · hanya baca')),
-            IconButton(onPressed: state.busy ? null : state.refresh,
+            IconButton(onPressed: state.busy ? null : cubit.refresh,
               tooltip: 'Muat ulang', icon: const Icon(Icons.refresh)),
           ]),
-          if (state.error != null) Text(state.error!,
+          if (state.failure != null) const Text('Inventory lokal tidak dapat dimuat. Data sebelumnya mungkin tidak mutakhir.'),
+          if (state.failure != null) Text('Muat ulang sebelum memilih referensi.',
             style: TextStyle(color: Theme.of(context).colorScheme.error)),
           if (state.busy) const LinearProgressIndicator(),
         ]))),
@@ -60,7 +62,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
           return Card(child: ListTile(
             title: Text(entry.identifier), subtitle: Text('${entry.site} · ${entry.label}'),
             trailing: Icon(widget.picking ? Icons.check : Icons.chevron_right),
-            onTap: state.busy ? null : () {
+            onTap: state.busy || (widget.picking && !state.canSelect) ? null : () {
               if (widget.picking) { Navigator.of(context).pop(entry); }
               else {
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _InventoryDemoDetail(entry: entry)));

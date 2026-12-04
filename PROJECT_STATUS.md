@@ -142,3 +142,6 @@ Added validated FMS HTTPS /api/ configuration, typed ApiClient, Dio factory and 
 
 ## Checkpoint 028 — ESA-05 DI/config foundation authored
 Added explicit environment/AppConfig, isolated GetIt owner, Injectable network module/initializer, lazy ApiClient ownership, shared async disposal and startup cleanup. Four dependency constraints added, 11 deferred test cases. Generated injection.config.dart and lockfile absent: generation/compilation acceptance blocked until actual local tooling. No legacy main/feature change or dispatch. See docs/DEPENDENCY_INJECTION.md. Next ESA-06.
+
+## Checkpoint 029 — ESA-06 inventory Cubit slice authored
+Added typed demo inventory reader/use case/state/Cubit, constructor-injected composition and single-flight refresh; migrated inventory screen, scan resolution and adaptive test fixture; removed legacy InventoryController. bloc/flutter_bloc constraints added, bloc_concurrency deferred to event-based workflow. 10 new test cases written, NOT TESTED. See docs/STATE_MANAGEMENT.md. WorkController/Provider remain transitional. No live data, schema, mutation, generation or verification. Next ESA-07.

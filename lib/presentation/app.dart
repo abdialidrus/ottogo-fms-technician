@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import '../domain/work_session.dart';
@@ -7,7 +8,7 @@ import 'work_editor.dart';
 import 'scanner_screen.dart';
 import 'inventory_screen.dart';
 import '../domain/inventory.dart';
-import 'inventory_controller.dart';
+import '../features/inventory/presentation/cubit/inventory_cubit.dart';
 import 'scan_resolution_screen.dart';
 import 'sync_center.dart';
 import 'activity_screen.dart';
@@ -79,8 +80,8 @@ class _TechnicianShellState extends State<TechnicianShell> {
     final value = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => const ScannerScreen()));
     if (!mounted || value == null) return;
-    final inventory = context.read<InventoryController>();
-    if (!inventory.loaded || inventory.error != null) await inventory.refresh();
+    final inventory = context.read<InventoryCubit>();
+    if (!inventory.state.canSelect) await inventory.refresh();
     if (!mounted) return;
     final selection = await Navigator.of(context).push<ScanSelection>(
       MaterialPageRoute(builder: (_) => ScanResolutionScreen(identifier: value)));

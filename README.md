@@ -79,3 +79,5 @@ Checkpoint 026 (ESA-03): pure Dart core Result/Failure/UseCase contracts authore
 Checkpoint 027 (ESA-04): secure networking core and fake-adapter test sources authored; Dio ^5.11.1 constraint, not resolved. See docs/NETWORKING.md. Existing adapters unchanged; no live API or verification. Next ESA-05.
 
 Checkpoint 028 (ESA-05): AppConfig, isolated GetIt/Injectable registration and resource ownership authored. See docs/DEPENDENCY_INJECTION.md. Actual dependency resolution and generated injection.config.dart pending local build_runner; analyzer/full suite cannot pass before generation. New DI not wired into legacy main. 11 test cases written, NOT TESTED. Next ESA-06.
+
+Checkpoint 029 (ESA-06): synthetic inventory vertical slice now uses BLoC/Cubit (InventoryCubit), typed Result and single-flight refresh. See docs/STATE_MANAGEMENT.md. Legacy WorkController remains Provider-backed; no duplicate inventory owner. 10 new test cases authored, NOT TESTED. Next ESA-07.
