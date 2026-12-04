@@ -5,11 +5,11 @@
 | Milestone | Status |
 | --- | --- |
 | M0 | New main baseline initialized; native bootstrap script authored; toolchain, generated native platform files, dependency lockfile and builds pending local verification |
-| M1 | Product direction confirmed; Batch 01 auth and Batch 02 master data examples received; Batch 03 vehicle examples received; device contracts pending |
+| M1 | Product direction confirmed; Batch 01 auth and Batch 02 master data examples received; Batch 03 vehicle examples received; Batch 04 GPS examples received; assignment contracts pending |
 | M2 | Provider shell/theme and locked-by-default demo entry implemented; isolated online auth preview implemented; production authorization, encrypted scoped storage pending |
 | M3 | Demo SQLite work session store and transactional outbox implemented; no server push/pull, scope security, retry, ID mapping or conflict resolution |
 | M4 | Synthetic vehicle inventory read-only search/detail/picker; vehicle read adapter and meter contracts authored; operational integration pending |
-| M5 | Synthetic local device inventory create/edit/search and picker, scanner and manual identifier input implemented; real device contracts, assignment, configuration and API integration pending |
+| M5 | Synthetic local GPS inventory read-only search/detail/picker; scanner and manual identifier input retained; GPS read contracts authored; assignment/configuration and operational integration pending |
 | M6 | Initial local installation/maintenance notes and calibration capture, draft/resume, local completion implemented; structured checklists, SOP, diagnostics and server records pending |
 | M7 | Initial home, activity and sync queue UI implemented; full app shell and field hardening pending |
 | M8 | NOT STARTED |
@@ -72,3 +72,8 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 ## Checkpoint 011 — scoped vehicle download and test sources
 
 - Added staged vehicle download repository and scoped snapshot-store interface; no concrete operational vehicle cache. Added unit test sources for vehicle/meter/history contracts and scope/failed download preservation. All NOT TESTED. No API requests or mutation transport.
+
+## Checkpoint 012 — GPS read contracts and bounded candidate download
+
+- Three approved read endpoints authored, full/summary models, shared vehicle/device sensor/config parser, scoped read adapter and bounded data-only pagination candidate staging. No completeness guarantee, persistent GPS store or live wiring. Assignment evidence is advisory only.
+- Demo GPS create/edit removed, existing data retained, synthetic seed if empty. Test sources follow. All NOT TESTED.

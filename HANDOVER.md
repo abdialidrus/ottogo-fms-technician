@@ -5,7 +5,7 @@ Continue from current main HEAD. No GitHub Actions; do not run tests remotely. R
 Current preview: Flutter Dart source, native bootstrap script, local work session domain/repository, demo SQLite and atomic completion/outbox, activity, scanner, editor, unit tests. All implementation is NOT TESTED. Default launch is locked; FMS_DEMO_MODE=true is for synthetic data only.
 
 Next steps:
-1. Extend local vehicle/device inventory (synthetic create/edit/search/picker now implemented) with exact identifier lookup and verified entity relationships/site scope; no fabricated backend calls.
+1. Extend local vehicle/device inventory (synthetic read-only search/detail/picker now implemented) with exact identifier lookup and verified entity relationships/site scope; no fabricated backend calls.
 2. Expand structured installation/maintenance/calibration capture and durable draft autosave, recovery and revision checks.
 3. Review sanitized backend OpenAPI/Postman, then build real authenticated scoped/encrypted repository and network adapters. Confirm idempotency, identity mapping, conflict detection and data acquisition/assignment/calibration contracts before sync dispatch.
 4. Implement sync center recovery and verified completion semantics, then pilot and hardening. Keep secure device commands online-only and gated.
@@ -41,3 +41,6 @@ Read docs/VEHICLE_CONTRACT.md. Vehicle read adapter and meter contract models au
 
 ## Checkpoint 011
 Batch 03 contract/read/download foundation and test sources authored. Next Batch 04 GPS Device Management; confirm scope before writing adapters. Meter UI and durable observation persistence not implemented; require scoped encrypted store, permission mapping and stale-reading reconciliation before real mutation. Keep create/edit vehicle excluded. No CI, analyzer or build.
+
+## Checkpoint 012
+Read docs/GPS_DEVICE_CONTRACT.md. Batch 04 read-only device contracts and staged unverified download authored. Demo vehicle/GPS inventory read-only; scanner/picker unchanged. Add deferred test sources; then Batch 05 Vehicle Device Assignment. Do not enable operational storage or assignment until authorization, pagination and unassigned central-stock scope confirmed. No CI.

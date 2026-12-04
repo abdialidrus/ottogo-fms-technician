@@ -29,27 +29,4 @@ class InventoryController extends ChangeNotifier {
     }
   }
 
-  Future<String?> save(InventoryEntry entry) async {
-    if (entry.kind == InventoryKind.vehicle) return 'Master kendaraan hanya baca.';
-    if (busy) return 'Penyimpanan sedang berjalan.';
-    busy = true;
-    error = null;
-    notifyListeners();
-    try {
-      await _repository.save(entry);
-      try {
-        await _reload();
-      } catch (_) {
-        error = 'Tersimpan, tetapi daftar gagal dimuat. Muat ulang.';
-      }
-      return null;
-    } on DuplicateInventoryIdentifier {
-      return 'Identitas sudah ada untuk jenis dan site contoh tersebut.';
-    } catch (_) {
-      return 'Data lokal belum tersimpan. Coba lagi.';
-    } finally {
-      busy = false;
-      notifyListeners();
-    }
-  }
 }

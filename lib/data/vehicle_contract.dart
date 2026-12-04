@@ -1,5 +1,7 @@
 import '../domain/vehicle.dart';
 import 'master_data_contract.dart';
+import '../domain/gps_device.dart' show DeviceFailure;
+import 'gps_device_contract.dart' show parseDeviceSummary;
 
 Never _invalid() => throw const VehicleFailure(VehicleFailureKind.invalidResponse);
 Map<String, dynamic> _obj(Object? v) => v is Map<String, dynamic> ? v : _invalid();
@@ -57,27 +59,12 @@ VehicleMeter parseVehicleMeter(Object? body, String id) {
   return _meter(j,id);
 }
 
-VehicleSensor _sensor(Object? value) {
-  final j = _obj(value);
-  return VehicleSensor(key: _required(j,'key'), enabled: _bool(j,'enabled') ?? _invalid(),
-    slot: _int(j,'slot'), type: _str(j,'type'), sensorId: _str(j,'sensorId'),
-    label: _str(j,'label'), rawLabel: _str(j,'rawLabel'));
-}
-
-VehicleDeviceConfig _config(Object? value) {
-  final j = _obj(value);
-  return VehicleDeviceConfig(fuelAnalogInput: _int(j,'fuelAnalogInput'), cutOffDout: _int(j,'cutOffDout'),
-    temperatureSlots: [for (var i=1;i<=4;i++) TemperatureSlot(slot: i,
-      enabled: _bool(j,'dallasTemperature${i}Enabled'),
-      id: _str(j,'dallasTemperatureId$i'), label: _str(j,'dallasTemperatureLabel$i'))]);
-}
 VehicleDeviceSummary _device(Object? value) {
-  final j = _obj(value);
-  return VehicleDeviceSummary(id: _required(j,'id'), active: _bool(j,'active') ?? _invalid(),
-    externalId: _str(j,'externalId'), dataSourceId: _str(j,'dataSourceId'), model: _str(j,'model'),
-    protocol: _str(j,'protocol'), isPlugAndPlay: _bool(j,'isPlugAndPlay'),
-    sensors: j['sensors'] == null ? const [] : _list(j,'sensors').map(_sensor),
-    config: _nested(j,'config',_config));
+  try {
+    return parseDeviceSummary(value);
+  } on DeviceFailure {
+    _invalid();
+  }
 }
 OdometerSyncSummary _sync(Object? value) {
   final j = _obj(value);

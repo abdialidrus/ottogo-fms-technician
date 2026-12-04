@@ -17,7 +17,7 @@ Use a physical Android device for camera checks. For default locked mode, omit t
 
 ## Current preview
 - Work sessions for installation, maintenance and manual fuel measurement.
-- Read-only synthetic vehicle inventory (seeded if empty), GPS inventory with local create/edit, search and identifier selection. No official assignment or remote mutation.
+- Read-only synthetic vehicle and GPS inventory (seeded if empty), search and identifier selection. No official assignment or remote mutation.
 - Barcode/QR capture with manual fallback; no lookup or assignment claim.
 - Debounced draft autosave, explicit save/resume, local completion and immutable outbox snapshot in one SQLite transaction. Only committed writes survive abrupt termination.
 - Provisional structured installation and maintenance documentation, calibration scatter plot and stable local inventory reference snapshots.
@@ -45,3 +45,5 @@ Master data tests: test/master_data_contract_test.dart, test/master_download_tes
 Batch 03 vehicle read adapters and meter request/result contracts authored; no mutation dispatch or live vehicle cache. See docs/VEHICLE_CONTRACT.md.
 
 Vehicle contract and staged download tests authored in test/vehicle_contract_test.dart and test/vehicle_download_test.dart; no execution. Vehicle snapshot store remains an interface pending encrypted operational persistence.
+
+Batch 04 GPS read adapters and bounded candidate download foundation authored; completeness unverified, no operational cache or dispatch. See docs/GPS_DEVICE_CONTRACT.md.

@@ -1,4 +1,6 @@
 import 'master_data.dart';
+import 'gps_device.dart';
+export 'gps_device.dart' show VehicleDeviceSummary, VehicleSensor, TemperatureSlot, VehicleDeviceConfig;
 
 class Vehicle implements MasterRecord {
   Vehicle({required this.id, required this.organizationId, required this.active,
@@ -20,43 +22,6 @@ class Vehicle implements MasterRecord {
   final VehicleMeter meter;
   final DateTime? createdAt, updatedAt;
   final OdometerSyncSummary? odometerSync;
-}
-
-class VehicleDeviceSummary {
-  VehicleDeviceSummary({required this.id, required this.active, this.externalId,
-    this.dataSourceId, this.model, this.protocol, this.isPlugAndPlay,
-    required Iterable<VehicleSensor> sensors, this.config})
-    : sensors = List.unmodifiable(sensors);
-  final String id;
-  final bool active;
-  final String? externalId, dataSourceId, model, protocol;
-  final bool? isPlugAndPlay;
-  final List<VehicleSensor> sensors;
-  final VehicleDeviceConfig? config;
-}
-
-class VehicleSensor {
-  const VehicleSensor({required this.key, required this.enabled, this.slot,
-    this.type, this.sensorId, this.label, this.rawLabel});
-  final String key;
-  final bool enabled;
-  final int? slot;
-  final String? type, sensorId, label, rawLabel;
-}
-
-class TemperatureSlot {
-  const TemperatureSlot({required this.slot, this.enabled, this.id, this.label});
-  final int slot;
-  final bool? enabled;
-  final String? id, label;
-}
-
-class VehicleDeviceConfig {
-  VehicleDeviceConfig({this.fuelAnalogInput, this.cutOffDout,
-    required Iterable<TemperatureSlot> temperatureSlots})
-    : temperatureSlots = List.unmodifiable(temperatureSlots);
-  final int? fuelAnalogInput, cutOffDout;
-  final List<TemperatureSlot> temperatureSlots;
 }
 
 class OdometerSyncSummary {

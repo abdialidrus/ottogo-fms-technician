@@ -42,6 +42,11 @@ Future<void> main() async {
         kind: InventoryKind.vehicle, identifier: 'DEMO-UNIT-001', site: 'DEMO SITE',
         label: 'Kendaraan contoh', updatedAt: DateTime.utc(2026, 12, 4)));
     }
+    if (!(await repository.inventory.list()).any((e) => e.kind == InventoryKind.device)) {
+      await repository.inventory.save(InventoryEntry(id: 'synthetic-device-baseline-v1',
+        kind: InventoryKind.device, identifier: 'DEMO-GPS-001', site: 'DEMO SITE',
+        label: 'GPS contoh', updatedAt: DateTime.utc(2026, 12, 4)));
+    }
     runApp(MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => WorkController(repository)..refresh()),
