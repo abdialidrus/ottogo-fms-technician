@@ -59,3 +59,5 @@ Batch 05 assignment contract foundation: docs/DEVICE_ASSIGNMENT_CONTRACT.md. Gua
 Batch 05 standalone assignment history view and deferred contract/widget test sources authored. Operational routing, durable intents and mutation execution pending.
 
 **Scope update (Checkpoint 018):** Device Configuration is excluded. Existing sensor/config response fields remain read-only. Next API discovery: Batch 07 Fuel Calibration (Batch 06 skipped). See PROJECT_STATUS.md and HANDOVER.md for the current scope and execution gates.
+
+Batch 07 Fuel Calibration: scoped read contracts, snapshot interface, local point draft and mutation payload/result models authored; no operational routing, persistence or dispatch. See docs/FUEL_CALIBRATION_CONTRACT.md.

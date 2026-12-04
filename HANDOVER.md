@@ -69,3 +69,6 @@ User explicitly excludes Device Configuration from the Technician application. D
 Preserve historical batch numbers for traceability: Batch 06 Device Configuration is excluded, not pending. Next active discovery is Batch 07 Fuel Calibration, followed by proposed Batch 08 Device Diagnostics & Maintenance, Batch 09 Secure Commands, and Batch 10 Offline Synchronization. Detailed scope of remaining discovery batches is not pre-approved. Five of nine retained batches have contract examples; this is discovery progress, not implementation completion.
 
 Request the Swagger Fuel - Calibration endpoint list first. Do not request Device Configuration contracts. No source or test changes in this checkpoint.
+
+## Checkpoint 019
+Batch 07 contracts collected. Read docs/FUEL_CALIBRATION_CONTRACT.md. Add adaptive draft workspace and synthetic deferred tests. No mutation dispatch or real data persistence; preserve prior execution gates. Device Configuration remains excluded.
