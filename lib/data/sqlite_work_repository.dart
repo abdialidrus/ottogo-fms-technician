@@ -5,6 +5,7 @@ import '../domain/work_repository.dart';
 import '../domain/work_session.dart';
 import 'sqlite_inventory_repository.dart';
 import '../domain/inventory.dart';
+import 'sqlite_sync_store.dart';
 
 /// Isolated synthetic-data workspace. Never open this database for a real account.
 /// Real deployment requires encrypted, account/site-scoped storage and auth.
@@ -12,15 +13,17 @@ class SqliteWorkRepository implements WorkRepository {
   SqliteWorkRepository(this._db);
   final Database _db;
   SqliteInventoryRepository get inventory => SqliteInventoryRepository(_db);
+  SqliteSyncStore get sync => SqliteSyncStore(_db);
 
   Future<void> close() => _db.close();
 
   static Future<SqliteWorkRepository> openDemo({String? databasePath}) async {
     final db = await openDatabase(
       databasePath ?? p.join(await getDatabasesPath(), 'fms_technician_demo_v1.db'),
-      version: 2,
+      version: 3,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await SqliteInventoryRepository.createSchema(db);
+        if (oldVersion < 3) await SqliteSyncStore.addColumns(db);
       },
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
@@ -42,9 +45,12 @@ class SqliteWorkRepository implements WorkRepository {
         ''');
         await db.execute('CREATE INDEX work_updated_idx ON work_sessions(updated_at)');
         await SqliteInventoryRepository.createSchema(db);
+        await SqliteSyncStore.addColumns(db);
       },
     );
-    return SqliteWorkRepository(db);
+    final repository = SqliteWorkRepository(db);
+    await repository.sync.recoverInterrupted();
+    return repository;
   }
 
   @override
@@ -114,11 +120,5 @@ class SqliteWorkRepository implements WorkRepository {
   }
 
   @override
-  Future<List<PendingOperation>> pending() async {
-    final rows = await _db.query('sync_outbox',
-      columns: ['id', 'session_id', 'created_at'], orderBy: 'created_at ASC');
-    return rows.map((r) => PendingOperation(id: r['id'] as String,
-      sessionId: r['session_id'] as String,
-      createdAt: DateTime.parse(r['created_at'] as String))).toList(growable: false);
-  }
+  Future<List<PendingOperation>> pending() => sync.list();
 }

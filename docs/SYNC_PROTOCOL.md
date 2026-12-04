@@ -1,0 +1,18 @@
+# Synchronization foundation — contract gate
+
+Current scope: work-session snapshots only. Existing demo outbox payloads are local JSON, not FMS API payloads. No transport is installed, no demo operation may be released or dispatched. The app recovers interrupted claims to unknown at startup.
+
+States:
+- blocked: no verified adapter/authorization; default for migrated and new rows.
+- pending: explicitly released by a future verified adapter.
+- inFlight: claimed in a SQLite transaction; attempt token rejects stale completions.
+- retryScheduled: only after definitive evidence that the operation was not applied; bounded backoff (5 attempts).
+- unknownOutcome: timeouts, exceptions, lost responses, missing confirmation proof, interrupted claims. Never automatically retry.
+- conflict/rejected: terminal for this snapshot until a future reviewed resolution creates a new operation.
+- confirmed: adapter supplied an authoritative receipt. Receipt must be opaque, non-secret and validated by the future adapter. It does not certify physical GPS execution.
+
+Processor is transport-independent and not injected into the application. Store enforces one in-flight operation per database. Startup recovery requires exclusive ownership, not concurrent dispatch. No background scheduler. No generic HTTP retry assumptions.
+
+Before real dispatch: verified authentication and account/site authorization; encrypted store; idempotency or exact reconciliation; backend-specific payload mapping; operation dependencies and remote ID mapping; version-aware conflict handling; pull/reconciliation; telemetry and secure-command constraints. Unknown outcomes require evidence, never a user 'retry anyway'. The five-attempt budget and backoff are provisional. A retry limit is not proof of a server failure.
+
+Tests are authored only; run locally, never on GitHub.

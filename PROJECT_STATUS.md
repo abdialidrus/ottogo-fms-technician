@@ -32,3 +32,9 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 - Completion checks current inventory reference snapshots inside the same SQLite transaction; stale links block completion. Drafts remain recoverable. Manual input does not establish a verified assignment.
 - Scanner ignores detections while manual dialog is open; dialog owns input controller. Camera lifecycle still needs physical-device verification.
 - Added unit and native integration test sources for exact matching, revision, restart, completion/outbox and stale reference rejection. All NOT TESTED. No remote calls or CI.
+
+## Checkpoint 004 — synchronization state foundation
+
+- SQLite v3 adds durable state, attempt token/count, retry timestamp, receipt and reason code to existing outbox. Existing/new snapshots default to blocked; payloads unchanged.
+- Transport-independent processor, transactional claim/settlement, bounded retry only for definitive non-application, unknown-outcome recovery and reconciliation interfaces authored. No adapter registered or live dispatch enabled; demo store rejects release/settlement.
+- No operation dependency graph or remote-ID mapping implemented yet; existing outbox is a single work-session snapshot, not a backend mutation. All tests/migrations NOT TESTED.

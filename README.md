@@ -27,3 +27,5 @@ Use a physical Android device for camera checks. For default locked mode, omit t
 Run flutter analyze, flutter test and native builds only locally when ready. No GitHub Actions. Source has not been compiled or tested. See PROJECT_STATUS.md, HANDOVER.md and docs/ARCHITECTURE.md.
 
 Exact scan resolution uses synthetic local inventory and requires explicit choice for ambiguous sites. Completion rechecks selected inventory snapshots. Native integration tests are under integration_test/; execute manually on a local device later, not on GitHub.
+
+SQLite v3 adds persisted synchronization lifecycle metadata. All demo snapshots remain blocked; no transport or dispatch is installed. See docs/SYNC_PROTOCOL.md.

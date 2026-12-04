@@ -17,3 +17,6 @@ Structured work editor, local optimistic revisions, draft autosave and calibrati
 
 ## Checkpoint 003
 Exact scan resolution and current inventory-reference validation implemented; local persistence integration tests authored. Next: durable sync state model (blocked, pending, in-flight, unknown outcome, conflict, confirmed), attempt metadata and transport interface with no production dispatcher; improve draft revision conflict recovery, scan camera lifecycle, structured maintenance replacement capture, activity filters and accessibility. OpenAPI/Postman still needed. Run nothing on GitHub.
+
+## Checkpoint 004
+Read docs/SYNC_PROTOCOL.md. SQLite v3 and transport-independent state foundation implemented; blocked by default, no live adapter. Next: Sync Center status/filter UI, state/recovery and v2-to-v3 migration tests; then structured replacement capture, draft conflict recovery and field UX. Actual mutation dependency ordering/remote ID mapping must follow confirmed backend contracts. All NOT TESTED.
