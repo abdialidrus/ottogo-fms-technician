@@ -61,3 +61,5 @@ Batch 05 standalone assignment history view and deferred contract/widget test so
 **Scope update (Checkpoint 018):** Device Configuration is excluded. Existing sensor/config response fields remain read-only. Next API discovery: Batch 07 Fuel Calibration (Batch 06 skipped). See PROJECT_STATUS.md and HANDOVER.md for the current scope and execution gates.
 
 Batch 07 Fuel Calibration: scoped read contracts, snapshot interface, local point draft and mutation payload/result models authored; no operational routing, persistence or dispatch. See docs/FUEL_CALIBRATION_CONTRACT.md.
+
+Batch 07 adaptive local point editor and synthetic deferred contract/widget tests authored; standalone only. No real data persistence, dispatch, or operational route. Next proposed discovery Batch 08.

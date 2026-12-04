@@ -109,3 +109,7 @@ Preserve historical batch numbers for traceability: Batch 06 Device Configuratio
 ## Checkpoint 019 — Fuel Calibration contracts and scoped read foundation
 
 - Five approved Batch 07 Swagger examples recorded. Added shared typed calibration/point parsing, guarded read adapter, staged repository and store interface, immutable local draft and conflict review, exact write payload/result contracts. No operational persistence or mutation transport. No execution. See docs/FUEL_CALIBRATION_CONTRACT.md.
+
+## Checkpoint 020 — Fuel Calibration adaptive draft editor and verification sources
+
+- Added controlled standalone adaptive workspace, add/edit/discard local changes, advisory quality warnings and existing scatter chart (volume x, sensor y). No durable storage, routing, mutation transport or real authorization wiring. Added six contract/domain test cases and eight portrait viewport/text-scale widget cases; NOT TESTED. Batch 07 discovery complete, foundation authored. Next proposed Batch 08 Device Diagnostics & Maintenance discovery; confirm scope.

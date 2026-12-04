@@ -72,3 +72,6 @@ Request the Swagger Fuel - Calibration endpoint list first. Do not request Devic
 
 ## Checkpoint 019
 Batch 07 contracts collected. Read docs/FUEL_CALIBRATION_CONTRACT.md. Add adaptive draft workspace and synthetic deferred tests. No mutation dispatch or real data persistence; preserve prior execution gates. Device Configuration remains excluded.
+
+## Checkpoint 020
+Batch 07 contract foundation and standalone controlled editor authored. Read docs/FUEL_CALIBRATION_CONTRACT.md. Real encrypted cache/draft storage, authorization, live routing, conflict/unknown outcome reconciliation and mutation dispatch are still pending. No CI, tests, build or analyzer. Next proposed Batch 08 Device Diagnostics & Maintenance: confirm required endpoint list. Device Configuration and master/delete/copy calibration excluded.
