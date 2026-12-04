@@ -6,7 +6,7 @@ const installationChecklist = <String, String>{
   'identity': 'Identitas kendaraan dan GPS dicatat',
   'placement': 'Lokasi pemasangan dicatat',
   'connections': 'Hasil pemeriksaan sambungan dicatat',
-  'configuration': 'Konfigurasi yang direncanakan atau dilakukan dicatat',
+  'configuration': 'Catatan kondisi atau pekerjaan konfigurasi eksternal dicatat',
 };
 
 const maintenanceTypes = <String, String>{
@@ -15,7 +15,7 @@ const maintenanceTypes = <String, String>{
   'sim': 'Penggantian SIM',
   'replacement': 'Penggantian GPS',
   'sensor': 'Pemeriksaan sensor',
-  'configuration': 'Penyesuaian konfigurasi',
+  'configuration': 'Dokumentasi konfigurasi eksternal',
   'other': 'Lainnya',
 };
 
@@ -152,7 +152,7 @@ List<String> validateCompletion(WorkSession session) {
     if (session.notes.trim().isEmpty) errors.add('Catat hasil pekerjaan.');
     if (session.structured && session.kind == WorkKind.installation) {
       if (session.placement.trim().isEmpty) errors.add('Catat lokasi pemasangan.');
-      if (session.configurationNotes.trim().isEmpty) errors.add('Catat konfigurasi atau alasannya tidak dilakukan.');
+      if (session.configurationNotes.trim().isEmpty) errors.add('Catat kondisi konfigurasi eksternal atau alasan tidak relevan.');
       if (!session.checkedItems.containsAll(installationChecklist.keys)) {
         errors.add('Lengkapi checklist dokumentasi lokal.');
       }

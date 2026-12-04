@@ -6,7 +6,7 @@ import '../../../domain/fuel_calibration.dart';
 import '../../../domain/master_data.dart';
 import '../../../domain/master_download.dart';
 import '../../../domain/vehicle_download.dart';
-import '../../master_data/domain/master_data_repository.dart' show mapMasterFailure;
+import '../../../domain/master_failure_mapping.dart';
 
 abstract interface class ScopedFuelReadRemote {
   VehicleWorkspace get workspace;

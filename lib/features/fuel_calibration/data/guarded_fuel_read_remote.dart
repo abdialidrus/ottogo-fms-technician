@@ -8,7 +8,7 @@ import '../../../domain/fuel_calibration.dart';
 import '../../../domain/master_data.dart';
 import '../../../domain/vehicle.dart';
 import '../../../domain/vehicle_download.dart';
-import '../../master_data/domain/master_data_repository.dart' show mapMasterFailure;
+import '../../../domain/master_failure_mapping.dart';
 import '../../vehicles/domain/vehicle_read_repository.dart';
 import '../domain/fuel_read_repository.dart';
 

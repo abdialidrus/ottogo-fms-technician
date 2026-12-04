@@ -238,7 +238,7 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
         if (widget.initial.kind == WorkKind.installation) ...[
           _section('Dokumentasi pemasangan'),
           _field(_placement, 'Lokasi pemasangan', lines: 2),
-          _field(_config, 'Catatan konfigurasi dan pemeriksaan sambungan', lines: 3),
+          _field(_config, 'Catatan kondisi konfigurasi eksternal dan pemeriksaan sambungan', lines: 3),
           const Text('Checklist dokumentasi contoh, bukan SOP keselamatan atau verifikasi perangkat.'),
           for (final item in installationChecklist.entries)
             CheckboxListTile(contentPadding: EdgeInsets.zero, title: Text(item.value),

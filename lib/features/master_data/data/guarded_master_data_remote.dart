@@ -5,7 +5,7 @@ import '../../../core/network/scoped_read_client.dart';
 import '../../../data/master_data_contract.dart';
 import '../../../domain/master_data.dart';
 import '../domain/master_data_remote.dart';
-import '../domain/master_data_repository.dart';
+import '../../../domain/master_failure_mapping.dart';
 
 /// Read-only, unregistered adapter. Session owner must guarantee that the
 /// token supplier belongs to this scope and epoch. Never use preview tokens.

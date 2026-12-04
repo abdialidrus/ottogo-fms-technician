@@ -1,6 +1,7 @@
 import '../../../core/domain/failure/failure.dart';
 import '../../../core/domain/result/result.dart';
 import '../../../domain/master_data.dart';
+import '../../../domain/master_failure_mapping.dart';
 import '../../../domain/master_download.dart';
 import 'master_data_remote.dart';
 
@@ -9,14 +10,6 @@ final class _DownloadAborted implements Exception {
   const _DownloadAborted(this.failure);
   final Failure failure;
 }
-
-Failure mapMasterFailure(MasterFailure failure) => switch (failure.kind) {
-  MasterFailureKind.invalidResponse => const InvalidResponseFailure(),
-  MasterFailureKind.inconsistentPagination => const ConflictFailure(),
-  MasterFailureKind.downloadLimit => const InvalidOperationFailure(),
-  MasterFailureKind.scopeMismatch => const AuthorizationFailure(),
-  MasterFailureKind.storage => const StorageFailure(),
-};
 
 /// Stage four complete observed datasets in memory. This is deliberately
 /// not a persistence API; a session-owned encrypted store must implement
