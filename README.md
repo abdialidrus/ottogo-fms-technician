@@ -63,3 +63,5 @@ Batch 05 standalone assignment history view and deferred contract/widget test so
 Batch 07 Fuel Calibration: scoped read contracts, snapshot interface, local point draft and mutation payload/result models authored; no operational routing, persistence or dispatch. See docs/FUEL_CALIBRATION_CONTRACT.md.
 
 Batch 07 adaptive local point editor and synthetic deferred contract/widget tests authored; standalone only. No real data persistence, dispatch, or operational route. Batch 08 Device Diagnostics & Maintenance is deferred (Checkpoint 021). Batch 09 Secure Commands is excluded (Checkpoint 022). Batch 10 Offline Synchronization and operational integration are next. Previously approved vehicle-scoped odometer synchronization remains in scope; no arbitrary GPS commands.
+
+M10.1 offline architecture static audit completed (Checkpoint 023). See docs/OFFLINE_ARCHITECTURE_PLAN.md for findings, proposed encrypted storage architecture and operation-specific gates. Next M10.2. Operational app remains locked; no testing executed.
