@@ -70,3 +70,5 @@ Checkpoint 034: ESA-08.3 typed master-data guarded remote and staging repository
 Checkpoint 035: ESA-08.4 vehicle/GPS guarded read migration authored; staging only, no operational publication. See VEHICLE_GPS_MIGRATION.md. Next ESA-08.5.
 
 Checkpoint 036: ESA-08.5 guarded history and review-only assignment/meter intents authored. See ASSIGNMENT_METER_MIGRATION.md. Next ESA-08.6; local acceptance pending.
+
+Checkpoint 037: ESA-08.6 guarded fuel reads and in-memory draft Cubit/panel authored. See FUEL_CALIBRATION_MIGRATION.md. Next ESA-08.7; local acceptance pending.

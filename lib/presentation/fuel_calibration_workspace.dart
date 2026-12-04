@@ -8,9 +8,18 @@ import 'calibration_chart.dart';
 /// Standalone controlled editor. The caller owns draft lifetime, authorization
 /// and persistence. No API calls or claim of durable storage.
 class FuelCalibrationWorkspace extends StatelessWidget {
-  const FuelCalibrationWorkspace({super.key,required this.draft,required this.onChanged});
+  const FuelCalibrationWorkspace({super.key,required this.draft,required this.onChanged,
+    this.enabled=true,this.onEditRequested,this.onDiscardRequested});
   final FuelCalibrationDraft draft;
   final ValueChanged<FuelCalibrationDraft> onChanged;
+  final bool enabled;
+  final ValueChanged<FuelPointDraft>? onEditRequested;
+  final ValueChanged<String>? onDiscardRequested;
+
+  void _discard(String id) {
+    final callback=onDiscardRequested;
+    if(callback!=null) { callback(id); } else { onChanged(draft.discardLocal(id)); }
+  }
 
   Future<void> _edit(BuildContext context,{FuelCalibrationPoint? point,FuelPointDraft? prior}) async {
     final measurement=prior?.measurement ??
@@ -18,14 +27,16 @@ class FuelCalibrationWorkspace extends StatelessWidget {
     final result=await showDialog<FuelPointMeasurement>(context:context,
       builder:(_)=>_MeasurementDialog(initial:measurement));
     if(!context.mounted || result==null) return;
-    onChanged(draft.upsert(FuelPointDraft(localId:prior?.localId ?? const Uuid().v4(),
-      existingPointId:point?.id ?? prior?.existingPointId,measurement:result)));
+    final edit=FuelPointDraft(localId:prior?.localId ?? const Uuid().v4(),
+      existingPointId:point?.id ?? prior?.existingPointId,measurement:result);
+    final callback=onEditRequested;
+    if(callback!=null) { callback(edit); } else { onChanged(draft.upsert(edit)); }
   }
 
   @override
   Widget build(BuildContext context) {
     final c=draft.original.calibration;
-    final editable=c.active && c.vehicle.active;
+    final editable=enabled && c.active && c.vehicle.active;
     final existingEdits={for(final e in draft.edits) if(e.existingPointId!=null)e.existingPointId!:e};
     final additions=draft.edits.where((e)=>e.existingPointId==null).toList();
     final warnings=fuelDraftWarnings(draft);
@@ -45,10 +56,10 @@ class FuelCalibrationWorkspace extends StatelessWidget {
         liters:existingEdits[p.id]?.measurement.liters ?? p.liters,
         onEdit:editable && p.active?()=>_edit(context,point:p,prior:existingEdits[p.id]):null,
         onDiscard:editable && existingEdits.containsKey(p.id)?
-          ()=>onChanged(draft.discardLocal(existingEdits[p.id]!.localId)):null),
+          ()=>_discard(existingEdits[p.id]!.localId):null),
       for(final e in additions) _PointCard(label:'Titik baru lokal',mv:e.measurement.mv,
         liters:e.measurement.liters,onEdit:editable?()=>_edit(context,prior:e):null,
-        onDiscard:editable?()=>onChanged(draft.discardLocal(e.localId)):null),
+        onDiscard:editable?()=>_discard(e.localId):null),
       const SizedBox(height:8),
       FilledButton.icon(onPressed:editable?()=>_edit(context):null,
         icon:const Icon(Icons.add),label:const Text('Tambah titik lokal')),

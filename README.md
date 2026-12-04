@@ -95,3 +95,5 @@ Checkpoint 034 (ESA-08.3): six master-data read contracts migrated to guarded ty
 Checkpoint 035 (ESA-08.4): guarded vehicle/GPS read migration authored; eight GET contracts, typed staging, GPS completeness unverified. 14 test cases authored, NOT TESTED. See docs/VEHICLE_GPS_MIGRATION.md. Next ESA-08.5.
 
 Checkpoint 036 (ESA-08.5): guarded assignment history and local assignment/meter intent use cases authored, 15 tests written, NOT TESTED. No mutation dispatch or durable storage. See docs/ASSIGNMENT_METER_MIGRATION.md. Next ESA-08.6.
+
+Checkpoint 037 (ESA-08.6): guarded fuel reads and in-memory typed draft/Cubit review authored; standalone adaptive panel, 14 test cases written, NOT TESTED. No mutation dispatch or durable storage. See docs/FUEL_CALIBRATION_MIGRATION.md. Next ESA-08.7.

@@ -166,3 +166,6 @@ Five vehicle and three GPS GET contracts use guarded adapters and typed staging 
 
 ## Checkpoint 036 — ESA-08.5 assignment/meter migration authored
 Guarded scoped assignment history read with trusted mapping gate, typed local assignment and meter intent use cases, preserved observed target/baseline and review-only conflicts. 15 synthetic test cases authored, NOT TESTED. No mutation transport, persistence, operational UI, SMS or live requests. See docs/ASSIGNMENT_METER_MIGRATION.md. Next ESA-08.6 Fuel Calibration.
+
+## Checkpoint 037 — ESA-08.6 fuel calibration migration authored
+Three guarded GETs, typed list/snapshot and point edit use cases, FuelDraftCubit and standalone adaptive panel; original snapshot preserved and stale dialog/review guard. 14 synthetic test cases authored, NOT TESTED. POST/PUT blocked; no durable storage or operational registration. See docs/FUEL_CALIBRATION_MIGRATION.md. Next ESA-08.7 scanner/Sync Center.

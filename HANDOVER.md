@@ -132,3 +132,6 @@ Read docs/VEHICLE_GPS_MIGRATION.md, VEHICLE_CONTRACT.md, GPS_DEVICE_CONTRACT.md.
 
 ## Checkpoint 036 — ESA-08.5 authored, ESA-08.6 next
 Read docs/ASSIGNMENT_METER_MIGRATION.md and DEVICE_ASSIGNMENT_CONTRACT.md. No trusted history resolver exists; no operational registration. Assignment and meter intents are in-memory review-only observations, not outbox operations. Next fuel calibration guarded reads, typed drafts and review; preserve existing five endpoint scope, no master/point deletion or writes. No tests/analyzer/build/CI/live API. Native/DI/lockfile and encrypted storage/session gates unchanged.
+
+## Checkpoint 037 — ESA-08.6 authored, ESA-08.7 next
+Read docs/FUEL_CALIBRATION_MIGRATION.md and FUEL_CALIBRATION_CONTRACT.md. Guarded read staging only, FuelDraftCubit owns in-memory edits and manual conflict review. Standalone panel not registered. No backend writes or durable drafts; preserve original and dedicated points completeness=false. Next scanner and Sync Center migration, keep demo isolated and all dispatch blocked. No tests/analyzer/build/generation/CI/live API; native/DI/lockfile and encryption/session gates unchanged.
