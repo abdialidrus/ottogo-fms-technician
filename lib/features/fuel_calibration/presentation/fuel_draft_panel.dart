@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/domain/result/result.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../../../core/design_system/components/app_message.dart';
+import '../../../core/design_system/theme/app_semantic_colors.dart';
 import '../../../domain/fuel_calibration.dart';
 import '../../../presentation/fuel_calibration_workspace.dart';
 import '../domain/fuel_draft_usecases.dart';
@@ -19,28 +22,29 @@ final class FuelDraftPanel extends StatelessWidget {
     final result = await cubit.change(expected, change);
     if (!context.mounted || cubit.isClosed) return;
     if (result is Err<void>) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
-        content: Text('Perubahan tidak diterapkan. Periksa draft terbaru.'),
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+        content: Text(AppLocalizations.of(context).fuelEditRejected),
       ));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
     final cubit = context.watch<FuelDraftCubit>();
     final state = cubit.state;
     if (!state.scopeCurrent) {
-      return const Center(child: Padding(
-        padding: EdgeInsets.all(16),
-        child: Text('Akses tidak dapat diverifikasi. Tutup editor.'),
+      return Center(child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(strings.fuelAccessDenied),
       ));
     }
     final review = switch (state.review) {
       null => null,
-      FuelDraftReview.scopeMismatch => 'Scope tidak sesuai.',
-      FuelDraftReview.changedMaster => 'Master kalibrasi berubah. Perlu review.',
-      FuelDraftReview.changedPoints => 'Titik backend berubah. Perlu review.',
-      FuelDraftReview.manualReviewRequired => 'Tidak ada perubahan teramati; tetap perlu review.',
+      FuelDraftReview.scopeMismatch => strings.fuelScopeMismatch,
+      FuelDraftReview.changedMaster => strings.fuelMasterChanged,
+      FuelDraftReview.changedPoints => strings.fuelPointsChanged,
+      FuelDraftReview.manualReviewRequired => strings.fuelManualReview,
     };
     return FuelCalibrationWorkspace(
       draft: state.draft,
@@ -56,11 +60,11 @@ final class FuelDraftPanel extends StatelessWidget {
       header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SizedBox(height: 12),
         if (state.failure != null)
-          const Text('Operasi lokal atau review gagal. Draft asli dipertahankan.'),
+          AppMessage(message: strings.fuelReviewFailed, tone: AppTone.warning, icon: Icons.warning_amber),
         if (review != null) Text(review),
         OutlinedButton(
           onPressed: state.busy ? null : () { unawaited(cubit.review()); },
-          child: const Text('Review terhadap data terbaru'),
+          child: Text(strings.fuelReview),
         ),
       ]),
     );

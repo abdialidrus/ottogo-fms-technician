@@ -133,58 +133,84 @@ class WorkSession {
 
 /// Only local capture validation; does not claim compliance with a sensor
 /// specification or a backend calibration algorithm.
-List<String> validateCompletion(WorkSession session) {
-  final errors = <String>[];
-  if (session.unit.trim().isEmpty) errors.add('Identitas kendaraan wajib diisi.');
-  if (session.device.trim().isEmpty) errors.add('Identitas perangkat wajib diisi.');
+enum WorkCompletionIssue { vehicleRequired, deviceRequired, vehicleMismatch, deviceMismatch, differentSite, notesRequired, placementRequired, configurationRequired, checklistRequired, maintenanceRequired, symptomsRequired, actionsRequired, resultRequired, pendingPoint, capacityInvalid, sensorUnitRequired, minimumPoints, pointInvalid, duplicateVolume }
+
+List<WorkCompletionIssue> completionIssues(WorkSession session) {
+  final errors = <WorkCompletionIssue>[];
+  if (session.unit.trim().isEmpty) errors.add(WorkCompletionIssue.vehicleRequired);
+  if (session.device.trim().isEmpty) errors.add(WorkCompletionIssue.deviceRequired);
   final vehicle = session.vehicleReference, device = session.deviceReference;
   if (vehicle != null && vehicle.identifier != session.unit) {
-    errors.add('Referensi kendaraan tidak sesuai identitas.');
+    errors.add(WorkCompletionIssue.vehicleMismatch);
   }
   if (device != null && device.identifier != session.device) {
-    errors.add('Referensi GPS tidak sesuai identitas.');
+    errors.add(WorkCompletionIssue.deviceMismatch);
   }
   if (vehicle != null && device != null &&
       vehicle.site.trim().toUpperCase() != device.site.trim().toUpperCase()) {
-    errors.add('Kendaraan dan GPS contoh berasal dari site berbeda. Periksa pilihan.');
+    errors.add(WorkCompletionIssue.differentSite);
   }
   if (session.kind != WorkKind.calibration) {
-    if (session.notes.trim().isEmpty) errors.add('Catat hasil pekerjaan.');
+    if (session.notes.trim().isEmpty) errors.add(WorkCompletionIssue.notesRequired);
     if (session.structured && session.kind == WorkKind.installation) {
-      if (session.placement.trim().isEmpty) errors.add('Catat lokasi pemasangan.');
-      if (session.configurationNotes.trim().isEmpty) errors.add('Catat kondisi konfigurasi eksternal atau alasan tidak relevan.');
+      if (session.placement.trim().isEmpty) errors.add(WorkCompletionIssue.placementRequired);
+      if (session.configurationNotes.trim().isEmpty) errors.add(WorkCompletionIssue.configurationRequired);
       if (!session.checkedItems.containsAll(installationChecklist.keys)) {
-        errors.add('Lengkapi checklist dokumentasi lokal.');
+        errors.add(WorkCompletionIssue.checklistRequired);
       }
     }
     if (session.structured && session.kind == WorkKind.maintenance) {
-      if (!maintenanceTypes.containsKey(session.maintenanceType)) errors.add('Pilih jenis maintenance.');
-      if (session.symptoms.trim().isEmpty) errors.add('Catat kondisi awal.');
-      if (session.actionsTaken.trim().isEmpty) errors.add('Catat tindakan yang dilakukan.');
-      if (session.resultNotes.trim().isEmpty) errors.add('Catat hasil pemeriksaan.');
+      if (!maintenanceTypes.containsKey(session.maintenanceType)) errors.add(WorkCompletionIssue.maintenanceRequired);
+      if (session.symptoms.trim().isEmpty) errors.add(WorkCompletionIssue.symptomsRequired);
+      if (session.actionsTaken.trim().isEmpty) errors.add(WorkCompletionIssue.actionsRequired);
+      if (session.resultNotes.trim().isEmpty) errors.add(WorkCompletionIssue.resultRequired);
     }
     return errors;
   }
   if (session.pendingVolume.trim().isNotEmpty || session.pendingReading.trim().isNotEmpty) {
-    errors.add('Tambahkan atau kosongkan titik yang belum dicatat.');
+    errors.add(WorkCompletionIssue.pendingPoint);
   }
   final capacity = session.tankCapacity;
   if (capacity == null || !capacity.isFinite || capacity <= 0) {
-    errors.add('Kapasitas tangki harus positif.');
+    errors.add(WorkCompletionIssue.capacityInvalid);
   }
-  if (session.readingUnit.trim().isEmpty) errors.add('Satuan sensor wajib diisi.');
-  if (session.points.length < 2) errors.add('Catat minimal dua titik untuk review lokal.');
+  if (session.readingUnit.trim().isEmpty) errors.add(WorkCompletionIssue.sensorUnitRequired);
+  if (session.points.length < 2) errors.add(WorkCompletionIssue.minimumPoints);
   final volumes = <double>{};
   for (final p in session.points) {
     if (!p.volume.isFinite || !p.reading.isFinite || p.volume < 0 ||
         (capacity != null && p.volume > capacity)) {
-      errors.add('Titik pengukuran tidak valid atau volume di luar kapasitas.');
+      errors.add(WorkCompletionIssue.pointInvalid);
       break;
     }
     if (!volumes.add(p.volume)) {
-      errors.add('Volume pengukuran duplikat. Periksa kembali catatan.');
+      errors.add(WorkCompletionIssue.duplicateVolume);
       break;
     }
   }
   return errors;
 }
+
+/// Legacy compatibility for the existing demo repository and regression tests.
+List<String> validateCompletion(WorkSession session) => completionIssues(session)
+    .map((issue) => switch (issue) {
+      WorkCompletionIssue.vehicleRequired => 'Identitas kendaraan wajib diisi.',
+      WorkCompletionIssue.deviceRequired => 'Identitas perangkat wajib diisi.',
+      WorkCompletionIssue.vehicleMismatch => 'Referensi kendaraan tidak sesuai identitas.',
+      WorkCompletionIssue.deviceMismatch => 'Referensi GPS tidak sesuai identitas.',
+      WorkCompletionIssue.differentSite => 'Kendaraan dan GPS contoh berasal dari site berbeda. Periksa pilihan.',
+      WorkCompletionIssue.notesRequired => 'Catat hasil pekerjaan.',
+      WorkCompletionIssue.placementRequired => 'Catat lokasi pemasangan.',
+      WorkCompletionIssue.configurationRequired => 'Catat kondisi konfigurasi eksternal atau alasan tidak relevan.',
+      WorkCompletionIssue.checklistRequired => 'Lengkapi checklist dokumentasi lokal.',
+      WorkCompletionIssue.maintenanceRequired => 'Pilih jenis maintenance.',
+      WorkCompletionIssue.symptomsRequired => 'Catat kondisi awal.',
+      WorkCompletionIssue.actionsRequired => 'Catat tindakan yang dilakukan.',
+      WorkCompletionIssue.resultRequired => 'Catat hasil pemeriksaan.',
+      WorkCompletionIssue.pendingPoint => 'Tambahkan atau kosongkan titik yang belum dicatat.',
+      WorkCompletionIssue.capacityInvalid => 'Kapasitas tangki harus positif.',
+      WorkCompletionIssue.sensorUnitRequired => 'Satuan sensor wajib diisi.',
+      WorkCompletionIssue.minimumPoints => 'Catat minimal dua titik untuk review lokal.',
+      WorkCompletionIssue.pointInvalid => 'Titik pengukuran tidak valid atau volume di luar kapasitas.',
+      WorkCompletionIssue.duplicateVolume => 'Volume pengukuran duplikat. Periksa kembali catatan.',
+    }).toList();

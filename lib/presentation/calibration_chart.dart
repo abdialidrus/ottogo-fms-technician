@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../domain/work_session.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../l10n/app_formats.dart';
 
 /// Visualizes recorded points only; no interpolation or conversion algorithm.
 class CalibrationChart extends StatelessWidget {
@@ -9,24 +11,27 @@ class CalibrationChart extends StatelessWidget {
   final String readingUnit;
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context);
     final valid = points.where((p) => p.volume.isFinite && p.reading.isFinite).toList();
-    if (valid.length < 2) return const Text('Tambahkan dua titik untuk melihat grafik.');
+    if (valid.length < 2) return Text(strings.chartNeedPoints);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Nilai sensor (${readingUnit.isEmpty ? "satuan belum diisi" : readingUnit})'),
+      Text(strings.chartSensor(readingUnit.isEmpty ? strings.chartNoUnit : readingUnit)),
       const SizedBox(height: 8),
-      Semantics(label: 'Grafik ${valid.length} titik pengukuran; nilai lengkap tersedia pada daftar.',
+      Semantics(label: strings.chartSemantics(AppFormats.count(valid.length, locale)),
         child: LayoutBuilder(builder: (context, constraints) => SizedBox(
           height: constraints.maxWidth >= 560 ? 260 : 190, width: double.infinity,
-          child: CustomPaint(painter: _PointPainter(valid, Theme.of(context).colorScheme))))),
-      const Text('Volume (L) · titik pengukuran aktual, tanpa interpolasi'),
+          child: CustomPaint(painter: _PointPainter(valid, Theme.of(context).colorScheme, locale.languageCode))))),
+      Text(strings.chartFooter),
     ]);
   }
 }
 
 class _PointPainter extends CustomPainter {
-  _PointPainter(this.points, this.colors);
+  _PointPainter(this.points, this.colors, this.languageCode);
   final List<CalibrationPoint> points;
   final ColorScheme colors;
+  final String languageCode;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -51,7 +56,7 @@ class _PointPainter extends CustomPainter {
         rect.bottom - rect.height * fraction(p.reading, minY, maxY)), 4, dot);
     }
     void label(double value, Offset offset, {bool alignEnd = false}) {
-      final tp = TextPainter(text: TextSpan(text: value.toStringAsPrecision(3),
+      final tp = TextPainter(text: TextSpan(text: languageCode == 'id' ? value.toStringAsPrecision(3).replaceFirst('.', ',') : value.toStringAsPrecision(3),
         style: TextStyle(color: colors.onSurface, fontSize: 10)),
         textDirection: TextDirection.ltr)..layout(maxWidth: 38);
       tp.paint(canvas, Offset(alignEnd ? offset.dx - tp.width : offset.dx, offset.dy));

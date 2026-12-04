@@ -27,3 +27,5 @@ See LOCALIZATION.md: ID/EN ARB and generator configuration, ordered locale resol
 Checkpoint 043 (ESA-09.4A): auth preview and dashboard adopt shared components and paired ID/EN labels. Other screens and confirmation migration remain pending. See LOCALIZATION.md. NOT TESTED.
 
 Checkpoint 044: inventory/activity/scanner/Sync Center consume shared presentation components and ID/EN resources; actual accessibility and runtime acceptance pending. See LOCALIZATION.md.
+
+Checkpoint 046: WorkEditor and fuel workspace/panel use shared headings, messages, action and explicit work completion confirmation; localized chart labels. Source migration authored, runtime acceptance open. See LOCALIZATION.md.

@@ -175,7 +175,9 @@ FuelDraftReview reviewFuelDraft(FuelCalibrationDraft draft,FuelCalibrationSnapsh
 }
 
 /// Local quality warnings only, not the server algorithm or validation rules.
-List<String> fuelDraftWarnings(FuelCalibrationDraft draft) {
+enum FuelDraftWarning { capacity, range, duplicateMv, direction }
+
+List<FuelDraftWarning> fuelDraftWarningCodes(FuelCalibrationDraft draft) {
   final capacity=draft.original.calibration.tankCapacityL;
   final corrections=draft.corrections;
   final values=[
@@ -183,18 +185,28 @@ List<String> fuelDraftWarnings(FuelCalibrationDraft draft) {
       corrections[p.id] ?? FuelPointMeasurement(mv:p.mv,liters:p.liters),
     ...draft.additions,
   ];
-  final warnings=<String>[], seen=<num>{};
-  if(!capacity.isFinite || capacity<=0) warnings.add('Kapasitas tangki perlu diperiksa.');
+  final warnings=<FuelDraftWarning>[], seen=<num>{};
+  if(!capacity.isFinite || capacity<=0) warnings.add(FuelDraftWarning.capacity);
   if(values.any((p)=>p.mv<0 || p.liters<0 || p.liters>capacity)) {
-    warnings.add('Nilai negatif atau volume di luar kapasitas; periksa pengukuran.');
+    warnings.add(FuelDraftWarning.range);
   }
-  if(values.any((p)=>!seen.add(p.mv))) warnings.add('Ada nilai mV duplikat; periksa pengukuran.');
+  if(values.any((p)=>!seen.add(p.mv))) warnings.add(FuelDraftWarning.duplicateMv);
   final ordered=[...values]..sort((a,b)=>a.mv.compareTo(b.mv));
   var up=false, down=false;
   for(var i=1;i<ordered.length;i++) {
     up=up || ordered[i].liters>ordered[i-1].liters;
     down=down || ordered[i].liters<ordered[i-1].liters;
   }
-  if(up && down) warnings.add('Arah perubahan volume tidak konsisten; periksa titik.');
+  if(up && down) warnings.add(FuelDraftWarning.direction);
   return List.unmodifiable(warnings);
 }
+
+/// Compatibility with existing domain contract tests.
+List<String> fuelDraftWarnings(FuelCalibrationDraft draft) => List.unmodifiable(
+  fuelDraftWarningCodes(draft).map((warning) => switch (warning) {
+    FuelDraftWarning.capacity => 'Kapasitas tangki perlu diperiksa.',
+    FuelDraftWarning.range => 'Nilai negatif atau volume di luar kapasitas; periksa pengukuran.',
+    FuelDraftWarning.duplicateMv => 'Ada nilai mV duplikat; periksa pengukuran.',
+    FuelDraftWarning.direction => 'Arah perubahan volume tidak konsisten; periksa titik.',
+  }),
+);

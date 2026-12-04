@@ -193,3 +193,6 @@ Inventory/detail, activity, scanner/manual/resolution and Sync Center localized;
 
 ## Checkpoint 045 — DOC-01 approved scope / provisional Batch 11
 Six product decisions confirmed by user. FAP technical only, technician BAST finalization, fill allowed missing fields, wet signature conditional, offline PDF/permitted export, propose atomic finalization. Actual API documentation unavailable; use synthetic mock-first development, not invented DTOs/routes. DOC-01 scope documented; actual API discovery OPEN, DOC-02 provisional requirements documented. No executable feature/dependency/schema changes or tests. See docs/DOCUMENTS_PRODUCT_SCOPE.md and DOCUMENTS_API_DISCOVERY.md. Resume ESA-09.4C/ESA-10, then DOC-03A mock domain/list/detail and DOC-04A mock signature/handover as planned; operational gates unchanged.
+
+## Checkpoint 046 — ESA-09.4C field editor consumers authored
+Work editor, fuel workspace/panel and chart localization; typed completion issues and advisory warnings, unchanged persisted keys and measurement input semantics; explicit work completion confirmation. Five tests authored, NOT TESTED. No assignment-history UI exists to migrate. ESA-09 source authoring complete; local acceptance OPEN. Next ESA-10, then DOC-03A per Checkpoint 045. No generated DI/l10n, lockfile, native, operational or backend changes.

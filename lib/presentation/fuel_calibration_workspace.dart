@@ -4,6 +4,12 @@ import '../domain/fuel_calibration.dart';
 import '../domain/work_session.dart' show CalibrationPoint;
 import 'adaptive_layout.dart';
 import 'calibration_chart.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../l10n/field_labels.dart';
+import '../l10n/app_formats.dart';
+import '../core/design_system/components/app_message.dart';
+import '../core/design_system/components/app_section_header.dart';
+import '../core/design_system/theme/app_semantic_colors.dart';
 
 /// Standalone controlled editor. The caller owns draft lifetime, authorization
 /// and persistence. No API calls or claim of durable storage.
@@ -36,11 +42,13 @@ class FuelCalibrationWorkspace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings=AppLocalizations.of(context);
+    final locale=Localizations.localeOf(context);
     final c=draft.original.calibration;
     final editable=enabled && c.active && c.vehicle.active;
     final existingEdits={for(final e in draft.edits) if(e.existingPointId!=null)e.existingPointId!:e};
     final additions=draft.edits.where((e)=>e.existingPointId==null).toList();
-    final warnings=fuelDraftWarnings(draft);
+    final warnings=fuelDraftWarningCodes(draft);
     final chartPoints=[
       for(final p in draft.original.points) if(p.active)
         CalibrationPoint(volume:existingEdits[p.id]?.measurement.liters ?? p.liters,
@@ -48,38 +56,38 @@ class FuelCalibrationWorkspace extends StatelessWidget {
       for(final e in additions) CalibrationPoint(volume:e.measurement.liters,reading:e.measurement.mv.toDouble()),
     ];
     final editor=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Text('Titik pengukuran',style:Theme.of(context).textTheme.titleLarge),
-      const Text('Titik backend tidak dapat dihapus. Batalkan hanya perubahan lokal.'),
-      if(draft.original.points.isEmpty && additions.isEmpty) const Text('Belum ada titik pada snapshot.'),
+      AppSectionHeader(title:strings.fuelPoints),
+      Text(strings.fuelNoDelete),
+      if(draft.original.points.isEmpty && additions.isEmpty) Text(strings.fuelEmpty),
       for(final p in draft.original.points) _PointCard(
-        label:p.active?(existingEdits.containsKey(p.id)?'Koreksi lokal':'Titik backend'):'Titik nonaktif',
+        label:p.active?(existingEdits.containsKey(p.id)?strings.fuelCorrection:strings.fuelBackendPoint):strings.fuelInactivePoint,
         mv:existingEdits[p.id]?.measurement.mv ?? p.mv,
         liters:existingEdits[p.id]?.measurement.liters ?? p.liters,
         onEdit:editable && p.active?()=>_edit(context,point:p,prior:existingEdits[p.id]):null,
         onDiscard:editable && existingEdits.containsKey(p.id)?
           ()=>_discard(existingEdits[p.id]!.localId):null),
-      for(final e in additions) _PointCard(label:'Titik baru lokal',mv:e.measurement.mv,
+      for(final e in additions) _PointCard(label:strings.fuelNewPoint,mv:e.measurement.mv,
         liters:e.measurement.liters,onEdit:editable?()=>_edit(context,prior:e):null,
         onDiscard:editable?()=>_discard(e.localId):null),
       const SizedBox(height:8),
       FilledButton.icon(onPressed:editable?()=>_edit(context):null,
-        icon:const Icon(Icons.add),label:const Text('Tambah titik lokal')),
+        icon:const Icon(Icons.add),label:Text(strings.fuelAddLocal)),
     ]);
     final chart=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Text('Grafik pengukuran',style:Theme.of(context).textTheme.titleLarge),
-      const Text('Titik aktif dan draft; tanpa interpolasi.'),
+      AppSectionHeader(title:strings.fuelChart),
+      Text(strings.fuelChartNotice),
       CalibrationChart(points:chartPoints,readingUnit:'mV'),
-      for(final warning in warnings) Padding(padding:const EdgeInsets.only(top:8),child:Text(warning)),
+      for(final warning in warnings) Padding(padding:const EdgeInsets.only(top:8),child:AppMessage(message:fuelWarningLabel(warning, strings),tone:AppTone.warning,icon:Icons.warning_amber)),
     ]);
     return AdaptiveContent(child:ListView(padding:const EdgeInsets.all(16),children:[
-      Text('Kalibrasi bahan bakar',style:Theme.of(context).textTheme.headlineSmall),
+      AppSectionHeader(title:strings.fuelHeading),
       Text(c.vehicle.plateNumber ?? c.vehicleId),
       if(c.vehicle.name!=null) Text(c.vehicle.name!),
-      Text('Kapasitas master: ${c.tankCapacityL} L'),
-      Text('Perubahan lokal: ${draft.additions.length} baru, ${draft.corrections.length} koreksi'),
-      const Text('Editor lokal — belum tersimpan permanen atau dikirim ke backend. Kelengkapan snapshot belum terverifikasi.'),
-      if(!c.active || !c.vehicle.active) const Text('Kalibrasi atau kendaraan nonaktif; hanya baca.'),
-      if(!enabled) const Text('Operasi sedang berlangsung; perubahan sementara dinonaktifkan.'),
+      Text(strings.fuelCapacity(measurementLabel(c.tankCapacityL,locale.languageCode))),
+      Text(strings.fuelChanges(AppFormats.count(draft.additions.length,locale),AppFormats.count(draft.corrections.length,locale))),
+      Text(strings.fuelLocalNotice),
+      if(!c.active || !c.vehicle.active) Text(strings.fuelInactive),
+      if(!enabled) Text(strings.fuelBusy),
       if(header!=null) header!,
       const SizedBox(height:16),
       LayoutBuilder(builder:(context,constraints){
@@ -101,17 +109,21 @@ class _PointCard extends StatelessWidget {
   final double liters;
   final VoidCallback? onEdit,onDiscard;
   @override
-  Widget build(BuildContext context)=>Card(child:Padding(padding:const EdgeInsets.all(12),
+  Widget build(BuildContext context){
+    final strings=AppLocalizations.of(context);
+    final language=Localizations.localeOf(context).languageCode;
+    return Card(child:Padding(padding:const EdgeInsets.all(12),
     child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Text(label,style:Theme.of(context).textTheme.labelLarge),
-      Text('$mv mV · $liters L'),
+      Text(strings.fuelPointValues(measurementLabel(mv,language),measurementLabel(liters,language))),
       if(onEdit!=null || onDiscard!=null) Wrap(spacing:8,runSpacing:4,children:[
         if(onEdit!=null) TextButton(onPressed:onEdit,style:TextButton.styleFrom(minimumSize:const Size(48,48)),
-          child:const Text('Edit')),
+          child:Text(strings.fuelEdit)),
         if(onDiscard!=null) TextButton(onPressed:onDiscard,style:TextButton.styleFrom(minimumSize:const Size(48,48)),
-          child:const Text('Batalkan draft')),
+          child:Text(strings.fuelDiscard)),
       ]),
     ])));
+  }
 }
 
 class _MeasurementDialog extends StatefulWidget {
@@ -137,23 +149,25 @@ class _MeasurementDialogState extends State<_MeasurementDialog> {
     final v=num.tryParse(s);
     return v!=null && v.isFinite?v:null;
   }
-  String? _validate(String? s)=>_parse(s)==null?'Masukkan angka yang valid.':null;
+  String? _validate(String? s)=>_parse(s)==null?AppLocalizations.of(context).fuelInvalidNumber:null;
   @override
-  Widget build(BuildContext context)=>AlertDialog(
-    title:Text(widget.initial==null?'Tambah titik':'Koreksi titik'),
+  Widget build(BuildContext context){
+    final strings=AppLocalizations.of(context);
+    return AlertDialog(
+    title:Text(widget.initial==null?strings.workAddPoint:strings.fuelCorrectPoint),
     scrollable:true,
     content:Form(key:_form,child:Column(mainAxisSize:MainAxisSize.min,children:[
       TextFormField(controller:_mv,validator:_validate,keyboardType:const TextInputType.numberWithOptions(decimal:true,signed:true),
-        decoration:const InputDecoration(labelText:'Sensor (mV)')),
+        decoration:InputDecoration(labelText:strings.fuelSensorMv)),
       TextFormField(controller:_liters,validator:_validate,keyboardType:const TextInputType.numberWithOptions(decimal:true,signed:true),
-        decoration:const InputDecoration(labelText:'Volume (L)')),
-      const Text('Periksa nilai pengukuran pada review. Aturan rentang backend belum dikonfirmasi.'),
+        decoration:InputDecoration(labelText:strings.fuelLiters)),
+      Text(strings.fuelReviewNotice),
     ])),
     actions:[
-      TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Batal')),
+      TextButton(onPressed:()=>Navigator.pop(context),child:Text(strings.cancel)),
       FilledButton(onPressed:(){
         if(_form.currentState!.validate()) Navigator.pop(context,FuelPointMeasurement(
           mv:_parse(_mv.text)!,liters:_parse(_liters.text)!.toDouble()));
-      },child:const Text('Catat lokal')),
+      },child:Text(strings.fuelRecordLocal)),
     ]);
 }

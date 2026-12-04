@@ -784,5 +784,491 @@
         "type": "String"
       }
     }
+  },
+  "workIssueVehicleRequired": "Vehicle identity is required.",
+  "@workIssueVehicleRequired": {
+    "description": "Presentation resource: workIssueVehicleRequired."
+  },
+  "workIssueDeviceRequired": "Device identity is required.",
+  "@workIssueDeviceRequired": {
+    "description": "Presentation resource: workIssueDeviceRequired."
+  },
+  "workIssueVehicleMismatch": "The vehicle reference does not match its identity.",
+  "@workIssueVehicleMismatch": {
+    "description": "Presentation resource: workIssueVehicleMismatch."
+  },
+  "workIssueDeviceMismatch": "The GPS reference does not match its identity.",
+  "@workIssueDeviceMismatch": {
+    "description": "Presentation resource: workIssueDeviceMismatch."
+  },
+  "workIssueDifferentSite": "The sample vehicle and GPS belong to different sites. Check the selection.",
+  "@workIssueDifferentSite": {
+    "description": "Presentation resource: workIssueDifferentSite."
+  },
+  "workIssueNotesRequired": "Record the work result.",
+  "@workIssueNotesRequired": {
+    "description": "Presentation resource: workIssueNotesRequired."
+  },
+  "workIssuePlacementRequired": "Record the installation location.",
+  "@workIssuePlacementRequired": {
+    "description": "Presentation resource: workIssuePlacementRequired."
+  },
+  "workIssueConfigurationRequired": "Record the external configuration condition or why it is not applicable.",
+  "@workIssueConfigurationRequired": {
+    "description": "Presentation resource: workIssueConfigurationRequired."
+  },
+  "workIssueChecklistRequired": "Complete the local documentation checklist.",
+  "@workIssueChecklistRequired": {
+    "description": "Presentation resource: workIssueChecklistRequired."
+  },
+  "workIssueMaintenanceRequired": "Select the maintenance type.",
+  "@workIssueMaintenanceRequired": {
+    "description": "Presentation resource: workIssueMaintenanceRequired."
+  },
+  "workIssueSymptomsRequired": "Record the initial condition.",
+  "@workIssueSymptomsRequired": {
+    "description": "Presentation resource: workIssueSymptomsRequired."
+  },
+  "workIssueActionsRequired": "Record the actions taken.",
+  "@workIssueActionsRequired": {
+    "description": "Presentation resource: workIssueActionsRequired."
+  },
+  "workIssueResultRequired": "Record the inspection result.",
+  "@workIssueResultRequired": {
+    "description": "Presentation resource: workIssueResultRequired."
+  },
+  "workIssuePendingPoint": "Add or clear the unrecorded point.",
+  "@workIssuePendingPoint": {
+    "description": "Presentation resource: workIssuePendingPoint."
+  },
+  "workIssueCapacityInvalid": "Tank capacity must be positive.",
+  "@workIssueCapacityInvalid": {
+    "description": "Presentation resource: workIssueCapacityInvalid."
+  },
+  "workIssueSensorUnitRequired": "Sensor unit is required.",
+  "@workIssueSensorUnitRequired": {
+    "description": "Presentation resource: workIssueSensorUnitRequired."
+  },
+  "workIssueMinimumPoints": "Record at least two points for local review.",
+  "@workIssueMinimumPoints": {
+    "description": "Presentation resource: workIssueMinimumPoints."
+  },
+  "workIssuePointInvalid": "Invalid measurement point or volume outside capacity.",
+  "@workIssuePointInvalid": {
+    "description": "Presentation resource: workIssuePointInvalid."
+  },
+  "workIssueDuplicateVolume": "Duplicate measurement volume. Review the record.",
+  "@workIssueDuplicateVolume": {
+    "description": "Presentation resource: workIssueDuplicateVolume."
+  },
+  "fuelWarningCapacity": "Check tank capacity.",
+  "@fuelWarningCapacity": {
+    "description": "Presentation resource: fuelWarningCapacity."
+  },
+  "fuelWarningRange": "Negative value or volume outside capacity; check measurements.",
+  "@fuelWarningRange": {
+    "description": "Presentation resource: fuelWarningRange."
+  },
+  "fuelWarningDuplicateMv": "Duplicate mV values; check measurements.",
+  "@fuelWarningDuplicateMv": {
+    "description": "Presentation resource: fuelWarningDuplicateMv."
+  },
+  "fuelWarningDirection": "Inconsistent volume direction; check points.",
+  "@fuelWarningDirection": {
+    "description": "Presentation resource: fuelWarningDirection."
+  },
+  "checkIdentity": "Vehicle and GPS identities recorded",
+  "@checkIdentity": {
+    "description": "Presentation resource: checkIdentity."
+  },
+  "checkPlacement": "Installation location recorded",
+  "@checkPlacement": {
+    "description": "Presentation resource: checkPlacement."
+  },
+  "checkConnections": "Connection inspection results recorded",
+  "@checkConnections": {
+    "description": "Presentation resource: checkConnections."
+  },
+  "checkConfiguration": "External configuration condition or work notes recorded",
+  "@checkConfiguration": {
+    "description": "Presentation resource: checkConfiguration."
+  },
+  "maintenanceInspection": "Inspection",
+  "@maintenanceInspection": {
+    "description": "Presentation resource: maintenanceInspection."
+  },
+  "maintenanceTroubleshooting": "Troubleshooting",
+  "@maintenanceTroubleshooting": {
+    "description": "Presentation resource: maintenanceTroubleshooting."
+  },
+  "maintenanceSim": "SIM replacement",
+  "@maintenanceSim": {
+    "description": "Presentation resource: maintenanceSim."
+  },
+  "maintenanceReplacement": "GPS replacement",
+  "@maintenanceReplacement": {
+    "description": "Presentation resource: maintenanceReplacement."
+  },
+  "maintenanceSensor": "Sensor inspection",
+  "@maintenanceSensor": {
+    "description": "Presentation resource: maintenanceSensor."
+  },
+  "maintenanceConfiguration": "External configuration documentation",
+  "@maintenanceConfiguration": {
+    "description": "Presentation resource: maintenanceConfiguration."
+  },
+  "maintenanceOther": "Other",
+  "@maintenanceOther": {
+    "description": "Presentation resource: maintenanceOther."
+  },
+  "workSaving": "Saving locally…",
+  "@workSaving": {
+    "description": "Presentation resource: workSaving."
+  },
+  "workUnsaved": "Unsaved changes",
+  "@workUnsaved": {
+    "description": "Presentation resource: workUnsaved."
+  },
+  "workNewDraft": "Draft not yet saved",
+  "@workNewDraft": {
+    "description": "Presentation resource: workNewDraft."
+  },
+  "workSavedDraft": "Draft saved locally",
+  "@workSavedDraft": {
+    "description": "Presentation resource: workSavedDraft."
+  },
+  "workUncertainSave": "Save status could not be confirmed. Check the draft before trying again.",
+  "@workUncertainSave": {
+    "description": "Presentation resource: workUncertainSave."
+  },
+  "workPickInventory": "Choose from local inventory",
+  "@workPickInventory": {
+    "description": "Presentation resource: workPickInventory."
+  },
+  "workIdentification": "Identification",
+  "@workIdentification": {
+    "description": "Presentation resource: workIdentification."
+  },
+  "workDeviceIdentity": "GPS identity / External ID",
+  "@workDeviceIdentity": {
+    "description": "Presentation resource: workDeviceIdentity."
+  },
+  "workPickVehicle": "Choose local vehicle",
+  "@workPickVehicle": {
+    "description": "Presentation resource: workPickVehicle."
+  },
+  "workPickGps": "Choose local GPS",
+  "@workPickGps": {
+    "description": "Presentation resource: workPickGps."
+  },
+  "workInstallationNotes": "Installation documentation",
+  "@workInstallationNotes": {
+    "description": "Presentation resource: workInstallationNotes."
+  },
+  "workPlacement": "Installation location",
+  "@workPlacement": {
+    "description": "Presentation resource: workPlacement."
+  },
+  "workConfigNotes": "External configuration and connection inspection notes",
+  "@workConfigNotes": {
+    "description": "Presentation resource: workConfigNotes."
+  },
+  "workChecklistNotice": "Sample documentation checklist, not a safety SOP or device verification.",
+  "@workChecklistNotice": {
+    "description": "Presentation resource: workChecklistNotice."
+  },
+  "workMaintenanceNotes": "Maintenance documentation",
+  "@workMaintenanceNotes": {
+    "description": "Presentation resource: workMaintenanceNotes."
+  },
+  "workMaintenanceType": "Maintenance type",
+  "@workMaintenanceType": {
+    "description": "Presentation resource: workMaintenanceType."
+  },
+  "workSymptoms": "Initial condition / symptoms",
+  "@workSymptoms": {
+    "description": "Presentation resource: workSymptoms."
+  },
+  "workActions": "Actions taken",
+  "@workActions": {
+    "description": "Presentation resource: workActions."
+  },
+  "workResult": "Inspection result",
+  "@workResult": {
+    "description": "Presentation resource: workResult."
+  },
+  "workNotes": "Notes",
+  "@workNotes": {
+    "description": "Presentation resource: workNotes."
+  },
+  "workAdditionalNotes": "Additional notes / work result",
+  "@workAdditionalNotes": {
+    "description": "Presentation resource: workAdditionalNotes."
+  },
+  "workMeasurements": "Measurements",
+  "@workMeasurements": {
+    "description": "Presentation resource: workMeasurements."
+  },
+  "workTankCapacity": "Tank capacity (L)",
+  "@workTankCapacity": {
+    "description": "Presentation resource: workTankCapacity."
+  },
+  "workSensorUnit": "Sensor reading unit (raw, mV, etc.)",
+  "@workSensorUnit": {
+    "description": "Presentation resource: workSensorUnit."
+  },
+  "workRemovePoint": "Remove point",
+  "@workRemovePoint": {
+    "description": "Presentation resource: workRemovePoint."
+  },
+  "workVolume": "Measurement volume (L)",
+  "@workVolume": {
+    "description": "Presentation resource: workVolume."
+  },
+  "workSensor": "Sensor reading",
+  "@workSensor": {
+    "description": "Presentation resource: workSensor."
+  },
+  "workAddPoint": "Add point",
+  "@workAddPoint": {
+    "description": "Presentation resource: workAddPoint."
+  },
+  "workChartNotice": "Local chart and validation only. Not an FMS conversion or verification result.",
+  "@workChartNotice": {
+    "description": "Presentation resource: workChartNotice."
+  },
+  "workSaveClose": "Save draft and close",
+  "@workSaveClose": {
+    "description": "Presentation resource: workSaveClose."
+  },
+  "workComplete": "Complete local record",
+  "@workComplete": {
+    "description": "Presentation resource: workComplete."
+  },
+  "workInvalidPoint": "Enter a valid volume and sensor reading.",
+  "@workInvalidPoint": {
+    "description": "Presentation resource: workInvalidPoint."
+  },
+  "workConfirmComplete": "Complete this record?",
+  "@workConfirmComplete": {
+    "description": "Presentation resource: workConfirmComplete."
+  },
+  "workConfirmBody": "A locally completed record cannot be edited. Nothing is sent to FMS.",
+  "@workConfirmBody": {
+    "description": "Presentation resource: workConfirmBody."
+  },
+  "workChangedReview": "The draft changed. Review it before completing.",
+  "@workChangedReview": {
+    "description": "Presentation resource: workChangedReview."
+  },
+  "fuelPoints": "Measurement points",
+  "@fuelPoints": {
+    "description": "Presentation resource: fuelPoints."
+  },
+  "fuelNoDelete": "Backend points cannot be deleted. Discard local changes only.",
+  "@fuelNoDelete": {
+    "description": "Presentation resource: fuelNoDelete."
+  },
+  "fuelEmpty": "No points in the snapshot.",
+  "@fuelEmpty": {
+    "description": "Presentation resource: fuelEmpty."
+  },
+  "fuelCorrection": "Local correction",
+  "@fuelCorrection": {
+    "description": "Presentation resource: fuelCorrection."
+  },
+  "fuelBackendPoint": "Backend point",
+  "@fuelBackendPoint": {
+    "description": "Presentation resource: fuelBackendPoint."
+  },
+  "fuelInactivePoint": "Inactive point",
+  "@fuelInactivePoint": {
+    "description": "Presentation resource: fuelInactivePoint."
+  },
+  "fuelNewPoint": "New local point",
+  "@fuelNewPoint": {
+    "description": "Presentation resource: fuelNewPoint."
+  },
+  "fuelAddLocal": "Add local point",
+  "@fuelAddLocal": {
+    "description": "Presentation resource: fuelAddLocal."
+  },
+  "fuelChart": "Measurement chart",
+  "@fuelChart": {
+    "description": "Presentation resource: fuelChart."
+  },
+  "fuelChartNotice": "Active and draft points; no interpolation.",
+  "@fuelChartNotice": {
+    "description": "Presentation resource: fuelChartNotice."
+  },
+  "fuelHeading": "Fuel calibration",
+  "@fuelHeading": {
+    "description": "Presentation resource: fuelHeading."
+  },
+  "fuelLocalNotice": "Local editor — not durably saved or sent to the backend. Snapshot completeness is unverified.",
+  "@fuelLocalNotice": {
+    "description": "Presentation resource: fuelLocalNotice."
+  },
+  "fuelInactive": "Inactive calibration or vehicle; read only.",
+  "@fuelInactive": {
+    "description": "Presentation resource: fuelInactive."
+  },
+  "fuelBusy": "Operation in progress; changes are temporarily disabled.",
+  "@fuelBusy": {
+    "description": "Presentation resource: fuelBusy."
+  },
+  "fuelEdit": "Edit",
+  "@fuelEdit": {
+    "description": "Presentation resource: fuelEdit."
+  },
+  "fuelDiscard": "Discard draft",
+  "@fuelDiscard": {
+    "description": "Presentation resource: fuelDiscard."
+  },
+  "fuelCorrectPoint": "Correct point",
+  "@fuelCorrectPoint": {
+    "description": "Presentation resource: fuelCorrectPoint."
+  },
+  "fuelSensorMv": "Sensor (mV)",
+  "@fuelSensorMv": {
+    "description": "Presentation resource: fuelSensorMv."
+  },
+  "fuelLiters": "Volume (L)",
+  "@fuelLiters": {
+    "description": "Presentation resource: fuelLiters."
+  },
+  "fuelInvalidNumber": "Enter a valid number.",
+  "@fuelInvalidNumber": {
+    "description": "Presentation resource: fuelInvalidNumber."
+  },
+  "fuelReviewNotice": "Check measurement values during review. Backend range rules are unconfirmed.",
+  "@fuelReviewNotice": {
+    "description": "Presentation resource: fuelReviewNotice."
+  },
+  "fuelRecordLocal": "Record locally",
+  "@fuelRecordLocal": {
+    "description": "Presentation resource: fuelRecordLocal."
+  },
+  "fuelEditRejected": "Change not applied. Check the latest draft.",
+  "@fuelEditRejected": {
+    "description": "Presentation resource: fuelEditRejected."
+  },
+  "fuelAccessDenied": "Access could not be verified. Close the editor.",
+  "@fuelAccessDenied": {
+    "description": "Presentation resource: fuelAccessDenied."
+  },
+  "fuelScopeMismatch": "Scope mismatch.",
+  "@fuelScopeMismatch": {
+    "description": "Presentation resource: fuelScopeMismatch."
+  },
+  "fuelMasterChanged": "Calibration master changed. Review required.",
+  "@fuelMasterChanged": {
+    "description": "Presentation resource: fuelMasterChanged."
+  },
+  "fuelPointsChanged": "Backend points changed. Review required.",
+  "@fuelPointsChanged": {
+    "description": "Presentation resource: fuelPointsChanged."
+  },
+  "fuelManualReview": "No observed change; review still required.",
+  "@fuelManualReview": {
+    "description": "Presentation resource: fuelManualReview."
+  },
+  "fuelReviewFailed": "Local operation or review failed. The original draft is retained.",
+  "@fuelReviewFailed": {
+    "description": "Presentation resource: fuelReviewFailed."
+  },
+  "fuelReview": "Review against latest data",
+  "@fuelReview": {
+    "description": "Presentation resource: fuelReview."
+  },
+  "chartNeedPoints": "Add two points to view the chart.",
+  "@chartNeedPoints": {
+    "description": "Presentation resource: chartNeedPoints."
+  },
+  "chartNoUnit": "unit not entered",
+  "@chartNoUnit": {
+    "description": "Presentation resource: chartNoUnit."
+  },
+  "chartFooter": "Volume (L) · actual measurement points, no interpolation",
+  "@chartFooter": {
+    "description": "Presentation resource: chartFooter."
+  },
+  "workLocalReference": "Local reference · {site}",
+  "@workLocalReference": {
+    "description": "Presentation resource: workLocalReference.",
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "workReadingValue": "Sensor reading: {value}",
+  "@workReadingValue": {
+    "description": "Presentation resource: workReadingValue.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "workLiters": "{value} L",
+  "@workLiters": {
+    "description": "Presentation resource: workLiters.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fuelCapacity": "Master capacity: {value} L",
+  "@fuelCapacity": {
+    "description": "Presentation resource: fuelCapacity.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fuelChanges": "Local changes: {added} new, {corrected} corrections",
+  "@fuelChanges": {
+    "description": "Presentation resource: fuelChanges.",
+    "placeholders": {
+      "added": {
+        "type": "String"
+      },
+      "corrected": {
+        "type": "String"
+      }
+    }
+  },
+  "fuelPointValues": "{mv} mV · {liters} L",
+  "@fuelPointValues": {
+    "description": "Presentation resource: fuelPointValues.",
+    "placeholders": {
+      "mv": {
+        "type": "String"
+      },
+      "liters": {
+        "type": "String"
+      }
+    }
+  },
+  "chartSensor": "Sensor reading ({unit})",
+  "@chartSensor": {
+    "description": "Presentation resource: chartSensor.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "chartSemantics": "Chart of {count} measurement points; full values are available in the list.",
+  "@chartSemantics": {
+    "description": "Presentation resource: chartSemantics.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ottogo_fms_technician/l10n/generated/app_localizations.dart';
 import 'package:ottogo_fms_technician/domain/fuel_calibration.dart';
 import 'package:ottogo_fms_technician/domain/master_data.dart';
 import 'package:ottogo_fms_technician/domain/vehicle_download.dart';
@@ -25,7 +26,8 @@ void main(){
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         var draft=fixture();
-        await tester.pumpWidget(MaterialApp(builder:(context,child)=>MediaQuery(
+        await tester.pumpWidget(MaterialApp(locale:const Locale('id'),localizationsDelegates:AppLocalizations.localizationsDelegates,
+          supportedLocales:AppLocalizations.supportedLocales,builder:(context,child)=>MediaQuery(
           data:MediaQuery.of(context).copyWith(textScaler:TextScaler.linear(scale)),child:child!),
           home:Scaffold(body:StatefulBuilder(builder:(context,setState)=>FuelCalibrationWorkspace(
             draft:draft,onChanged:(v)=>setState(()=>draft=v))))));

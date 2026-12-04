@@ -11,6 +11,14 @@ import '../features/work_sessions/presentation/work_kind_presentation.dart';
 import 'inventory_screen.dart';
 import '../domain/inventory.dart';
 import 'calibration_chart.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../l10n/field_labels.dart';
+import '../core/domain/failure/failure.dart';
+import '../core/design_system/components/app_action_button.dart';
+import '../core/design_system/components/app_confirmation_dialog.dart';
+import '../core/design_system/components/app_message.dart';
+import '../core/design_system/components/app_section_header.dart';
+import '../core/design_system/theme/app_semantic_colors.dart';
 
 class WorkEditor extends StatefulWidget {
   const WorkEditor({super.key, required this.initial});
@@ -30,7 +38,9 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
   int _editGeneration = 0, _savedGeneration = 0;
   Timer? _timer;
   bool _writing = false, _closing = false, _allowPop = false;
-  String? _saveError;
+  Failure? _saveError;
+  bool _uncertainSave = false;
+  bool _confirming = false;
   bool get _dirty => _editGeneration != _savedGeneration;
   bool get _readOnly => widget.initial.state == WorkState.completedLocally;
   List<TextEditingController> get _controllers => [_unit, _device, _notes, _capacity,
@@ -109,7 +119,7 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
   void _addPoint() {
     final volume = _number(_volume.text), reading = _number(_reading.text);
     if (volume == null || reading == null || volume < 0) {
-      _message('Masukkan volume dan nilai sensor yang valid.');
+      _message(AppLocalizations.of(context).workInvalidPoint);
       return;
     }
     _points.add(CalibrationPoint(volume: volume, reading: reading));
@@ -137,11 +147,11 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
     _timer?.cancel();
     final snapshot = _snapshot();
     if (complete) {
-      final errors = validateCompletion(snapshot);
-      if (errors.isNotEmpty) { _message(errors.join('\n')); return false; }
+      final errors = completionIssues(snapshot);
+      if (errors.isNotEmpty) { _message(errors.map((issue) => completionIssueLabel(issue, AppLocalizations.of(context))).join('\n')); return false; }
     }
     final generation = _editGeneration;
-    setState(() { _writing = true; _closing = close; _saveError = null; });
+    setState(() { _writing = true; _closing = close; _saveError = null; _uncertainSave = false; });
     final bloc = context.read<DemoWorkBloc>();
     final Result<LocalWorkReceipt> result;
     try {
@@ -151,7 +161,7 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
         setState(() {
           _writing = false;
           _closing = false;
-          _saveError = 'Status penyimpanan belum dapat dikonfirmasi. Periksa draft sebelum mencoba lagi.';
+          _uncertainSave = true;
         });
       }
       rethrow;
@@ -167,7 +177,7 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
           _savedGeneration = generation;
           if (close) _allowPop = true;
         case Err<LocalWorkReceipt>(:final failure):
-          _saveError = workFailureMessage(failure);
+          _saveError = failure;
       }
     });
     if (ok && close) {
@@ -180,13 +190,13 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
 
   Future<void> _leave() async {
     if (_writing || _closing || _allowPop) return;
-    if (_dirty || _saveError != null) await _persist(close: true);
+    if (_dirty || _saveError != null || _uncertainSave) await _persist(close: true);
   }
 
   Future<void> _pick(InventoryKind kind, TextEditingController target) async {
     final selected = await Navigator.of(context).push<InventoryEntry>(
       MaterialPageRoute(builder: (_) => Scaffold(
-        appBar: AppBar(title: const Text('Pilih dari inventory lokal')),
+        appBar: AppBar(title: Text(AppLocalizations.of(context).workPickInventory)),
         body: InventoryScreen(kind: kind, picking: true),
       )),
     );
@@ -211,88 +221,116 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
   );
 
   Widget _section(String label) => Padding(padding: const EdgeInsets.symmetric(vertical: 12),
-    child: Text(label, style: Theme.of(context).textTheme.titleLarge));
+    child: AppSectionHeader(title: label));
+
+  Future<void> _confirmCompletion() async {
+    if (_confirming || _writing || _closing || _readOnly) return;
+    final strings = AppLocalizations.of(context);
+    final generation = _editGeneration;
+    _confirming = true;
+    try {
+      final accepted = await showAppConfirmationDialog(
+        context: context, title: strings.workConfirmComplete,
+        message: strings.workConfirmBody, cancelLabel: strings.cancel,
+        confirmLabel: strings.workComplete,
+      );
+      if (!mounted || !accepted || _allowPop || _closing || _writing) return;
+      if (generation != _editGeneration) {
+        _message(AppLocalizations.of(context).workChangedReview);
+        return;
+      }
+      await _persist(complete: true, close: true);
+    } finally {
+      _confirming = false;
+    }
+  }
 
   @override
-  Widget build(BuildContext context) => PopScope<void>(
-    canPop: _allowPop || (!_dirty && !_writing && _saveError == null),
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final language = Localizations.localeOf(context).languageCode;
+    return PopScope<void>(
+    canPop: _allowPop || (!_dirty && !_writing && _saveError == null && !_uncertainSave),
     onPopInvokedWithResult: (didPop, _) { if (!didPop) unawaited(_leave()); },
     child: Scaffold(
-      appBar: AppBar(title: Text(kindLabel(widget.initial.kind))),
+      appBar: AppBar(title: Text(kindLabel(widget.initial.kind, strings: strings))),
       body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
         child: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(_readOnly ? 'Selesai lokal · Belum dikirim' : _writing ? 'Menyimpan lokal…' :
-          _dirty ? 'Perubahan belum tersimpan' : _revision == 0 ? 'Draft belum tersimpan' : 'Draft tersimpan lokal'),
-        if (_saveError != null) Text(_saveError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        Text(_readOnly ? strings.localCompleted : _writing ? strings.workSaving :
+          _dirty ? strings.workUnsaved : _revision == 0 ? strings.workNewDraft : strings.workSavedDraft),
+        if (_saveError != null || _uncertainSave) AppMessage(
+          message: _uncertainSave ? strings.workUncertainSave : workFailureMessage(_saveError!, strings: strings),
+          tone: AppTone.warning, icon: Icons.warning_amber, announce: true),
         const SizedBox(height: 16),
-        _section('Identifikasi'),
-        _field(_unit, 'Identitas kendaraan'),
-        if (_vehicleReference != null) Text('Referensi lokal · ${_vehicleReference!.site}'),
+        _section(strings.workIdentification),
+        _field(_unit, strings.vehicleIdentity),
+        if (_vehicleReference != null) Text(strings.workLocalReference(_vehicleReference!.site)),
         if (!_readOnly) OutlinedButton(onPressed: _closing ? null : () => _pick(InventoryKind.vehicle, _unit),
-          child: const Text('Pilih kendaraan lokal')),
+          child: Text(strings.workPickVehicle)),
         const SizedBox(height: 12),
-        _field(_device, 'Identitas GPS / External ID'),
-        if (_deviceReference != null) Text('Referensi lokal · ${_deviceReference!.site}'),
+        _field(_device, strings.workDeviceIdentity),
+        if (_deviceReference != null) Text(strings.workLocalReference(_deviceReference!.site)),
         if (!_readOnly) OutlinedButton(onPressed: _closing ? null : () => _pick(InventoryKind.device, _device),
-          child: const Text('Pilih GPS lokal')),
+          child: Text(strings.workPickGps)),
         if (widget.initial.kind == WorkKind.installation) ...[
-          _section('Dokumentasi pemasangan'),
-          _field(_placement, 'Lokasi pemasangan', lines: 2),
-          _field(_config, 'Catatan kondisi konfigurasi eksternal dan pemeriksaan sambungan', lines: 3),
-          const Text('Checklist dokumentasi contoh, bukan SOP keselamatan atau verifikasi perangkat.'),
+          _section(strings.workInstallationNotes),
+          _field(_placement, strings.workPlacement, lines: 2),
+          _field(_config, strings.workConfigNotes, lines: 3),
+          Text(strings.workChecklistNotice),
           for (final item in installationChecklist.entries)
-            CheckboxListTile(contentPadding: EdgeInsets.zero, title: Text(item.value),
+            CheckboxListTile(contentPadding: EdgeInsets.zero, title: Text(checklistLabel(item.key, strings)),
               value: _checked.contains(item.key), onChanged: _readOnly || _closing ? null : (value) {
                 if (value == true) { _checked.add(item.key); } else { _checked.remove(item.key); }
                 _changed();
               }),
         ],
         if (widget.initial.kind == WorkKind.maintenance) ...[
-          _section('Dokumentasi maintenance'),
+          _section(strings.workMaintenanceNotes),
           DropdownButtonFormField<String>(
             initialValue: maintenanceTypes.containsKey(_maintenanceType) ? _maintenanceType : null,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Jenis maintenance'),
-            items: maintenanceTypes.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+            decoration: InputDecoration(labelText: strings.workMaintenanceType),
+            items: maintenanceTypes.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(maintenanceLabel(e.key, strings)))).toList(),
             onChanged: _readOnly || _closing ? null : (value) { _maintenanceType = value ?? ''; _changed(); }),
           const SizedBox(height: 12),
-          _field(_symptoms, 'Kondisi awal / gejala', lines: 3),
-          _field(_actions, 'Tindakan yang dilakukan', lines: 3),
-          _field(_result, 'Hasil pemeriksaan', lines: 3),
+          _field(_symptoms, strings.workSymptoms, lines: 3),
+          _field(_actions, strings.workActions, lines: 3),
+          _field(_result, strings.workResult, lines: 3),
         ],
-        _section('Catatan'),
-        _field(_notes, 'Catatan tambahan / hasil pekerjaan', lines: 4),
+        _section(strings.workNotes),
+        _field(_notes, strings.workAdditionalNotes, lines: 4),
         if (widget.initial.kind == WorkKind.calibration) ...[
-          _section('Pengukuran'),
-          _field(_capacity, 'Kapasitas tangki (L)', numeric: true),
-          _field(_readingUnit, 'Satuan pembacaan sensor (raw, mV, dll.)'),
+          _section(strings.workMeasurements),
+          _field(_capacity, strings.workTankCapacity, numeric: true),
+          _field(_readingUnit, strings.workSensorUnit),
           for (var i = 0; i < _points.length; i++)
             ListTile(contentPadding: EdgeInsets.zero,
-              title: Text('${_points[i].volume} L'),
-              subtitle: Text('Nilai sensor: ${_points[i].reading}'),
-              trailing: _readOnly ? null : IconButton(tooltip: 'Hapus titik',
+              title: Text(strings.workLiters(measurementLabel(_points[i].volume, language))),
+              subtitle: Text(strings.workReadingValue(measurementLabel(_points[i].reading, language))),
+              trailing: _readOnly ? null : IconButton(tooltip: strings.workRemovePoint,
                 onPressed: _closing ? null : () { _points.removeAt(i); _changed(); },
                 icon: const Icon(Icons.delete_outline))),
           if (!_readOnly) ...[
-            _field(_volume, 'Volume pengukuran (L)', numeric: true),
-            _field(_reading, 'Nilai sensor', numeric: true),
+            _field(_volume, strings.workVolume, numeric: true),
+            _field(_reading, strings.workSensor, numeric: true),
             OutlinedButton.icon(onPressed: _closing ? null : _addPoint,
-              icon: const Icon(Icons.add), label: const Text('Tambah titik')),
+              icon: const Icon(Icons.add), label: Text(strings.workAddPoint)),
           ],
           const SizedBox(height: 12),
           CalibrationChart(points: List.of(_points), readingUnit: _readingUnit.text),
-          const Padding(padding: EdgeInsets.symmetric(vertical: 12),
-            child: Text('Grafik dan validasi lokal saja. Bukan hasil konversi atau verifikasi FMS.')),
+          Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(strings.workChartNotice)),
         ],
         if (!_readOnly) ...[
           const SizedBox(height: 16),
           OutlinedButton(onPressed: _writing ? null : () => _persist(close: true),
-            child: const Text('Simpan draft dan tutup')),
-          FilledButton(onPressed: _writing ? null : () => _persist(complete: true, close: true),
-            child: const Text('Selesaikan pencatatan lokal')),
+            child: Text(strings.workSaveClose)),
+          AppActionButton(label: strings.workComplete, loadingLabel: strings.workSaving,
+            loading: _writing, onPressed: _confirmCompletion),
           if (_writing) const LinearProgressIndicator(),
         ],
       ]))),
     ),
-  );
+    );
+  }
 }

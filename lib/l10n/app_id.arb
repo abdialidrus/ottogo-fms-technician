@@ -784,5 +784,491 @@
         "type": "String"
       }
     }
+  },
+  "workIssueVehicleRequired": "Identitas kendaraan wajib diisi.",
+  "@workIssueVehicleRequired": {
+    "description": "Presentation resource: workIssueVehicleRequired."
+  },
+  "workIssueDeviceRequired": "Identitas perangkat wajib diisi.",
+  "@workIssueDeviceRequired": {
+    "description": "Presentation resource: workIssueDeviceRequired."
+  },
+  "workIssueVehicleMismatch": "Referensi kendaraan tidak sesuai identitas.",
+  "@workIssueVehicleMismatch": {
+    "description": "Presentation resource: workIssueVehicleMismatch."
+  },
+  "workIssueDeviceMismatch": "Referensi GPS tidak sesuai identitas.",
+  "@workIssueDeviceMismatch": {
+    "description": "Presentation resource: workIssueDeviceMismatch."
+  },
+  "workIssueDifferentSite": "Kendaraan dan GPS contoh berasal dari site berbeda. Periksa pilihan.",
+  "@workIssueDifferentSite": {
+    "description": "Presentation resource: workIssueDifferentSite."
+  },
+  "workIssueNotesRequired": "Catat hasil pekerjaan.",
+  "@workIssueNotesRequired": {
+    "description": "Presentation resource: workIssueNotesRequired."
+  },
+  "workIssuePlacementRequired": "Catat lokasi pemasangan.",
+  "@workIssuePlacementRequired": {
+    "description": "Presentation resource: workIssuePlacementRequired."
+  },
+  "workIssueConfigurationRequired": "Catat kondisi konfigurasi eksternal atau alasan tidak relevan.",
+  "@workIssueConfigurationRequired": {
+    "description": "Presentation resource: workIssueConfigurationRequired."
+  },
+  "workIssueChecklistRequired": "Lengkapi checklist dokumentasi lokal.",
+  "@workIssueChecklistRequired": {
+    "description": "Presentation resource: workIssueChecklistRequired."
+  },
+  "workIssueMaintenanceRequired": "Pilih jenis maintenance.",
+  "@workIssueMaintenanceRequired": {
+    "description": "Presentation resource: workIssueMaintenanceRequired."
+  },
+  "workIssueSymptomsRequired": "Catat kondisi awal.",
+  "@workIssueSymptomsRequired": {
+    "description": "Presentation resource: workIssueSymptomsRequired."
+  },
+  "workIssueActionsRequired": "Catat tindakan yang dilakukan.",
+  "@workIssueActionsRequired": {
+    "description": "Presentation resource: workIssueActionsRequired."
+  },
+  "workIssueResultRequired": "Catat hasil pemeriksaan.",
+  "@workIssueResultRequired": {
+    "description": "Presentation resource: workIssueResultRequired."
+  },
+  "workIssuePendingPoint": "Tambahkan atau kosongkan titik yang belum dicatat.",
+  "@workIssuePendingPoint": {
+    "description": "Presentation resource: workIssuePendingPoint."
+  },
+  "workIssueCapacityInvalid": "Kapasitas tangki harus positif.",
+  "@workIssueCapacityInvalid": {
+    "description": "Presentation resource: workIssueCapacityInvalid."
+  },
+  "workIssueSensorUnitRequired": "Satuan sensor wajib diisi.",
+  "@workIssueSensorUnitRequired": {
+    "description": "Presentation resource: workIssueSensorUnitRequired."
+  },
+  "workIssueMinimumPoints": "Catat minimal dua titik untuk review lokal.",
+  "@workIssueMinimumPoints": {
+    "description": "Presentation resource: workIssueMinimumPoints."
+  },
+  "workIssuePointInvalid": "Titik pengukuran tidak valid atau volume di luar kapasitas.",
+  "@workIssuePointInvalid": {
+    "description": "Presentation resource: workIssuePointInvalid."
+  },
+  "workIssueDuplicateVolume": "Volume pengukuran duplikat. Periksa kembali catatan.",
+  "@workIssueDuplicateVolume": {
+    "description": "Presentation resource: workIssueDuplicateVolume."
+  },
+  "fuelWarningCapacity": "Kapasitas tangki perlu diperiksa.",
+  "@fuelWarningCapacity": {
+    "description": "Presentation resource: fuelWarningCapacity."
+  },
+  "fuelWarningRange": "Nilai negatif atau volume di luar kapasitas; periksa pengukuran.",
+  "@fuelWarningRange": {
+    "description": "Presentation resource: fuelWarningRange."
+  },
+  "fuelWarningDuplicateMv": "Ada nilai mV duplikat; periksa pengukuran.",
+  "@fuelWarningDuplicateMv": {
+    "description": "Presentation resource: fuelWarningDuplicateMv."
+  },
+  "fuelWarningDirection": "Arah perubahan volume tidak konsisten; periksa titik.",
+  "@fuelWarningDirection": {
+    "description": "Presentation resource: fuelWarningDirection."
+  },
+  "checkIdentity": "Identitas kendaraan dan GPS dicatat",
+  "@checkIdentity": {
+    "description": "Presentation resource: checkIdentity."
+  },
+  "checkPlacement": "Lokasi pemasangan dicatat",
+  "@checkPlacement": {
+    "description": "Presentation resource: checkPlacement."
+  },
+  "checkConnections": "Hasil pemeriksaan sambungan dicatat",
+  "@checkConnections": {
+    "description": "Presentation resource: checkConnections."
+  },
+  "checkConfiguration": "Catatan kondisi atau pekerjaan konfigurasi eksternal dicatat",
+  "@checkConfiguration": {
+    "description": "Presentation resource: checkConfiguration."
+  },
+  "maintenanceInspection": "Inspeksi",
+  "@maintenanceInspection": {
+    "description": "Presentation resource: maintenanceInspection."
+  },
+  "maintenanceTroubleshooting": "Troubleshooting",
+  "@maintenanceTroubleshooting": {
+    "description": "Presentation resource: maintenanceTroubleshooting."
+  },
+  "maintenanceSim": "Penggantian SIM",
+  "@maintenanceSim": {
+    "description": "Presentation resource: maintenanceSim."
+  },
+  "maintenanceReplacement": "Penggantian GPS",
+  "@maintenanceReplacement": {
+    "description": "Presentation resource: maintenanceReplacement."
+  },
+  "maintenanceSensor": "Pemeriksaan sensor",
+  "@maintenanceSensor": {
+    "description": "Presentation resource: maintenanceSensor."
+  },
+  "maintenanceConfiguration": "Dokumentasi konfigurasi eksternal",
+  "@maintenanceConfiguration": {
+    "description": "Presentation resource: maintenanceConfiguration."
+  },
+  "maintenanceOther": "Lainnya",
+  "@maintenanceOther": {
+    "description": "Presentation resource: maintenanceOther."
+  },
+  "workSaving": "Menyimpan lokal…",
+  "@workSaving": {
+    "description": "Presentation resource: workSaving."
+  },
+  "workUnsaved": "Perubahan belum tersimpan",
+  "@workUnsaved": {
+    "description": "Presentation resource: workUnsaved."
+  },
+  "workNewDraft": "Draft belum tersimpan",
+  "@workNewDraft": {
+    "description": "Presentation resource: workNewDraft."
+  },
+  "workSavedDraft": "Draft tersimpan lokal",
+  "@workSavedDraft": {
+    "description": "Presentation resource: workSavedDraft."
+  },
+  "workUncertainSave": "Status penyimpanan belum dapat dikonfirmasi. Periksa draft sebelum mencoba lagi.",
+  "@workUncertainSave": {
+    "description": "Presentation resource: workUncertainSave."
+  },
+  "workPickInventory": "Pilih dari inventory lokal",
+  "@workPickInventory": {
+    "description": "Presentation resource: workPickInventory."
+  },
+  "workIdentification": "Identifikasi",
+  "@workIdentification": {
+    "description": "Presentation resource: workIdentification."
+  },
+  "workDeviceIdentity": "Identitas GPS / External ID",
+  "@workDeviceIdentity": {
+    "description": "Presentation resource: workDeviceIdentity."
+  },
+  "workPickVehicle": "Pilih kendaraan lokal",
+  "@workPickVehicle": {
+    "description": "Presentation resource: workPickVehicle."
+  },
+  "workPickGps": "Pilih GPS lokal",
+  "@workPickGps": {
+    "description": "Presentation resource: workPickGps."
+  },
+  "workInstallationNotes": "Dokumentasi pemasangan",
+  "@workInstallationNotes": {
+    "description": "Presentation resource: workInstallationNotes."
+  },
+  "workPlacement": "Lokasi pemasangan",
+  "@workPlacement": {
+    "description": "Presentation resource: workPlacement."
+  },
+  "workConfigNotes": "Catatan kondisi konfigurasi eksternal dan pemeriksaan sambungan",
+  "@workConfigNotes": {
+    "description": "Presentation resource: workConfigNotes."
+  },
+  "workChecklistNotice": "Checklist dokumentasi contoh, bukan SOP keselamatan atau verifikasi perangkat.",
+  "@workChecklistNotice": {
+    "description": "Presentation resource: workChecklistNotice."
+  },
+  "workMaintenanceNotes": "Dokumentasi maintenance",
+  "@workMaintenanceNotes": {
+    "description": "Presentation resource: workMaintenanceNotes."
+  },
+  "workMaintenanceType": "Jenis maintenance",
+  "@workMaintenanceType": {
+    "description": "Presentation resource: workMaintenanceType."
+  },
+  "workSymptoms": "Kondisi awal / gejala",
+  "@workSymptoms": {
+    "description": "Presentation resource: workSymptoms."
+  },
+  "workActions": "Tindakan yang dilakukan",
+  "@workActions": {
+    "description": "Presentation resource: workActions."
+  },
+  "workResult": "Hasil pemeriksaan",
+  "@workResult": {
+    "description": "Presentation resource: workResult."
+  },
+  "workNotes": "Catatan",
+  "@workNotes": {
+    "description": "Presentation resource: workNotes."
+  },
+  "workAdditionalNotes": "Catatan tambahan / hasil pekerjaan",
+  "@workAdditionalNotes": {
+    "description": "Presentation resource: workAdditionalNotes."
+  },
+  "workMeasurements": "Pengukuran",
+  "@workMeasurements": {
+    "description": "Presentation resource: workMeasurements."
+  },
+  "workTankCapacity": "Kapasitas tangki (L)",
+  "@workTankCapacity": {
+    "description": "Presentation resource: workTankCapacity."
+  },
+  "workSensorUnit": "Satuan pembacaan sensor (raw, mV, dll.)",
+  "@workSensorUnit": {
+    "description": "Presentation resource: workSensorUnit."
+  },
+  "workRemovePoint": "Hapus titik",
+  "@workRemovePoint": {
+    "description": "Presentation resource: workRemovePoint."
+  },
+  "workVolume": "Volume pengukuran (L)",
+  "@workVolume": {
+    "description": "Presentation resource: workVolume."
+  },
+  "workSensor": "Nilai sensor",
+  "@workSensor": {
+    "description": "Presentation resource: workSensor."
+  },
+  "workAddPoint": "Tambah titik",
+  "@workAddPoint": {
+    "description": "Presentation resource: workAddPoint."
+  },
+  "workChartNotice": "Grafik dan validasi lokal saja. Bukan hasil konversi atau verifikasi FMS.",
+  "@workChartNotice": {
+    "description": "Presentation resource: workChartNotice."
+  },
+  "workSaveClose": "Simpan draft dan tutup",
+  "@workSaveClose": {
+    "description": "Presentation resource: workSaveClose."
+  },
+  "workComplete": "Selesaikan pencatatan lokal",
+  "@workComplete": {
+    "description": "Presentation resource: workComplete."
+  },
+  "workInvalidPoint": "Masukkan volume dan nilai sensor yang valid.",
+  "@workInvalidPoint": {
+    "description": "Presentation resource: workInvalidPoint."
+  },
+  "workConfirmComplete": "Selesaikan pencatatan ini?",
+  "@workConfirmComplete": {
+    "description": "Presentation resource: workConfirmComplete."
+  },
+  "workConfirmBody": "Catatan yang selesai secara lokal tidak dapat diedit. Tidak ada pengiriman ke FMS.",
+  "@workConfirmBody": {
+    "description": "Presentation resource: workConfirmBody."
+  },
+  "workChangedReview": "Draft berubah. Periksa kembali sebelum menyelesaikan.",
+  "@workChangedReview": {
+    "description": "Presentation resource: workChangedReview."
+  },
+  "fuelPoints": "Titik pengukuran",
+  "@fuelPoints": {
+    "description": "Presentation resource: fuelPoints."
+  },
+  "fuelNoDelete": "Titik backend tidak dapat dihapus. Batalkan hanya perubahan lokal.",
+  "@fuelNoDelete": {
+    "description": "Presentation resource: fuelNoDelete."
+  },
+  "fuelEmpty": "Belum ada titik pada snapshot.",
+  "@fuelEmpty": {
+    "description": "Presentation resource: fuelEmpty."
+  },
+  "fuelCorrection": "Koreksi lokal",
+  "@fuelCorrection": {
+    "description": "Presentation resource: fuelCorrection."
+  },
+  "fuelBackendPoint": "Titik backend",
+  "@fuelBackendPoint": {
+    "description": "Presentation resource: fuelBackendPoint."
+  },
+  "fuelInactivePoint": "Titik nonaktif",
+  "@fuelInactivePoint": {
+    "description": "Presentation resource: fuelInactivePoint."
+  },
+  "fuelNewPoint": "Titik baru lokal",
+  "@fuelNewPoint": {
+    "description": "Presentation resource: fuelNewPoint."
+  },
+  "fuelAddLocal": "Tambah titik lokal",
+  "@fuelAddLocal": {
+    "description": "Presentation resource: fuelAddLocal."
+  },
+  "fuelChart": "Grafik pengukuran",
+  "@fuelChart": {
+    "description": "Presentation resource: fuelChart."
+  },
+  "fuelChartNotice": "Titik aktif dan draft; tanpa interpolasi.",
+  "@fuelChartNotice": {
+    "description": "Presentation resource: fuelChartNotice."
+  },
+  "fuelHeading": "Kalibrasi bahan bakar",
+  "@fuelHeading": {
+    "description": "Presentation resource: fuelHeading."
+  },
+  "fuelLocalNotice": "Editor lokal — belum tersimpan permanen atau dikirim ke backend. Kelengkapan snapshot belum terverifikasi.",
+  "@fuelLocalNotice": {
+    "description": "Presentation resource: fuelLocalNotice."
+  },
+  "fuelInactive": "Kalibrasi atau kendaraan nonaktif; hanya baca.",
+  "@fuelInactive": {
+    "description": "Presentation resource: fuelInactive."
+  },
+  "fuelBusy": "Operasi sedang berlangsung; perubahan sementara dinonaktifkan.",
+  "@fuelBusy": {
+    "description": "Presentation resource: fuelBusy."
+  },
+  "fuelEdit": "Edit",
+  "@fuelEdit": {
+    "description": "Presentation resource: fuelEdit."
+  },
+  "fuelDiscard": "Batalkan draft",
+  "@fuelDiscard": {
+    "description": "Presentation resource: fuelDiscard."
+  },
+  "fuelCorrectPoint": "Koreksi titik",
+  "@fuelCorrectPoint": {
+    "description": "Presentation resource: fuelCorrectPoint."
+  },
+  "fuelSensorMv": "Sensor (mV)",
+  "@fuelSensorMv": {
+    "description": "Presentation resource: fuelSensorMv."
+  },
+  "fuelLiters": "Volume (L)",
+  "@fuelLiters": {
+    "description": "Presentation resource: fuelLiters."
+  },
+  "fuelInvalidNumber": "Masukkan angka yang valid.",
+  "@fuelInvalidNumber": {
+    "description": "Presentation resource: fuelInvalidNumber."
+  },
+  "fuelReviewNotice": "Periksa nilai pengukuran pada review. Aturan rentang backend belum dikonfirmasi.",
+  "@fuelReviewNotice": {
+    "description": "Presentation resource: fuelReviewNotice."
+  },
+  "fuelRecordLocal": "Catat lokal",
+  "@fuelRecordLocal": {
+    "description": "Presentation resource: fuelRecordLocal."
+  },
+  "fuelEditRejected": "Perubahan tidak diterapkan. Periksa draft terbaru.",
+  "@fuelEditRejected": {
+    "description": "Presentation resource: fuelEditRejected."
+  },
+  "fuelAccessDenied": "Akses tidak dapat diverifikasi. Tutup editor.",
+  "@fuelAccessDenied": {
+    "description": "Presentation resource: fuelAccessDenied."
+  },
+  "fuelScopeMismatch": "Scope tidak sesuai.",
+  "@fuelScopeMismatch": {
+    "description": "Presentation resource: fuelScopeMismatch."
+  },
+  "fuelMasterChanged": "Master kalibrasi berubah. Perlu review.",
+  "@fuelMasterChanged": {
+    "description": "Presentation resource: fuelMasterChanged."
+  },
+  "fuelPointsChanged": "Titik backend berubah. Perlu review.",
+  "@fuelPointsChanged": {
+    "description": "Presentation resource: fuelPointsChanged."
+  },
+  "fuelManualReview": "Tidak ada perubahan teramati; tetap perlu review.",
+  "@fuelManualReview": {
+    "description": "Presentation resource: fuelManualReview."
+  },
+  "fuelReviewFailed": "Operasi lokal atau review gagal. Draft asli dipertahankan.",
+  "@fuelReviewFailed": {
+    "description": "Presentation resource: fuelReviewFailed."
+  },
+  "fuelReview": "Review terhadap data terbaru",
+  "@fuelReview": {
+    "description": "Presentation resource: fuelReview."
+  },
+  "chartNeedPoints": "Tambahkan dua titik untuk melihat grafik.",
+  "@chartNeedPoints": {
+    "description": "Presentation resource: chartNeedPoints."
+  },
+  "chartNoUnit": "satuan belum diisi",
+  "@chartNoUnit": {
+    "description": "Presentation resource: chartNoUnit."
+  },
+  "chartFooter": "Volume (L) · titik pengukuran aktual, tanpa interpolasi",
+  "@chartFooter": {
+    "description": "Presentation resource: chartFooter."
+  },
+  "workLocalReference": "Referensi lokal · {site}",
+  "@workLocalReference": {
+    "description": "Presentation resource: workLocalReference.",
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "workReadingValue": "Nilai sensor: {value}",
+  "@workReadingValue": {
+    "description": "Presentation resource: workReadingValue.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "workLiters": "{value} L",
+  "@workLiters": {
+    "description": "Presentation resource: workLiters.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fuelCapacity": "Kapasitas master: {value} L",
+  "@fuelCapacity": {
+    "description": "Presentation resource: fuelCapacity.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fuelChanges": "Perubahan lokal: {added} baru, {corrected} koreksi",
+  "@fuelChanges": {
+    "description": "Presentation resource: fuelChanges.",
+    "placeholders": {
+      "added": {
+        "type": "String"
+      },
+      "corrected": {
+        "type": "String"
+      }
+    }
+  },
+  "fuelPointValues": "{mv} mV · {liters} L",
+  "@fuelPointValues": {
+    "description": "Presentation resource: fuelPointValues.",
+    "placeholders": {
+      "mv": {
+        "type": "String"
+      },
+      "liters": {
+        "type": "String"
+      }
+    }
+  },
+  "chartSensor": "Nilai sensor ({unit})",
+  "@chartSensor": {
+    "description": "Presentation resource: chartSensor.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "chartSemantics": "Grafik {count} titik pengukuran; nilai lengkap tersedia pada daftar.",
+  "@chartSemantics": {
+    "description": "Presentation resource: chartSemantics.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
   }
 }
