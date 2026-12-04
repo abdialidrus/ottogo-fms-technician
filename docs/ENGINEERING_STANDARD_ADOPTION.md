@@ -84,3 +84,5 @@ Checkpoint 041: ESA-09.2 eight standard presentation components authored; caller
 Checkpoint 042: ESA-09.3 native localization foundation authored; generated source and local acceptance pending. Next ESA-09.4 feature localization and component consumer migration. See LOCALIZATION.md.
 
 Checkpoint 043: ESA-09.4A auth/dashboard localized consumers authored; split remaining migration into ESA-09.4B inventory/activity/scanner/sync and ESA-09.4C editor/fuel/history review. ESA-09.4 remains open.
+
+Checkpoint 044: ESA-09.4B field consumers authored; ESA-09.4C remains pending. No runtime acceptance.

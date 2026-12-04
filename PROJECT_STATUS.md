@@ -187,3 +187,6 @@ ID/EN ARB (11 paired resources), gen-l10n config, SDK localization/intl manifest
 
 ## Checkpoint 043 — ESA-09.4A authentication/dashboard authored
 Auth preview, dashboard and navigation localized; shared presentation labels/failure mappings, design components, profile counts; 5 new test cases authored, NOT TESTED. ESA-09.4 remains IN PROGRESS. Next ESA-09.4B inventory/activity/scanner/sync; then ESA-09.4C editor/fuel/assignment. Generated localization/DI/lockfile/native and operational gates unchanged.
+
+## Checkpoint 044 — ESA-09.4B field consumers authored
+Inventory/detail, activity, scanner/manual/resolution and Sync Center localized; shared components, explicit UTC timestamps, locale counts, picker snapshot guard. Five tests authored, NOT TESTED. ESA-09.4 remains in progress; next ESA-09.4C work editor/fuel/history and final localization review. Generated DI/l10n, lockfile, native and operational gates unchanged.

@@ -109,3 +109,5 @@ Checkpoint 041 (ESA-09.2): eight reusable presentation components authored; 14 w
 Checkpoint 042 (ESA-09.3): ID/EN native localization foundation and safe startup/error shells authored. 12 tests written, NOT TESTED; actual gen-l10n output pending. See docs/LOCALIZATION.md. Next ESA-09.4 consumer migration.
 
 Checkpoint 043 (ESA-09.4A): authentication and dashboard localization/component consumers authored; five tests written, NOT TESTED. Feature localization still in progress. Next ESA-09.4B.
+
+Checkpoint 044 (ESA-09.4B): field inventory/activity/scanner/sync consumers localized, five test cases written, NOT TESTED. Next ESA-09.4C.

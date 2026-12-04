@@ -1,3 +1,8 @@
+import '../l10n/generated/app_localizations.dart';
+import '../l10n/app_formats.dart';
+import '../core/design_system/components/app_empty_state.dart';
+import '../core/design_system/components/app_status_badge.dart';
+import '../core/design_system/theme/app_semantic_colors.dart';
 import 'package:flutter/material.dart';
 import '../domain/work_session.dart';
 import '../features/work_sessions/presentation/work_kind_presentation.dart';
@@ -22,6 +27,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context);
     final query = _search.text.trim().toLowerCase();
     final records = widget.sessions.where((s) =>
       (_kind == null || s.kind == _kind) &&
@@ -35,33 +42,39 @@ class _ActivityScreenState extends State<ActivityScreen> {
         if (index == 0) {
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             TextField(controller: _search, onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(labelText: 'Cari unit, GPS atau site', prefixIcon: Icon(Icons.search))),
+              decoration: InputDecoration(labelText: strings.activitySearch, prefixIcon: const Icon(Icons.search))),
             const SizedBox(height: 12),
             DropdownButtonFormField<WorkKind>(key: ValueKey(_kind), initialValue: _kind,
-              isExpanded: true, hint: const Text('Semua jenis pekerjaan'),
-              decoration: const InputDecoration(labelText: 'Jenis pekerjaan'),
-              items: WorkKind.values.map((k) => DropdownMenuItem(value: k, child: Text(kindLabel(k)))).toList(),
+              isExpanded: true, itemHeight: null, hint: Text(strings.allWorkKinds),
+              decoration: InputDecoration(labelText: strings.workKind),
+              items: WorkKind.values.map((k) => DropdownMenuItem(value: k, child: Text(kindLabel(k, strings: strings)))).toList(),
               onChanged: (v) => setState(() => _kind = v)),
             const SizedBox(height: 12),
             DropdownButtonFormField<WorkState>(key: ValueKey(_state), initialValue: _state,
-              isExpanded: true, hint: const Text('Semua status lokal'),
-              decoration: const InputDecoration(labelText: 'Status pekerjaan'),
-              items: const [
-                DropdownMenuItem(value: WorkState.draft, child: Text('Draft')),
-                DropdownMenuItem(value: WorkState.completedLocally, child: Text('Selesai lokal')),
+              isExpanded: true, itemHeight: null, hint: Text(strings.allLocalStates),
+              decoration: InputDecoration(labelText: strings.workStatus),
+              items: [
+                DropdownMenuItem(value: WorkState.draft, child: Text(strings.draft)),
+                DropdownMenuItem(value: WorkState.completedLocally, child: Text(strings.completedLocally)),
               ], onChanged: (v) => setState(() => _state = v)),
             TextButton(onPressed: () => setState(() { _search.clear(); _kind = null; _state = null; }),
-              child: const Text('Reset filter')),
-            Text('${records.length} pekerjaan'),
-            if (records.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Text(widget.sessions.isEmpty ? 'Belum ada pekerjaan.' : 'Tidak ada hasil yang cocok.')),
+              child: Text(strings.resetFilter)),
+            Text(strings.activityCount(AppFormats.count(records.length, locale))),
+            if (records.isEmpty) AppEmptyState(title: widget.sessions.isEmpty ? strings.activityEmpty : strings.noMatchingResults,
+              message: widget.sessions.isEmpty ? strings.createLocalSession : strings.resetFilter,
+              icon: Icons.inbox_outlined),
           ]);
         }
         final s = records[index - 1];
         return Card(child: ListTile(
           leading: Icon(kindIcon(s.kind)),
-          title: Text('${kindLabel(s.kind)} · ${s.unit.isEmpty ? "Belum ada unit" : s.unit}'),
-          subtitle: Text('${s.device.isEmpty ? "Belum ada GPS" : s.device}\n${s.state == WorkState.draft ? "Draft lokal" : "Selesai lokal · lihat status di Sync"}'),
+          title: Text(strings.workTileTitle(kindLabel(s.kind, strings: strings), s.unit.isEmpty ? strings.noUnit : s.unit)),
+          subtitle: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.device.isEmpty ? strings.noGps : s.device),
+            AppStatusBadge(label: s.state == WorkState.draft ? strings.localDraft : strings.completedSeeSync,
+              tone: AppTone.info, icon: s.state == WorkState.draft ? Icons.edit_outlined : Icons.save_outlined),
+            Text(strings.updatedUtc(AppFormats.dateTime(s.updatedAt.toUtc(), locale))),
+          ]),
           trailing: const Icon(Icons.chevron_right),
           onTap: widget.busy ? null : () => widget.onOpen(s),
         ));

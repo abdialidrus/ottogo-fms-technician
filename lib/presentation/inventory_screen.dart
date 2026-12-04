@@ -1,3 +1,10 @@
+import '../l10n/generated/app_localizations.dart';
+import '../core/design_system/components/app_message.dart';
+import '../core/design_system/components/app_section_header.dart';
+import '../core/design_system/components/app_loading_state.dart';
+import '../core/design_system/components/app_error_state.dart';
+import '../core/design_system/components/app_empty_state.dart';
+import '../core/design_system/theme/app_semantic_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/inventory.dart';
@@ -14,7 +21,6 @@ class InventoryScreen extends StatefulWidget {
 
 class _InventoryScreenState extends State<InventoryScreen> {
   final _search = TextEditingController();
-  String get _name => widget.kind == InventoryKind.vehicle ? 'kendaraan' : 'GPS';
 
   @override
   void dispose() {
@@ -24,6 +30,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final vehicle = widget.kind == InventoryKind.vehicle;
     final cubit = context.watch<InventoryCubit>();
     final state = cubit.state;
     final search = _search.text.trim().toUpperCase();
@@ -34,28 +42,29 @@ class _InventoryScreenState extends State<InventoryScreen> {
     return AdaptiveContent(child: CustomScrollView(slivers: [
       SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(16), child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Inventory contoh lokal — bukan data FMS atau assignment resmi.'),
+          Text(strings.inventoryNotice),
           const SizedBox(height: 12),
           TextField(controller: _search, onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(labelText: 'Cari $_name atau site contoh',
+            decoration: InputDecoration(labelText: vehicle ? strings.inventorySearchVehicle : strings.inventorySearchGps,
               prefixIcon: const Icon(Icons.search),
-              suffixIcon: IconButton(tooltip: 'Hapus pencarian', icon: const Icon(Icons.clear),
+              suffixIcon: IconButton(tooltip: strings.clearSearch, icon: const Icon(Icons.clear),
                 onPressed: () { _search.clear(); setState(() {}); }))),
           const SizedBox(height: 8),
-          Row(children: [
-            Expanded(child: Text('Inventory $_name existing · hanya baca')),
-            IconButton(onPressed: state.busy ? null : cubit.refresh,
-              tooltip: 'Muat ulang', icon: const Icon(Icons.refresh)),
-          ]),
-          if (state.failure != null) const Text('Inventory lokal tidak dapat dimuat. Data sebelumnya mungkin tidak mutakhir.'),
-          if (state.failure != null) Text('Muat ulang sebelum memilih referensi.',
-            style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          AppSectionHeader(title: vehicle ? strings.inventoryVehicleHeading : strings.inventoryGpsHeading,
+            trailing: IconButton(onPressed: state.busy ? null : cubit.refresh,
+              tooltip: strings.refresh, icon: const Icon(Icons.refresh))),
+          if (state.loaded && state.failure != null) AppMessage(message: strings.inventoryFailure,
+            tone: AppTone.warning, icon: Icons.warning_amber, announce: true),
+          if (state.loaded && state.failure != null) Text(strings.inventoryRefreshBeforePick),
           if (state.busy) const LinearProgressIndicator(),
         ]))),
       if (!state.loaded || entries.isEmpty)
-        SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24),
-          child: Center(child: !state.loaded && state.busy ? const CircularProgressIndicator() :
-            Text(!state.loaded ? 'Belum dapat memuat inventory.' : 'Tidak ada hasil lokal.'))))
+        SliverToBoxAdapter(child: !state.loaded
+          ? state.busy ? AppLoadingState(label: strings.loadingLocal)
+            : AppErrorState(title: strings.inventoryUnavailable, message: strings.inventoryFailure,
+                retryLabel: strings.retry, onRetry: cubit.refresh)
+          : AppEmptyState(title: strings.inventoryEmpty, message: strings.inventorySearchHint,
+              icon: Icons.search_off))
       else SliverPadding(padding: const EdgeInsets.symmetric(horizontal: 16),
         sliver: SliverList.builder(itemCount: entries.length, itemBuilder: (_, i) {
           final entry = entries[i];
@@ -63,7 +72,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
             title: Text(entry.identifier), subtitle: Text('${entry.site} · ${entry.label}'),
             trailing: Icon(widget.picking ? Icons.check : Icons.chevron_right),
             onTap: state.busy || (widget.picking && !state.canSelect) ? null : () {
-              if (widget.picking) { Navigator.of(context).pop(entry); }
+              if (widget.picking) {
+                if (cubit.isClosed || !identical(cubit.state, state) || !cubit.state.canSelect ||
+                    ModalRoute.of(context)?.isCurrent != true) return;
+                Navigator.of(context).pop(entry);
+              }
               else {
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _InventoryDemoDetail(entry: entry)));
               }
@@ -78,19 +91,22 @@ class _InventoryDemoDetail extends StatelessWidget {
   const _InventoryDemoDetail({required this.entry});
   final InventoryEntry entry;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(entry.kind == InventoryKind.vehicle ? 'Detail kendaraan' : 'Detail GPS')),
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    return Scaffold(
+    appBar: AppBar(title: Text(entry.kind == InventoryKind.vehicle ? strings.vehicleDetail : strings.gpsDetail)),
     body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
       child: ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('Inventory contoh · hanya baca · bukan data FMS.'),
-      ListTile(title: Text(entry.kind == InventoryKind.vehicle ? 'Identitas kendaraan' : 'External ID contoh'), subtitle: Text(entry.identifier)),
-      ListTile(title: const Text('Site contoh'), subtitle: Text(entry.site)),
-      ListTile(title: const Text('Deskripsi'), subtitle: Text(entry.label)),
+      Text(strings.inventoryDetailNotice),
+      ListTile(title: Text(entry.kind == InventoryKind.vehicle ? strings.vehicleIdentity : strings.sampleExternalId), subtitle: Text(entry.identifier)),
+      ListTile(title: Text(strings.sampleSite), subtitle: Text(entry.site)),
+      ListTile(title: Text(strings.description), subtitle: Text(entry.label)),
       if (entry.kind == InventoryKind.vehicle)
-        const Card(child: ListTile(title: Text('Hour Meter dan Odometer'),
-        subtitle: Text('Belum ada snapshot meter terverifikasi. Integrasi operasional belum diaktifkan.')))
-      else const Card(child: ListTile(title: Text('Status pemasangan belum terverifikasi'),
-        subtitle: Text('Data contoh bukan bukti assignment atau kondisi GPS.'))),
+        Card(child: ListTile(title: Text(strings.meterHeading),
+        subtitle: Text(strings.meterUnavailable)))
+      else Card(child: ListTile(title: Text(strings.assignmentUnverified),
+        subtitle: Text(strings.assignmentSampleNotice))),
     ]))),
-  );
+    );
+  }
 }

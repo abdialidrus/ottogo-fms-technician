@@ -365,5 +365,424 @@
         "type": "String"
       }
     }
+  },
+  "inventoryNotice": "Inventory contoh lokal — bukan data FMS atau assignment resmi.",
+  "@inventoryNotice": {
+    "description": "Presentation resource: inventoryNotice."
+  },
+  "inventorySearchVehicle": "Cari kendaraan atau site contoh",
+  "@inventorySearchVehicle": {
+    "description": "Presentation resource: inventorySearchVehicle."
+  },
+  "inventorySearchGps": "Cari GPS atau site contoh",
+  "@inventorySearchGps": {
+    "description": "Presentation resource: inventorySearchGps."
+  },
+  "clearSearch": "Hapus pencarian",
+  "@clearSearch": {
+    "description": "Presentation resource: clearSearch."
+  },
+  "inventoryVehicleHeading": "Inventory kendaraan existing · hanya baca",
+  "@inventoryVehicleHeading": {
+    "description": "Presentation resource: inventoryVehicleHeading."
+  },
+  "inventoryGpsHeading": "Inventory GPS existing · hanya baca",
+  "@inventoryGpsHeading": {
+    "description": "Presentation resource: inventoryGpsHeading."
+  },
+  "refresh": "Muat ulang",
+  "@refresh": {
+    "description": "Presentation resource: refresh."
+  },
+  "inventoryFailure": "Inventory lokal tidak dapat dimuat. Data sebelumnya mungkin tidak mutakhir.",
+  "@inventoryFailure": {
+    "description": "Presentation resource: inventoryFailure."
+  },
+  "inventoryRefreshBeforePick": "Muat ulang sebelum memilih referensi.",
+  "@inventoryRefreshBeforePick": {
+    "description": "Presentation resource: inventoryRefreshBeforePick."
+  },
+  "inventoryUnavailable": "Belum dapat memuat inventory.",
+  "@inventoryUnavailable": {
+    "description": "Presentation resource: inventoryUnavailable."
+  },
+  "inventoryEmpty": "Tidak ada hasil lokal.",
+  "@inventoryEmpty": {
+    "description": "Presentation resource: inventoryEmpty."
+  },
+  "inventorySearchHint": "Ubah pencarian atau muat ulang inventory lokal.",
+  "@inventorySearchHint": {
+    "description": "Presentation resource: inventorySearchHint."
+  },
+  "vehicleDetail": "Detail kendaraan",
+  "@vehicleDetail": {
+    "description": "Presentation resource: vehicleDetail."
+  },
+  "gpsDetail": "Detail GPS",
+  "@gpsDetail": {
+    "description": "Presentation resource: gpsDetail."
+  },
+  "inventoryDetailNotice": "Inventory contoh · hanya baca · bukan data FMS.",
+  "@inventoryDetailNotice": {
+    "description": "Presentation resource: inventoryDetailNotice."
+  },
+  "vehicleIdentity": "Identitas kendaraan",
+  "@vehicleIdentity": {
+    "description": "Presentation resource: vehicleIdentity."
+  },
+  "sampleExternalId": "External ID contoh",
+  "@sampleExternalId": {
+    "description": "Presentation resource: sampleExternalId."
+  },
+  "sampleSite": "Site contoh",
+  "@sampleSite": {
+    "description": "Presentation resource: sampleSite."
+  },
+  "description": "Deskripsi",
+  "@description": {
+    "description": "Presentation resource: description."
+  },
+  "meterHeading": "Hour Meter dan Odometer",
+  "@meterHeading": {
+    "description": "Presentation resource: meterHeading."
+  },
+  "meterUnavailable": "Belum ada snapshot meter terverifikasi. Integrasi operasional belum diaktifkan.",
+  "@meterUnavailable": {
+    "description": "Presentation resource: meterUnavailable."
+  },
+  "assignmentUnverified": "Status pemasangan belum terverifikasi",
+  "@assignmentUnverified": {
+    "description": "Presentation resource: assignmentUnverified."
+  },
+  "assignmentSampleNotice": "Data contoh bukan bukti assignment atau kondisi GPS.",
+  "@assignmentSampleNotice": {
+    "description": "Presentation resource: assignmentSampleNotice."
+  },
+  "activitySearch": "Cari unit, GPS atau site",
+  "@activitySearch": {
+    "description": "Presentation resource: activitySearch."
+  },
+  "allWorkKinds": "Semua jenis pekerjaan",
+  "@allWorkKinds": {
+    "description": "Presentation resource: allWorkKinds."
+  },
+  "workKind": "Jenis pekerjaan",
+  "@workKind": {
+    "description": "Presentation resource: workKind."
+  },
+  "allLocalStates": "Semua status lokal",
+  "@allLocalStates": {
+    "description": "Presentation resource: allLocalStates."
+  },
+  "workStatus": "Status pekerjaan",
+  "@workStatus": {
+    "description": "Presentation resource: workStatus."
+  },
+  "draft": "Draft",
+  "@draft": {
+    "description": "Presentation resource: draft."
+  },
+  "completedLocally": "Selesai lokal",
+  "@completedLocally": {
+    "description": "Presentation resource: completedLocally."
+  },
+  "resetFilter": "Reset filter",
+  "@resetFilter": {
+    "description": "Presentation resource: resetFilter."
+  },
+  "activityEmpty": "Belum ada pekerjaan.",
+  "@activityEmpty": {
+    "description": "Presentation resource: activityEmpty."
+  },
+  "noMatchingResults": "Tidak ada hasil yang cocok.",
+  "@noMatchingResults": {
+    "description": "Presentation resource: noMatchingResults."
+  },
+  "noGps": "Belum ada GPS",
+  "@noGps": {
+    "description": "Presentation resource: noGps."
+  },
+  "completedSeeSync": "Selesai lokal · lihat status di Sync",
+  "@completedSeeSync": {
+    "description": "Presentation resource: completedSeeSync."
+  },
+  "torchUnavailable": "Lampu kamera tidak tersedia.",
+  "@torchUnavailable": {
+    "description": "Presentation resource: torchUnavailable."
+  },
+  "torch": "Lampu kamera",
+  "@torch": {
+    "description": "Presentation resource: torch."
+  },
+  "cameraUnavailable": "Kamera tidak tersedia. Gunakan input manual.",
+  "@cameraUnavailable": {
+    "description": "Presentation resource: cameraUnavailable."
+  },
+  "scannerNotice": "Gunakan label sintetis untuk demonstrasi. Hasil scan hanya mengisi identitas, bukan verifikasi perangkat.",
+  "@scannerNotice": {
+    "description": "Presentation resource: scannerNotice."
+  },
+  "multipleBarcodes": "Beberapa barcode terbaca. Arahkan kamera ke satu label saja.",
+  "@multipleBarcodes": {
+    "description": "Presentation resource: multipleBarcodes."
+  },
+  "invalidScanInput": "Identifier tidak valid. Scan ulang atau gunakan input manual.",
+  "@invalidScanInput": {
+    "description": "Presentation resource: invalidScanInput."
+  },
+  "manualInput": "Input manual",
+  "@manualInput": {
+    "description": "Presentation resource: manualInput."
+  },
+  "deviceIdentity": "Identitas perangkat",
+  "@deviceIdentity": {
+    "description": "Presentation resource: deviceIdentity."
+  },
+  "externalIdBarcode": "External ID / barcode",
+  "@externalIdBarcode": {
+    "description": "Presentation resource: externalIdBarcode."
+  },
+  "cancel": "Batal",
+  "@cancel": {
+    "description": "Presentation resource: cancel."
+  },
+  "useIdentifier": "Gunakan",
+  "@useIdentifier": {
+    "description": "Presentation resource: useIdentifier."
+  },
+  "scanInventoryChanged": "Inventory berubah. Periksa pilihan kembali.",
+  "@scanInventoryChanged": {
+    "description": "Presentation resource: scanInventoryChanged."
+  },
+  "identifyDevice": "Identifikasi perangkat",
+  "@identifyDevice": {
+    "description": "Presentation resource: identifyDevice."
+  },
+  "scanInvalidReturn": "Identifier tidak valid. Kembali dan scan ulang.",
+  "@scanInvalidReturn": {
+    "description": "Presentation resource: scanInvalidReturn."
+  },
+  "scanUnavailable": "Inventory belum dapat dipastikan.",
+  "@scanUnavailable": {
+    "description": "Presentation resource: scanUnavailable."
+  },
+  "scanNoMatch": "Tidak ditemukan exact match pada inventory contoh.",
+  "@scanNoMatch": {
+    "description": "Presentation resource: scanNoMatch."
+  },
+  "scanUnique": "Satu kecocokan lokal ditemukan.",
+  "@scanUnique": {
+    "description": "Presentation resource: scanUnique."
+  },
+  "scanAmbiguous": "Beberapa kecocokan ditemukan. Pilih site yang tepat.",
+  "@scanAmbiguous": {
+    "description": "Presentation resource: scanAmbiguous."
+  },
+  "scanInconsistent": "Referensi inventory tidak konsisten. Muat ulang atau catat manual.",
+  "@scanInconsistent": {
+    "description": "Presentation resource: scanInconsistent."
+  },
+  "scanLocalNotice": "Kecocokan lokal bukan verifikasi server atau bukti perangkat terhubung.",
+  "@scanLocalNotice": {
+    "description": "Presentation resource: scanLocalNotice."
+  },
+  "refreshInventory": "Muat ulang inventory",
+  "@refreshInventory": {
+    "description": "Presentation resource: refreshInventory."
+  },
+  "scanWithoutReference": "Gunakan identifier tanpa referensi inventory",
+  "@scanWithoutReference": {
+    "description": "Presentation resource: scanWithoutReference."
+  },
+  "scanUnverified": "Dicatat sebagai identitas yang belum diverifikasi.",
+  "@scanUnverified": {
+    "description": "Presentation resource: scanUnverified."
+  },
+  "chooseWork": "Pilih pekerjaan",
+  "@chooseWork": {
+    "description": "Presentation resource: chooseWork."
+  },
+  "syncBlocked": "Integrasi diblokir",
+  "@syncBlocked": {
+    "description": "Presentation resource: syncBlocked."
+  },
+  "syncPending": "Menunggu pengiriman",
+  "@syncPending": {
+    "description": "Presentation resource: syncPending."
+  },
+  "syncInFlight": "Klaim lokal tercatat",
+  "@syncInFlight": {
+    "description": "Presentation resource: syncInFlight."
+  },
+  "syncRetryScheduled": "Percobaan ulang terjadwal",
+  "@syncRetryScheduled": {
+    "description": "Presentation resource: syncRetryScheduled."
+  },
+  "syncUnknownOutcome": "Hasil belum diketahui",
+  "@syncUnknownOutcome": {
+    "description": "Presentation resource: syncUnknownOutcome."
+  },
+  "syncConflict": "Konflik",
+  "@syncConflict": {
+    "description": "Presentation resource: syncConflict."
+  },
+  "syncRejected": "Ditolak / perlu review",
+  "@syncRejected": {
+    "description": "Presentation resource: syncRejected."
+  },
+  "syncConfirmed": "Status konfirmasi lokal",
+  "@syncConfirmed": {
+    "description": "Presentation resource: syncConfirmed."
+  },
+  "syncBlockedDetail": "Kontrak dan akses backend belum tersedia. Data tetap lokal.",
+  "@syncBlockedDetail": {
+    "description": "Presentation resource: syncBlockedDetail."
+  },
+  "syncPendingDetail": "Status menunggu tercatat secara lokal; pengiriman dinonaktifkan.",
+  "@syncPendingDetail": {
+    "description": "Presentation resource: syncPendingDetail."
+  },
+  "syncInFlightDetail": "Klaim tercatat secara lokal. Jangan ulangi operasi sebelum hasil diketahui.",
+  "@syncInFlightDetail": {
+    "description": "Presentation resource: syncInFlightDetail."
+  },
+  "syncRetryScheduledDetail": "Jadwal lokal tidak dijalankan. Retry hanya untuk operasi yang dipastikan belum diterapkan.",
+  "@syncRetryScheduledDetail": {
+    "description": "Presentation resource: syncRetryScheduledDetail."
+  },
+  "syncUnknownOutcomeDetail": "Perlu rekonsiliasi resmi. Jangan kirim ulang secara manual.",
+  "@syncUnknownOutcomeDetail": {
+    "description": "Presentation resource: syncUnknownOutcomeDetail."
+  },
+  "syncConflictDetail": "Perlu review konflik berdasarkan data server.",
+  "@syncConflictDetail": {
+    "description": "Presentation resource: syncConflictDetail."
+  },
+  "syncRejectedDetail": "Perlu review sebelum membuat operasi koreksi baru.",
+  "@syncRejectedDetail": {
+    "description": "Presentation resource: syncRejectedDetail."
+  },
+  "syncConfirmedDetail": "Status simulasi tercatat; bukan konfirmasi server atau bukti eksekusi GPS fisik.",
+  "@syncConfirmedDetail": {
+    "description": "Presentation resource: syncConfirmedDetail."
+  },
+  "syncHeading": "Pusat sinkronisasi",
+  "@syncHeading": {
+    "description": "Presentation resource: syncHeading."
+  },
+  "dispatchDisabled": "Pengiriman dinonaktifkan",
+  "@dispatchDisabled": {
+    "description": "Presentation resource: dispatchDisabled."
+  },
+  "dispatchDemoNotice": "Mode demo tidak memiliki adapter FMS. Tidak ada data yang dikirim.",
+  "@dispatchDemoNotice": {
+    "description": "Presentation resource: dispatchDemoNotice."
+  },
+  "syncStale": "Daftar lokal belum mutakhir. Muat ulang sebelum membuka catatan.",
+  "@syncStale": {
+    "description": "Presentation resource: syncStale."
+  },
+  "syncLocalNotice": "Semua status berasal dari catatan demo; tidak ada bukti pengiriman atau eksekusi perangkat.",
+  "@syncLocalNotice": {
+    "description": "Presentation resource: syncLocalNotice."
+  },
+  "syncFilter": "Filter status",
+  "@syncFilter": {
+    "description": "Presentation resource: syncFilter."
+  },
+  "allStatuses": "Semua status",
+  "@allStatuses": {
+    "description": "Presentation resource: allStatuses."
+  },
+  "showAllStatuses": "Tampilkan semua status",
+  "@showAllStatuses": {
+    "description": "Presentation resource: showAllStatuses."
+  },
+  "syncEmpty": "Belum ada operasi lokal.",
+  "@syncEmpty": {
+    "description": "Presentation resource: syncEmpty."
+  },
+  "syncEmptyFilter": "Tidak ada operasi untuk status ini.",
+  "@syncEmptyFilter": {
+    "description": "Presentation resource: syncEmptyFilter."
+  },
+  "localSession": "Sesi lokal",
+  "@localSession": {
+    "description": "Presentation resource: localSession."
+  },
+  "syncInconsistent": "Catatan lokal tidak konsisten. Perlu review; tidak dapat dianggap berhasil.",
+  "@syncInconsistent": {
+    "description": "Presentation resource: syncInconsistent."
+  },
+  "invalidValue": "tidak valid",
+  "@invalidValue": {
+    "description": "Presentation resource: invalidValue."
+  },
+  "openWorkRecord": "Lihat catatan pekerjaan",
+  "@openWorkRecord": {
+    "description": "Presentation resource: openWorkRecord."
+  },
+  "activityCount": "{count} pekerjaan",
+  "@activityCount": {
+    "description": "Presentation resource: activityCount.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "updatedUtc": "Diperbarui (UTC): {date}",
+  "@updatedUtc": {
+    "description": "Presentation resource: updatedUtc.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "syncSummary": "{blocked} diblokir · {review} perlu rekonsiliasi · {confirmed} status konfirmasi lokal",
+  "@syncSummary": {
+    "description": "Presentation resource: syncSummary.",
+    "placeholders": {
+      "blocked": {
+        "type": "String"
+      },
+      "review": {
+        "type": "String"
+      },
+      "confirmed": {
+        "type": "String"
+      }
+    }
+  },
+  "syncStatusCount": "{status} ({count})",
+  "@syncStatusCount": {
+    "description": "Presentation resource: syncStatusCount.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAttempts": "Percobaan lokal: {count}",
+  "@syncAttempts": {
+    "description": "Presentation resource: syncAttempts.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "syncScheduleUtc": "Jadwal tercatat (UTC, tidak dijalankan): {date}",
+  "@syncScheduleUtc": {
+    "description": "Presentation resource: syncScheduleUtc.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

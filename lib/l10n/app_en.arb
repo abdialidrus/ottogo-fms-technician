@@ -365,5 +365,424 @@
         "type": "String"
       }
     }
+  },
+  "inventoryNotice": "Local sample inventory — not FMS data or an official assignment.",
+  "@inventoryNotice": {
+    "description": "Presentation resource: inventoryNotice."
+  },
+  "inventorySearchVehicle": "Search vehicle or sample site",
+  "@inventorySearchVehicle": {
+    "description": "Presentation resource: inventorySearchVehicle."
+  },
+  "inventorySearchGps": "Search GPS or sample site",
+  "@inventorySearchGps": {
+    "description": "Presentation resource: inventorySearchGps."
+  },
+  "clearSearch": "Clear search",
+  "@clearSearch": {
+    "description": "Presentation resource: clearSearch."
+  },
+  "inventoryVehicleHeading": "Existing vehicle inventory · read only",
+  "@inventoryVehicleHeading": {
+    "description": "Presentation resource: inventoryVehicleHeading."
+  },
+  "inventoryGpsHeading": "Existing GPS inventory · read only",
+  "@inventoryGpsHeading": {
+    "description": "Presentation resource: inventoryGpsHeading."
+  },
+  "refresh": "Refresh",
+  "@refresh": {
+    "description": "Presentation resource: refresh."
+  },
+  "inventoryFailure": "Local inventory could not be loaded. Previous data may be outdated.",
+  "@inventoryFailure": {
+    "description": "Presentation resource: inventoryFailure."
+  },
+  "inventoryRefreshBeforePick": "Refresh before selecting a reference.",
+  "@inventoryRefreshBeforePick": {
+    "description": "Presentation resource: inventoryRefreshBeforePick."
+  },
+  "inventoryUnavailable": "Inventory could not be loaded.",
+  "@inventoryUnavailable": {
+    "description": "Presentation resource: inventoryUnavailable."
+  },
+  "inventoryEmpty": "No local results.",
+  "@inventoryEmpty": {
+    "description": "Presentation resource: inventoryEmpty."
+  },
+  "inventorySearchHint": "Change the search or refresh local inventory.",
+  "@inventorySearchHint": {
+    "description": "Presentation resource: inventorySearchHint."
+  },
+  "vehicleDetail": "Vehicle details",
+  "@vehicleDetail": {
+    "description": "Presentation resource: vehicleDetail."
+  },
+  "gpsDetail": "GPS details",
+  "@gpsDetail": {
+    "description": "Presentation resource: gpsDetail."
+  },
+  "inventoryDetailNotice": "Sample inventory · read only · not FMS data.",
+  "@inventoryDetailNotice": {
+    "description": "Presentation resource: inventoryDetailNotice."
+  },
+  "vehicleIdentity": "Vehicle identity",
+  "@vehicleIdentity": {
+    "description": "Presentation resource: vehicleIdentity."
+  },
+  "sampleExternalId": "Sample external ID",
+  "@sampleExternalId": {
+    "description": "Presentation resource: sampleExternalId."
+  },
+  "sampleSite": "Sample site",
+  "@sampleSite": {
+    "description": "Presentation resource: sampleSite."
+  },
+  "description": "Description",
+  "@description": {
+    "description": "Presentation resource: description."
+  },
+  "meterHeading": "Hour meter and odometer",
+  "@meterHeading": {
+    "description": "Presentation resource: meterHeading."
+  },
+  "meterUnavailable": "No verified meter snapshot. Operational integration has not been enabled.",
+  "@meterUnavailable": {
+    "description": "Presentation resource: meterUnavailable."
+  },
+  "assignmentUnverified": "Installation status unverified",
+  "@assignmentUnverified": {
+    "description": "Presentation resource: assignmentUnverified."
+  },
+  "assignmentSampleNotice": "Sample data is not evidence of assignment or GPS condition.",
+  "@assignmentSampleNotice": {
+    "description": "Presentation resource: assignmentSampleNotice."
+  },
+  "activitySearch": "Search unit, GPS or site",
+  "@activitySearch": {
+    "description": "Presentation resource: activitySearch."
+  },
+  "allWorkKinds": "All work types",
+  "@allWorkKinds": {
+    "description": "Presentation resource: allWorkKinds."
+  },
+  "workKind": "Work type",
+  "@workKind": {
+    "description": "Presentation resource: workKind."
+  },
+  "allLocalStates": "All local statuses",
+  "@allLocalStates": {
+    "description": "Presentation resource: allLocalStates."
+  },
+  "workStatus": "Work status",
+  "@workStatus": {
+    "description": "Presentation resource: workStatus."
+  },
+  "draft": "Draft",
+  "@draft": {
+    "description": "Presentation resource: draft."
+  },
+  "completedLocally": "Completed locally",
+  "@completedLocally": {
+    "description": "Presentation resource: completedLocally."
+  },
+  "resetFilter": "Reset filters",
+  "@resetFilter": {
+    "description": "Presentation resource: resetFilter."
+  },
+  "activityEmpty": "No work records yet.",
+  "@activityEmpty": {
+    "description": "Presentation resource: activityEmpty."
+  },
+  "noMatchingResults": "No matching results.",
+  "@noMatchingResults": {
+    "description": "Presentation resource: noMatchingResults."
+  },
+  "noGps": "No GPS yet",
+  "@noGps": {
+    "description": "Presentation resource: noGps."
+  },
+  "completedSeeSync": "Completed locally · see Sync status",
+  "@completedSeeSync": {
+    "description": "Presentation resource: completedSeeSync."
+  },
+  "torchUnavailable": "Camera torch unavailable.",
+  "@torchUnavailable": {
+    "description": "Presentation resource: torchUnavailable."
+  },
+  "torch": "Camera torch",
+  "@torch": {
+    "description": "Presentation resource: torch."
+  },
+  "cameraUnavailable": "Camera unavailable. Use manual input.",
+  "@cameraUnavailable": {
+    "description": "Presentation resource: cameraUnavailable."
+  },
+  "scannerNotice": "Use synthetic labels for the demo. Scanning only captures identity, not device verification.",
+  "@scannerNotice": {
+    "description": "Presentation resource: scannerNotice."
+  },
+  "multipleBarcodes": "Multiple barcodes detected. Aim the camera at one label only.",
+  "@multipleBarcodes": {
+    "description": "Presentation resource: multipleBarcodes."
+  },
+  "invalidScanInput": "Invalid identifier. Scan again or use manual input.",
+  "@invalidScanInput": {
+    "description": "Presentation resource: invalidScanInput."
+  },
+  "manualInput": "Manual input",
+  "@manualInput": {
+    "description": "Presentation resource: manualInput."
+  },
+  "deviceIdentity": "Device identity",
+  "@deviceIdentity": {
+    "description": "Presentation resource: deviceIdentity."
+  },
+  "externalIdBarcode": "External ID / barcode",
+  "@externalIdBarcode": {
+    "description": "Presentation resource: externalIdBarcode."
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Presentation resource: cancel."
+  },
+  "useIdentifier": "Use",
+  "@useIdentifier": {
+    "description": "Presentation resource: useIdentifier."
+  },
+  "scanInventoryChanged": "Inventory changed. Review your selection.",
+  "@scanInventoryChanged": {
+    "description": "Presentation resource: scanInventoryChanged."
+  },
+  "identifyDevice": "Identify device",
+  "@identifyDevice": {
+    "description": "Presentation resource: identifyDevice."
+  },
+  "scanInvalidReturn": "Invalid identifier. Go back and scan again.",
+  "@scanInvalidReturn": {
+    "description": "Presentation resource: scanInvalidReturn."
+  },
+  "scanUnavailable": "Inventory cannot be verified.",
+  "@scanUnavailable": {
+    "description": "Presentation resource: scanUnavailable."
+  },
+  "scanNoMatch": "No exact match found in sample inventory.",
+  "@scanNoMatch": {
+    "description": "Presentation resource: scanNoMatch."
+  },
+  "scanUnique": "One local match found.",
+  "@scanUnique": {
+    "description": "Presentation resource: scanUnique."
+  },
+  "scanAmbiguous": "Multiple matches found. Select the correct site.",
+  "@scanAmbiguous": {
+    "description": "Presentation resource: scanAmbiguous."
+  },
+  "scanInconsistent": "Inventory references are inconsistent. Refresh or record manually.",
+  "@scanInconsistent": {
+    "description": "Presentation resource: scanInconsistent."
+  },
+  "scanLocalNotice": "A local match is not server verification or evidence that a device is connected.",
+  "@scanLocalNotice": {
+    "description": "Presentation resource: scanLocalNotice."
+  },
+  "refreshInventory": "Refresh inventory",
+  "@refreshInventory": {
+    "description": "Presentation resource: refreshInventory."
+  },
+  "scanWithoutReference": "Use identifier without inventory reference",
+  "@scanWithoutReference": {
+    "description": "Presentation resource: scanWithoutReference."
+  },
+  "scanUnverified": "Recorded as an unverified identity.",
+  "@scanUnverified": {
+    "description": "Presentation resource: scanUnverified."
+  },
+  "chooseWork": "Choose work",
+  "@chooseWork": {
+    "description": "Presentation resource: chooseWork."
+  },
+  "syncBlocked": "Integration blocked",
+  "@syncBlocked": {
+    "description": "Presentation resource: syncBlocked."
+  },
+  "syncPending": "Pending dispatch",
+  "@syncPending": {
+    "description": "Presentation resource: syncPending."
+  },
+  "syncInFlight": "Local claim recorded",
+  "@syncInFlight": {
+    "description": "Presentation resource: syncInFlight."
+  },
+  "syncRetryScheduled": "Retry scheduled",
+  "@syncRetryScheduled": {
+    "description": "Presentation resource: syncRetryScheduled."
+  },
+  "syncUnknownOutcome": "Outcome unknown",
+  "@syncUnknownOutcome": {
+    "description": "Presentation resource: syncUnknownOutcome."
+  },
+  "syncConflict": "Conflict",
+  "@syncConflict": {
+    "description": "Presentation resource: syncConflict."
+  },
+  "syncRejected": "Rejected / review required",
+  "@syncRejected": {
+    "description": "Presentation resource: syncRejected."
+  },
+  "syncConfirmed": "Local confirmation status",
+  "@syncConfirmed": {
+    "description": "Presentation resource: syncConfirmed."
+  },
+  "syncBlockedDetail": "Backend contracts and access are not available. Data stays local.",
+  "@syncBlockedDetail": {
+    "description": "Presentation resource: syncBlockedDetail."
+  },
+  "syncPendingDetail": "Pending status is recorded locally; dispatch is disabled.",
+  "@syncPendingDetail": {
+    "description": "Presentation resource: syncPendingDetail."
+  },
+  "syncInFlightDetail": "Claim recorded locally. Do not repeat the operation before its outcome is known.",
+  "@syncInFlightDetail": {
+    "description": "Presentation resource: syncInFlightDetail."
+  },
+  "syncRetryScheduledDetail": "The local schedule is not executed. Retry only operations confirmed not to have been applied.",
+  "@syncRetryScheduledDetail": {
+    "description": "Presentation resource: syncRetryScheduledDetail."
+  },
+  "syncUnknownOutcomeDetail": "Authoritative reconciliation required. Do not resend manually.",
+  "@syncUnknownOutcomeDetail": {
+    "description": "Presentation resource: syncUnknownOutcomeDetail."
+  },
+  "syncConflictDetail": "Conflict review against server data required.",
+  "@syncConflictDetail": {
+    "description": "Presentation resource: syncConflictDetail."
+  },
+  "syncRejectedDetail": "Review required before creating a corrective operation.",
+  "@syncRejectedDetail": {
+    "description": "Presentation resource: syncRejectedDetail."
+  },
+  "syncConfirmedDetail": "Simulated status recorded; not server confirmation or proof of physical GPS execution.",
+  "@syncConfirmedDetail": {
+    "description": "Presentation resource: syncConfirmedDetail."
+  },
+  "syncHeading": "Synchronization center",
+  "@syncHeading": {
+    "description": "Presentation resource: syncHeading."
+  },
+  "dispatchDisabled": "Dispatch disabled",
+  "@dispatchDisabled": {
+    "description": "Presentation resource: dispatchDisabled."
+  },
+  "dispatchDemoNotice": "Demo mode has no FMS adapter. No data is sent.",
+  "@dispatchDemoNotice": {
+    "description": "Presentation resource: dispatchDemoNotice."
+  },
+  "syncStale": "Local list is outdated. Refresh before opening records.",
+  "@syncStale": {
+    "description": "Presentation resource: syncStale."
+  },
+  "syncLocalNotice": "All statuses come from demo records; there is no evidence of dispatch or device execution.",
+  "@syncLocalNotice": {
+    "description": "Presentation resource: syncLocalNotice."
+  },
+  "syncFilter": "Filter status",
+  "@syncFilter": {
+    "description": "Presentation resource: syncFilter."
+  },
+  "allStatuses": "All statuses",
+  "@allStatuses": {
+    "description": "Presentation resource: allStatuses."
+  },
+  "showAllStatuses": "Show all statuses",
+  "@showAllStatuses": {
+    "description": "Presentation resource: showAllStatuses."
+  },
+  "syncEmpty": "No local operations yet.",
+  "@syncEmpty": {
+    "description": "Presentation resource: syncEmpty."
+  },
+  "syncEmptyFilter": "No operations for this status.",
+  "@syncEmptyFilter": {
+    "description": "Presentation resource: syncEmptyFilter."
+  },
+  "localSession": "Local session",
+  "@localSession": {
+    "description": "Presentation resource: localSession."
+  },
+  "syncInconsistent": "Local record inconsistent. Review required; it cannot be treated as successful.",
+  "@syncInconsistent": {
+    "description": "Presentation resource: syncInconsistent."
+  },
+  "invalidValue": "invalid",
+  "@invalidValue": {
+    "description": "Presentation resource: invalidValue."
+  },
+  "openWorkRecord": "View work record",
+  "@openWorkRecord": {
+    "description": "Presentation resource: openWorkRecord."
+  },
+  "activityCount": "Work records: {count}",
+  "@activityCount": {
+    "description": "Presentation resource: activityCount.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "updatedUtc": "Updated (UTC): {date}",
+  "@updatedUtc": {
+    "description": "Presentation resource: updatedUtc.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "syncSummary": "Blocked: {blocked} · Reconciliation required: {review} · Local confirmation status: {confirmed}",
+  "@syncSummary": {
+    "description": "Presentation resource: syncSummary.",
+    "placeholders": {
+      "blocked": {
+        "type": "String"
+      },
+      "review": {
+        "type": "String"
+      },
+      "confirmed": {
+        "type": "String"
+      }
+    }
+  },
+  "syncStatusCount": "{status} ({count})",
+  "@syncStatusCount": {
+    "description": "Presentation resource: syncStatusCount.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAttempts": "Local attempts: {count}",
+  "@syncAttempts": {
+    "description": "Presentation resource: syncAttempts.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "syncScheduleUtc": "Recorded schedule (UTC, not executed): {date}",
+  "@syncScheduleUtc": {
+    "description": "Presentation resource: syncScheduleUtc.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

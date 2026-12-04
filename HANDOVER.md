@@ -153,3 +153,6 @@ Read docs/LOCALIZATION.md and DESIGN_SYSTEM.md. RoutedApp installs generated loc
 
 ## Checkpoint 043 — ESA-09.4A authored, ESA-09.4B next
 Read docs/LOCALIZATION.md and DESIGN_SYSTEM.md. Auth preview and dashboard/nav migrated; shared label functions accept explicit generated strings with temporary ID fallback for unmigrated consumers. Next inventory, activity, scanner and Sync Center localization/components; preserve scan and outbox restrictions. Then work editor, fuel/assignment standalone, confirmations and formatting review. Update standalone widget fixtures with ID locale/delegates. No generator output, tests/analyzer/build/CI/live API. ESA-09.4 not complete.
+
+## Checkpoint 044 — ESA-09.4B authored, ESA-09.4C next
+Read docs/LOCALIZATION.md and DESIGN_SYSTEM.md. Inventory/detail, activity, scanner/resolution and Sync Center localized. Explicit UTC for displayed work/schedule timestamps; no identifier translation or dispatch. Next work editor, fuel/assignment standalone views, confirmation and numeric/semantic review. Keep persisted keys/measurements unchanged, update fixtures with delegates. No test/analyzer/build/codegen/CI/live API. ESA-09.4 not complete.

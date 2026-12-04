@@ -1,3 +1,7 @@
+import '../l10n/generated/app_localizations.dart';
+import '../core/design_system/components/app_message.dart';
+import '../core/design_system/components/app_section_header.dart';
+import '../core/design_system/theme/app_semantic_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../core/domain/result/result.dart';
@@ -33,8 +37,8 @@ class _ScanResolutionScreenState extends State<ScanResolutionScreen> {
       ScanResolution resolution, WorkKind kind) {
     if (!mounted || _returning || ModalRoute.of(context)?.isCurrent != true) return;
     if (!identical(cubit.state, state) || cubit.isClosed) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
-        content: Text('Inventory berubah. Periksa pilihan kembali.'),
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+        content: Text(AppLocalizations.of(context).scanInventoryChanged),
       ));
       return;
     }
@@ -48,14 +52,15 @@ class _ScanResolutionScreenState extends State<ScanResolutionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
     final cubit = context.watch<InventoryCubit>();
     final state = cubit.state;
     final result = resolveDemoScan(raw: widget.identifier,
       entries: state.entries, canSelect: state.canSelect);
     if (result is! Ok<ScanResolution>) {
-      return Scaffold(appBar: AppBar(title: const Text('Identifikasi perangkat')),
-        body: const SafeArea(child: Padding(padding: EdgeInsets.all(16),
-          child: Text('Identifier tidak valid. Kembali dan scan ulang.'))));
+      return Scaffold(appBar: AppBar(title: Text(strings.identifyDevice)),
+        body: SafeArea(child: Padding(padding: const EdgeInsets.all(16),
+          child: Text(strings.scanInvalidReturn))));
     }
     final resolution = result.value;
     final chosenId = identical(_chosenSnapshot, state) ? _chosenId : null;
@@ -63,22 +68,23 @@ class _ScanResolutionScreenState extends State<ScanResolutionScreen> {
     final ready = selected is Ok<InventoryEntry?>;
     final chosen = selected is Ok<InventoryEntry?> ? selected.value : null;
     final message = switch (resolution.kind) {
-      ScanMatchKind.unavailable => 'Inventory belum dapat dipastikan.',
-      ScanMatchKind.noMatch => 'Tidak ditemukan exact match pada inventory contoh.',
-      ScanMatchKind.unique => 'Satu kecocokan lokal ditemukan.',
-      ScanMatchKind.ambiguous => 'Beberapa kecocokan ditemukan. Pilih site yang tepat.',
-      ScanMatchKind.inconsistent => 'Referensi inventory tidak konsisten. Muat ulang atau catat manual.',
+      ScanMatchKind.unavailable => strings.scanUnavailable,
+      ScanMatchKind.noMatch => strings.scanNoMatch,
+      ScanMatchKind.unique => strings.scanUnique,
+      ScanMatchKind.ambiguous => strings.scanAmbiguous,
+      ScanMatchKind.inconsistent => strings.scanInconsistent,
     };
-    return Scaffold(appBar: AppBar(title: const Text('Identifikasi perangkat')),
+    return Scaffold(appBar: AppBar(title: Text(strings.identifyDevice)),
       body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
         child: ListView(padding: const EdgeInsets.all(16), children: [
         Text(resolution.identifier, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
-        Text(message),
-        const Text('Kecocokan lokal bukan verifikasi server atau bukti perangkat terhubung.'),
+        AppMessage(message: message, tone: resolution.kind == ScanMatchKind.unique ? AppTone.info : AppTone.warning,
+          icon: resolution.kind == ScanMatchKind.unique ? Icons.info_outline : Icons.warning_amber),
+        Text(strings.scanLocalNotice),
         if (state.busy) const LinearProgressIndicator(),
         if ((!state.canSelect || resolution.kind == ScanMatchKind.inconsistent) && !state.busy)
-          OutlinedButton(onPressed: cubit.refresh, child: const Text('Muat ulang inventory')),
+          OutlinedButton(onPressed: cubit.refresh, child: Text(strings.refreshInventory)),
         for (final entry in resolution.matches)
           Card(child: ListTile(
             leading: Icon(chosen?.id == entry.id ? Icons.check_circle : Icons.radio_button_unchecked),
@@ -90,17 +96,17 @@ class _ScanResolutionScreenState extends State<ScanResolutionScreen> {
             }),
           )),
         CheckboxListTile(contentPadding: EdgeInsets.zero, value: _manual,
-          title: const Text('Gunakan identifier tanpa referensi inventory'),
-          subtitle: const Text('Dicatat sebagai identitas yang belum diverifikasi.'),
+          title: Text(strings.scanWithoutReference),
+          subtitle: Text(strings.scanUnverified),
           onChanged: (value) => setState(() {
             _manual = value ?? false;
             _chosenId = null;
             _chosenSnapshot = null;
           })),
         const SizedBox(height: 16),
-        Text('Pilih pekerjaan', style: Theme.of(context).textTheme.titleLarge),
+        AppSectionHeader(title: strings.chooseWork),
         for (final kind in WorkKind.values)
-          Card(child: ListTile(leading: Icon(kindIcon(kind)), title: Text(kindLabel(kind)),
+          Card(child: ListTile(leading: Icon(kindIcon(kind)), title: Text(kindLabel(kind, strings: strings)),
             enabled: ready, onTap: !ready ? null : () => _select(cubit, state, resolution, kind))),
       ]))));
   }
