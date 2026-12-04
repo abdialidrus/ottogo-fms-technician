@@ -62,4 +62,4 @@ Batch 05 standalone assignment history view and deferred contract/widget test so
 
 Batch 07 Fuel Calibration: scoped read contracts, snapshot interface, local point draft and mutation payload/result models authored; no operational routing, persistence or dispatch. See docs/FUEL_CALIBRATION_CONTRACT.md.
 
-Batch 07 adaptive local point editor and synthetic deferred contract/widget tests authored; standalone only. No real data persistence, dispatch, or operational route. Next proposed discovery Batch 08.
+Batch 07 adaptive local point editor and synthetic deferred contract/widget tests authored; standalone only. No real data persistence, dispatch, or operational route. Batch 08 Device Diagnostics & Maintenance is deferred (Checkpoint 021). Next proposed discovery is Batch 09 Secure Commands, subject to scope confirmation. Offline synchronization remains required.
