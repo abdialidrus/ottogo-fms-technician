@@ -57,3 +57,5 @@ Adaptive widget test sources: test/adaptive_layout_test.dart (21 viewport/scale 
 Batch 05 assignment contract foundation: docs/DEVICE_ASSIGNMENT_CONTRACT.md. Guarded history adapter, intent and result models authored; no mutation dispatch or trusted history-ID resolver yet.
 
 Batch 05 standalone assignment history view and deferred contract/widget test sources authored. Operational routing, durable intents and mutation execution pending.
+
+**Scope update (Checkpoint 018):** Device Configuration is excluded. Existing sensor/config response fields remain read-only. Next API discovery: Batch 07 Fuel Calibration (Batch 06 skipped). See PROJECT_STATUS.md and HANDOVER.md for the current scope and execution gates.

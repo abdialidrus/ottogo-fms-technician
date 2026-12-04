@@ -59,3 +59,13 @@ Read docs/DEVICE_ASSIGNMENT_CONTRACT.md. Numeric history identifiers must remain
 
 ## Checkpoint 017
 Batch 05 contract/read/intent and standalone adaptive history presentation authored; test sources NOT TESTED. Next Batch 06 Device Configuration: request actual endpoint list and confirm scope. Do not enable attach/detach/sync or history routing until concurrency, authorization, mapping and persistence gates resolved. No global history. Continue phone/tablet portrait criteria.
+
+## Checkpoint 018 — current direction (supersedes earlier next-batch instructions)
+
+## Scope decision — Device Configuration excluded (2026-12-04)
+
+User explicitly excludes Device Configuration from the Technician application. Do not implement device parameter editing, sensor/channel configuration, data-acquisition configuration, Teltonika configuration, or corresponding mutation endpoints/screens. Keep existing config/sensors response models as read-only context for authorized diagnostics and fuel calibration; their presence does not authorize configuration changes. Existing local work notes are documentation only, not device configuration execution. Review wording in future installation UI to avoid implying an in-app configuration action. Fuel calibration remains in scope; its exact read/write contracts and any separately necessary fuel-specific settings require explicit scope confirmation. Vehicle assignment and odometer sync remain within their previously approved scope and execution gates; no change to security, offline-first, phone/tablet portrait requirements or deferred local testing policy.
+
+Preserve historical batch numbers for traceability: Batch 06 Device Configuration is excluded, not pending. Next active discovery is Batch 07 Fuel Calibration, followed by proposed Batch 08 Device Diagnostics & Maintenance, Batch 09 Secure Commands, and Batch 10 Offline Synchronization. Detailed scope of remaining discovery batches is not pre-approved. Five of nine retained batches have contract examples; this is discovery progress, not implementation completion.
+
+Request the Swagger Fuel - Calibration endpoint list first. Do not request Device Configuration contracts. No source or test changes in this checkpoint.

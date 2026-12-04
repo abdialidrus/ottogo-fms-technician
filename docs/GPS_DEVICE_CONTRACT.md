@@ -17,3 +17,5 @@ Data-only pagination lacks total/limit/page response. Stage sequential pages unt
 Remaining: runtime pagination, ordering stability, caps, scope of unassigned/central stock, actual technician permission mapping, externalId semantics, nullable variants, encrypted persistence, session generation coordination, rate limiting. Next Batch 05 Vehicle Device Assignment.
 
 Batch 05 sync-odometer documentation clarifies devices.sim_number is ICCID for 1GLOBAL SMS targeting; retain string, do not format as phone number. Other providers/identifier semantics remain unverified.
+
+Scope update (Checkpoint 018): config and sensors are read-only API context. Device Configuration, Data Acquisition Configuration and Teltonika parameter editing are excluded; no corresponding write endpoints or UI should be introduced.

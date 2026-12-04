@@ -5,11 +5,11 @@
 | Milestone | Status |
 | --- | --- |
 | M0 | New main baseline initialized; native bootstrap script authored; toolchain, generated native platform files, dependency lockfile and builds pending local verification |
-| M1 | Product direction confirmed; Batch 01 auth and Batch 02 master data examples received; Batch 03 vehicle examples received; Batch 04 GPS examples received; assignment contracts pending |
+| M1 | Product direction confirmed; Batch 01 auth and Batch 02 master data examples received; Batch 03 vehicle examples received; Batch 04 GPS and Batch 05 assignment examples received; next Batch 07 fuel calibration discovery |
 | M2 | Provider shell/theme and locked-by-default demo entry implemented; isolated online auth preview implemented; production authorization, encrypted scoped storage pending |
 | M3 | Demo SQLite work session store and transactional outbox implemented; no server push/pull, scope security, retry, ID mapping or conflict resolution |
 | M4 | Synthetic vehicle inventory read-only search/detail/picker; vehicle read adapter and meter contracts authored; operational integration pending |
-| M5 | Synthetic local GPS inventory read-only search/detail/picker; scanner and manual identifier input retained; GPS read contracts authored; assignment/configuration and operational integration pending |
+| M5 | Synthetic local GPS inventory read-only search/detail/picker; scanner and manual identifier input retained; GPS read contracts authored; assignment foundation authored; operational integration pending; Device Configuration excluded |
 | M6 | Initial local installation/maintenance notes and calibration capture, draft/resume, local completion implemented; structured checklists, SOP, diagnostics and server records pending |
 | M7 | Initial home, activity and sync queue UI implemented; full app shell and field hardening pending |
 | M8 | NOT STARTED |
@@ -97,3 +97,11 @@ Demo schema upgraded from v1 to v2 (inventory). Local inventory edits are not se
 ## Checkpoint 017 — adaptive history presentation and deferred tests
 
 - Added standalone read-only assignment history view with responsive cards, explicit unverified completeness and separate assignment/master status, without showing SIM identifier. No route or live wiring. Added contract/intent tests and six portrait viewport/text-scale widget cases. No execution. Batch 05 foundation authored; next Batch 06 discovery. Mutation dispatch, durable local intents, trusted numeric mapping and operational UI remain blocked/pending.
+
+## Checkpoint 018 — scope rebaseline (documentation only)
+
+## Scope decision — Device Configuration excluded (2026-12-04)
+
+User explicitly excludes Device Configuration from the Technician application. Do not implement device parameter editing, sensor/channel configuration, data-acquisition configuration, Teltonika configuration, or corresponding mutation endpoints/screens. Keep existing config/sensors response models as read-only context for authorized diagnostics and fuel calibration; their presence does not authorize configuration changes. Existing local work notes are documentation only, not device configuration execution. Review wording in future installation UI to avoid implying an in-app configuration action. Fuel calibration remains in scope; its exact read/write contracts and any separately necessary fuel-specific settings require explicit scope confirmation. Vehicle assignment and odometer sync remain within their previously approved scope and execution gates; no change to security, offline-first, phone/tablet portrait requirements or deferred local testing policy.
+
+Preserve historical batch numbers for traceability: Batch 06 Device Configuration is excluded, not pending. Next active discovery is Batch 07 Fuel Calibration, followed by proposed Batch 08 Device Diagnostics & Maintenance, Batch 09 Secure Commands, and Batch 10 Offline Synchronization. Detailed scope of remaining discovery batches is not pre-approved. Five of nine retained batches have contract examples; this is discovery progress, not implementation completion.
