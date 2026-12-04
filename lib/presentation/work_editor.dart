@@ -144,12 +144,12 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
 
   Future<bool> _persist({bool complete = false, bool close = false}) async {
     if (_writing || _readOnly || !mounted) return false;
-    _timer?.cancel();
     final snapshot = _snapshot();
     if (complete) {
       final errors = completionIssues(snapshot);
       if (errors.isNotEmpty) { _message(errors.map((issue) => completionIssueLabel(issue, AppLocalizations.of(context))).join('\n')); return false; }
     }
+    _timer?.cancel();
     final generation = _editGeneration;
     setState(() { _writing = true; _closing = close; _saveError = null; _uncertainSave = false; });
     final bloc = context.read<DemoWorkBloc>();
@@ -189,7 +189,7 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
   }
 
   Future<void> _leave() async {
-    if (_writing || _closing || _allowPop) return;
+    if (_writing || _closing || _allowPop || _confirming) return;
     if (_dirty || _saveError != null || _uncertainSave) await _persist(close: true);
   }
 

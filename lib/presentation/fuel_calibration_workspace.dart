@@ -170,4 +170,5 @@ class _MeasurementDialogState extends State<_MeasurementDialog> {
           mv:_parse(_mv.text)!,liters:_parse(_liters.text)!.toDouble()));
       },child:Text(strings.fuelRecordLocal)),
     ]);
+  }
 }

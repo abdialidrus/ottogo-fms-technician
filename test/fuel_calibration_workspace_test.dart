@@ -47,4 +47,32 @@ void main(){
       });
     }
   }
+  testWidgets('English workspace keeps precise values and accepts comma input', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var draft = fixture();
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: StatefulBuilder(builder: (context, setState) =>
+        FuelCalibrationWorkspace(draft: draft, onChanged: (value) => setState(() => draft = value)))),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Fuel calibration'), findsOneWidget);
+    final add = find.text('Add local point');
+    await tester.scrollUntilVisible(add, 150);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '1500');
+    await tester.enterText(find.byType(TextFormField).at(1), '20,500001');
+    await tester.tap(find.text('Record locally'));
+    await tester.pumpAndSettle();
+    expect(draft.additions.single.liters, 20.500001);
+    expect(draft.original.points.single.liters, 12.5);
+    expect(tester.takeException(), isNull);
+  });
+
 }
