@@ -162,3 +162,6 @@ Read docs/DOCUMENTS_PRODUCT_SCOPE.md and DOCUMENTS_API_DISCOVERY.md first. User 
 
 ## Checkpoint 046 — ESA-09.4C authored, ESA-10 next
 Read LOCALIZATION.md/DESIGN_SYSTEM.md and approved DOCUMENTS_PRODUCT_SCOPE.md. Field editor and fuel consumers migrated; typed issue/warning labels, legacy regression wrappers and stored keys preserved. Explicit work completion confirmation with generation check. No assignment history UI existed. Six tests authored, NOT TESTED; dedicated interaction tests and local acceptance pending. Next ESA-10 quality tooling, then DOC-03A mock Documents. No tests/analyzer/build/codegen/CI/live API.
+
+## Checkpoint 047 — ESA-10A authored, ESA-10B next
+Read docs/LOCAL_VERIFICATION.md and TOOLCHAIN.md, standard §12–13. Mandatory verifier and fixture sources authored, no execution. Next ESA-10B native validator (development .invalid origin, APK/app metadata, platform-specific preflight, native drift, fresh artifact backups and recovery), reuse verifier once, add command-log fixture checks. No real lockfile/generated/native source yet. Then DOC-03A mock Documents per approved scope. No tests/analyzer/build/codegen/CI/live API.

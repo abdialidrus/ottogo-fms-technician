@@ -63,3 +63,5 @@ Checkpoint 030: go_router ^18.1.4 introduced; see ROUTING_BOOTSTRAP.md for nativ
 Checkpoint 031: bloc_concurrency ^0.3.1 introduced for DemoWorkBloc sequential event bucket; direct Provider constraint removed after consumer migration. Actual transitive graph/lockfile pending.
 
 Checkpoint 042: added SDK flutter_localizations and intl ^0.20.2, flutter.generate=true, l10n.yaml. Real fvm flutter gen-l10n output under lib/l10n/generated must be generated and reviewed locally; generated imports unresolved until then. No lockfile or generated source fabricated. See LOCALIZATION.md.
+
+Checkpoint 047: mandatory local verifier authored (scripts/verify.sh). Requires reviewed committed real lockfile and generated sources; see LOCAL_VERIFICATION.md. No local execution. ESA-10B native validator next.

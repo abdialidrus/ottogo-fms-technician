@@ -90,3 +90,5 @@ Checkpoint 044: ESA-09.4B field consumers authored; ESA-09.4C remains pending. N
 Checkpoint 045: DOC-01 scope approved; Batch 11 actual API discovery deferred, mock-first route documented separately. ESA-09.4C and ESA-10 remain next for original engineering adoption, then DOC-03A/04A demo slices. See DOCUMENTS_PRODUCT_SCOPE.md and DOCUMENTS_API_DISCOVERY.md. No dependencies or executable feature added; local acceptance pending.
 
 Checkpoint 046: ESA-09.4C field editor consumers authored; ESA-09 source authoring complete, local acceptance OPEN. Next ESA-10 quality tooling and handover, then DOC-03A synthetic Documents. No runtime validation.
+
+Checkpoint 047: ESA-10A mandatory quality gate authored, fixture methods written but NOT TESTED. ESA-10 remains open until ESA-10B source delivery; actual acceptance remains deferred. Next DOC-03A after ESA-10B.
