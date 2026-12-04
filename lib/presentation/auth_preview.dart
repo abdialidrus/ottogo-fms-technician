@@ -18,7 +18,9 @@ class AuthPreviewApp extends StatelessWidget {
       return bloc;
     },
     child: RoutedApp(
-      title: 'FMS Technician — Auth Preview', theme: AppTheme.light, darkTheme: AppTheme.dark,
+      title: 'FMS Technician — Auth Preview',
+      localizedTitle: (strings) => strings.authPreviewTitle,
+      theme: AppTheme.light, darkTheme: AppTheme.dark,
       home: const _AuthScreen(),
     ),
   );

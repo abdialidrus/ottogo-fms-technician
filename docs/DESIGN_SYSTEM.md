@@ -20,3 +20,6 @@ Baseline ba4de7107ee01bd6c79d3ec8bec51211d698eb53. Authored, NOT TESTED. Eight c
 - Decorative icons excluded from semantics; no fixed content heights, no global scaling override. 14 authored widget cases covering callbacks, disabled/loading, 320dp/2x, both themes, semantic labels, optional actions, header thresholds, dialog dismissal and long content. Actual screen reader, nonlinear scaler test, native focus and rendered accessibility remain pending. Test source is not runtime evidence.
 - Components are foundations only, not wired across existing screens until ESA-09.4. Indonesian/English caller resources follow ESA-09.3; no hardcoded user-visible copy in components. No operational route, permissions, storage or networking changes.
 Next ESA-09.3 native gen-l10n ID/EN scaffolding and locale resolution; no fabricated generated output. No tests/analyzer/build/dependency resolution/codegen/CI/live API.
+
+## ESA-09.3 — Native localization (Checkpoint 042)
+See LOCALIZATION.md: ID/EN ARB and generator configuration, ordered locale resolution, localized locked/startup/error shells, presentation formatting helpers. 12 tests authored, NOT TESTED. Generated sources deliberately absent; full feature localization and component consumers next ESA-09.4.

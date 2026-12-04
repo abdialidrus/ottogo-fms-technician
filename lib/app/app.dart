@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../presentation/app.dart';
+import '../l10n/locked_reason.dart';
 import 'di/app_dependencies.dart';
 
 /// Owns the configured (but still locked) composition. No API resolution,
@@ -58,6 +59,6 @@ final class _ConfiguredAppState extends State<ConfiguredApp> {
 
   @override
   Widget build(BuildContext context) => const LockedApp(
-    message: 'Akses operasional belum tersedia. Integrasi sesi dan penyimpanan aman belum diaktifkan.',
+    reason: LockedReason.operational,
   );
 }

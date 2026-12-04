@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../presentation/app.dart';
+import '../l10n/locked_reason.dart';
 import 'app.dart';
 import 'config/app_config.dart';
 import 'config/app_environment.dart';
@@ -24,7 +25,7 @@ Future<void> bootstrap(AppEnvironment environment) async {
       authPreview: const bool.fromEnvironment('FMS_AUTH_PREVIEW'),
     );
   } on ArgumentError {
-    runApp(const LockedApp(message: 'Konfigurasi aplikasi tidak valid.'));
+    runApp(const LockedApp(reason: LockedReason.invalidConfig));
     return;
   }
   final AppDependencies dependencies;
@@ -33,7 +34,7 @@ Future<void> bootstrap(AppEnvironment environment) async {
   } on Object {
     // Safe startup gate; initialization cleanup is owned by AppDependencies.
     // Never display or log the raw exception here.
-    runApp(const LockedApp(message: 'Aplikasi tidak dapat disiapkan.'));
+    runApp(const LockedApp(reason: LockedReason.startupFailed));
     return;
   }
   runApp(ConfiguredApp(dependencies: dependencies));

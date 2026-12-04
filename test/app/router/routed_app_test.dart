@@ -11,6 +11,8 @@ Widget app({String title = 'FMS Technician'}) => RoutedApp(
 
 void main() {
   testWidgets('unknown route does not display URI or raw exception', (tester) async {
+    tester.binding.platformDispatcher.localesTestValue = const [Locale('id', 'ID')];
+    addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     final router = GoRouter.of(tester.element(find.text('Synthetic home')));

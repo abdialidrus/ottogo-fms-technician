@@ -13,6 +13,7 @@ import '../presentation/auth_preview.dart';
 import '../data/sqlite_work_repository.dart';
 import '../domain/inventory.dart';
 import '../presentation/app.dart';
+import '../l10n/locked_reason.dart';
 import '../features/work_sessions/data/legacy_demo_work_repository.dart';
 import '../features/work_sessions/domain/demo_work_usecases.dart';
 import '../features/work_sessions/presentation/bloc/demo_work_bloc.dart';
@@ -38,12 +39,12 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
         return AuthBloc(repository: repository);
       }));
     } catch (_) {
-      runApp(const LockedApp(message: 'Konfigurasi HTTPS API belum valid.'));
+      runApp(const LockedApp(reason: LockedReason.invalidOrigin));
     }
     return;
   }
   if (mode != LegacyLaunchMode.demo) {
-    runApp(const LockedApp(message: 'Akses operasional belum tersedia. Pilih mode development secara eksplisit.'));
+    runApp(const LockedApp(reason: LockedReason.explicitDevelopment));
     return;
   }
   try {
@@ -81,6 +82,6 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
       ),
     ));
   } catch (_) {
-    runApp(const LockedApp(message: 'Penyimpanan lokal tidak dapat dibuka. Buka ulang aplikasi.'));
+    runApp(const LockedApp(reason: LockedReason.storageFailed));
   }
 }

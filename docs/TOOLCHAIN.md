@@ -61,3 +61,5 @@ Checkpoint 029: bloc ^9.2.2 and flutter_bloc ^9.1.2 added for InventoryCubit; bl
 Checkpoint 030: go_router ^18.1.4 introduced; see ROUTING_BOOTSTRAP.md for native flavor/scheme plan and configured-entry commands. Actual native platform source remains absent and must be generated/reviewed locally.
 
 Checkpoint 031: bloc_concurrency ^0.3.1 introduced for DemoWorkBloc sequential event bucket; direct Provider constraint removed after consumer migration. Actual transitive graph/lockfile pending.
+
+Checkpoint 042: added SDK flutter_localizations and intl ^0.20.2, flutter.generate=true, l10n.yaml. Real fvm flutter gen-l10n output under lib/l10n/generated must be generated and reviewed locally; generated imports unresolved until then. No lockfile or generated source fabricated. See LOCALIZATION.md.

@@ -147,3 +147,6 @@ Read docs/DESIGN_SYSTEM.md and engineering standard section 9. FMS existing teal
 
 ## Checkpoint 041 — ESA-09.2 authored, ESA-09.3 next
 Read docs/DESIGN_SYSTEM.md and engineering standard sections 9.2–9.3. Eight reusable components authored; caller owns all localized text, state and permissions. Next Flutter-native ID/EN ARB/gen-l10n, ordered device locale matching with ID fallback; no generated placeholders, actual generation deferred to local MacBook. Consumer migration follows ESA-09.4. No tests/analyzer/build/generation/dependency resolution/CI/live API. Native/DI/lockfile and operational gates unchanged.
+
+## Checkpoint 042 — ESA-09.3 authored, ESA-09.4 next
+Read docs/LOCALIZATION.md and DESIGN_SYSTEM.md. RoutedApp installs generated localization delegates, ID fallback, safe LockedReason messages. Generated app_localizations.dart intentionally absent, additional compile prerequisite; no fake generation. Next localize feature screens and integrate standard components, preserve existing semantics/test fixtures, explicit timezone/precision. No tests/analyzer/build/codegen/dependency resolution/CI/live API. DI/lockfile/native and operational gates unchanged.

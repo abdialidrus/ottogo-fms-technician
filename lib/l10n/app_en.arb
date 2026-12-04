@@ -1,0 +1,47 @@
+{
+  "@@locale": "en",
+  "appTitle": "FMS Technician",
+  "@appTitle": {
+    "description": "Product name, do not translate."
+  },
+  "authPreviewTitle": "FMS Technician — Auth preview",
+  "@authPreviewTitle": {
+    "description": "Title of the explicit debug authentication preview."
+  },
+  "lockedDefault": "Authentication integration is not available yet. Use demonstration mode with synthetic data only.",
+  "@lockedDefault": {
+    "description": "Default locked shell explanation."
+  },
+  "lockedInvalidConfig": "The application configuration is invalid.",
+  "@lockedInvalidConfig": {
+    "description": "Safe configured bootstrap error; do not include raw configuration."
+  },
+  "lockedStartupFailed": "The application could not be initialized.",
+  "@lockedStartupFailed": {
+    "description": "Safe startup failure, without raw exception."
+  },
+  "lockedOperational": "Operational access is not available yet. Session integration and secure storage have not been enabled.",
+  "@lockedOperational": {
+    "description": "Configured shell remains locked."
+  },
+  "lockedInvalidOrigin": "The HTTPS API configuration is not valid.",
+  "@lockedInvalidOrigin": {
+    "description": "Safe debug authentication origin error."
+  },
+  "lockedExplicitDevelopment": "Operational access is not available yet. Explicitly select development mode.",
+  "@lockedExplicitDevelopment": {
+    "description": "Default legacy launch is locked."
+  },
+  "lockedStorageFailed": "Local storage could not be opened. Reopen the application.",
+  "@lockedStorageFailed": {
+    "description": "Safe demo storage startup failure."
+  },
+  "routeUnavailable": "This page is unavailable.",
+  "@routeUnavailable": {
+    "description": "Unknown route; never include requested URI or error."
+  },
+  "backToHome": "Back to home",
+  "@backToHome": {
+    "description": "Return to the composed home route."
+  }
+}

@@ -181,3 +181,6 @@ FMS-specific Material3 light/dark themes, semantic ThemeExtension, centralized s
 
 ## Checkpoint 041 — ESA-09.2 reusable presentation components authored
 Eight standard components implemented with caller-owned labels/callbacks, native interaction states, semantic colors, responsive section header and explicit confirmation. 14 widget test cases authored, NOT TESTED. No dependencies or operational scope changes. See docs/DESIGN_SYSTEM.md. Next ESA-09.3 localization.
+
+## Checkpoint 042 — ESA-09.3 native localization authored
+ID/EN ARB (11 paired resources), gen-l10n config, SDK localization/intl manifest, ordered locale resolution, localized startup/locked/error shells, formatting helpers. 12 tests authored, NOT TESTED. Generated localization source missing pending real generation; no operational access or backend changes. See docs/LOCALIZATION.md. Next ESA-09.4 consumer migration.

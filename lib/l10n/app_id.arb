@@ -1,0 +1,47 @@
+{
+  "@@locale": "id",
+  "appTitle": "FMS Technician",
+  "@appTitle": {
+    "description": "Product name, do not translate."
+  },
+  "authPreviewTitle": "FMS Technician — Pratinjau autentikasi",
+  "@authPreviewTitle": {
+    "description": "Title of the explicit debug authentication preview."
+  },
+  "lockedDefault": "Integrasi autentikasi belum tersedia. Gunakan mode demonstrasi hanya dengan data sintetis.",
+  "@lockedDefault": {
+    "description": "Default locked shell explanation."
+  },
+  "lockedInvalidConfig": "Konfigurasi aplikasi tidak valid.",
+  "@lockedInvalidConfig": {
+    "description": "Safe configured bootstrap error; do not include raw configuration."
+  },
+  "lockedStartupFailed": "Aplikasi tidak dapat disiapkan.",
+  "@lockedStartupFailed": {
+    "description": "Safe startup failure, without raw exception."
+  },
+  "lockedOperational": "Akses operasional belum tersedia. Integrasi sesi dan penyimpanan aman belum diaktifkan.",
+  "@lockedOperational": {
+    "description": "Configured shell remains locked."
+  },
+  "lockedInvalidOrigin": "Konfigurasi HTTPS API belum valid.",
+  "@lockedInvalidOrigin": {
+    "description": "Safe debug authentication origin error."
+  },
+  "lockedExplicitDevelopment": "Akses operasional belum tersedia. Pilih mode development secara eksplisit.",
+  "@lockedExplicitDevelopment": {
+    "description": "Default legacy launch is locked."
+  },
+  "lockedStorageFailed": "Penyimpanan lokal tidak dapat dibuka. Buka ulang aplikasi.",
+  "@lockedStorageFailed": {
+    "description": "Safe demo storage startup failure."
+  },
+  "routeUnavailable": "Halaman tidak tersedia.",
+  "@routeUnavailable": {
+    "description": "Unknown route; never include requested URI or error."
+  },
+  "backToHome": "Kembali ke beranda",
+  "@backToHome": {
+    "description": "Return to the composed home route."
+  }
+}

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/locale_resolution.dart';
 import 'app_router.dart';
 
 /// Route owner for one immutable launch composition. Do not switch mode
@@ -11,11 +13,13 @@ final class RoutedApp extends StatefulWidget {
     required this.theme,
     required this.home,
     this.darkTheme,
+    this.localizedTitle,
     this.themeMode = ThemeMode.system,
     super.key,
   });
 
   final String title;
+  final String Function(AppLocalizations)? localizedTitle;
   final ThemeData theme;
   final ThemeData? darkTheme;
   final ThemeMode themeMode;
@@ -43,6 +47,12 @@ final class _RoutedAppState extends State<RoutedApp> {
   @override
   Widget build(BuildContext context) => MaterialApp.router(
     title: widget.title,
+    onGenerateTitle: widget.localizedTitle == null
+        ? null
+        : (context) => widget.localizedTitle!(AppLocalizations.of(context)),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    localeListResolutionCallback: resolveAppLocale,
     theme: widget.theme,
     darkTheme: widget.darkTheme,
     themeMode: widget.themeMode,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import '../app/router/routed_app.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../l10n/locked_reason.dart';
 import '../core/design_system/theme/app_theme.dart';
 import '../domain/work_session.dart';
 import '../features/work_sessions/presentation/bloc/demo_work_bloc.dart';
@@ -22,16 +24,27 @@ import 'adaptive_layout.dart';
 ThemeData technicianTheme() => AppTheme.light;
 
 class LockedApp extends StatelessWidget {
-  const LockedApp({super.key, this.message =
-      'Integrasi autentikasi belum tersedia. Gunakan mode demonstrasi hanya dengan data sintetis.'});
-  final String message;
+  const LockedApp({super.key, this.reason = LockedReason.defaultLock, this.message});
+
+  final LockedReason reason;
+  /// Optional caller-localized override, retained for existing fixtures.
+  final String? message;
+
   @override
   Widget build(BuildContext context) => RoutedApp(
-    title: 'FMS Technician', theme: AppTheme.light, darkTheme: AppTheme.dark, home: Scaffold(
-      appBar: AppBar(title: const Text('FMS Technician')),
-      body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
-        child: ListView(padding: const EdgeInsets.all(24), children: [Text(message)]))),
-    ),
+    title: 'FMS Technician',
+    localizedTitle: (strings) => strings.appTitle,
+    theme: AppTheme.light, darkTheme: AppTheme.dark,
+    home: Builder(builder: (context) {
+      final strings = AppLocalizations.of(context);
+      return Scaffold(
+        appBar: AppBar(title: Text(strings.appTitle)),
+        body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
+          child: ListView(padding: const EdgeInsets.all(24), children: [
+            Text(message ?? lockedReasonMessage(strings, reason)),
+          ]))),
+      );
+    }),
   );
 }
 
@@ -39,7 +52,8 @@ class TechnicianApp extends StatelessWidget {
   const TechnicianApp({super.key});
   @override
   Widget build(BuildContext context) => RoutedApp(
-    title: 'FMS Technician', theme: AppTheme.light, darkTheme: AppTheme.dark,
+    title: 'FMS Technician', localizedTitle: (strings) => strings.appTitle,
+    theme: AppTheme.light, darkTheme: AppTheme.dark,
     home: const TechnicianShell(),
   );
 }

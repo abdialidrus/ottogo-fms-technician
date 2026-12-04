@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/generated/app_localizations.dart';
+
 /// Only the composed home is routable at this stage. No route parameters,
 /// deep-link dispatch, session redirects or operational routes are registered.
 /// The owner constructs this once and disposes it when unmounted.
@@ -18,8 +20,10 @@ class _UnavailableRoute extends StatelessWidget {
   const _UnavailableRoute();
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('FMS Technician')),
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    return Scaffold(
+    appBar: AppBar(title: Text(strings.appTitle)),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -28,16 +32,17 @@ class _UnavailableRoute extends StatelessWidget {
             shrinkWrap: true,
             padding: const EdgeInsets.all(24),
             children: [
-              const Text('Halaman tidak tersedia.'),
+              Text(strings.routeUnavailable),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => context.go('/'),
-                child: const Text('Kembali ke beranda'),
+                child: Text(strings.backToHome),
               ),
             ],
           ),
         ),
       ),
     ),
-  );
+    );
+  }
 }
