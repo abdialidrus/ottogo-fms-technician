@@ -99,3 +99,5 @@ Checkpoint 036 (ESA-08.5): guarded assignment history and local assignment/meter
 Checkpoint 037 (ESA-08.6): guarded fuel reads and in-memory typed draft/Cubit review authored; standalone adaptive panel, 14 test cases written, NOT TESTED. No mutation dispatch or durable storage. See docs/FUEL_CALIBRATION_MIGRATION.md. Next ESA-08.7.
 
 Checkpoint 038 (ESA-08.7): typed demo scan resolution and read-only Sync Center projection authored, 12 tests written, NOT TESTED. No dispatch or durable storage change. See docs/SCANNER_SYNC_MIGRATION.md. Next ESA-08.8.
+
+Checkpoint 039 (ESA-08.8): targeted architecture review and corrective refactors authored. ESA-08 source milestones 9/9; local acceptance OPEN. See docs/ESA08_ARCHITECTURE_REVIEW.md for retained legacy and known debt. Next ESA-09.1 design foundation. No runtime verification.

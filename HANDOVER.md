@@ -138,3 +138,6 @@ Read docs/FUEL_CALIBRATION_MIGRATION.md and FUEL_CALIBRATION_CONTRACT.md. Guarde
 
 ## Checkpoint 038 — ESA-08.7 authored, ESA-08.8 next
 Read docs/SCANNER_SYNC_MIGRATION.md and SYNC_PROTOCOL.md. Scanner and Sync Center remain synthetic-only, share existing inventory/work state owners; snapshot-bound selection and read-only projection. No dispatch/retry/reconcile action. Next ESA-08.8 audit architecture/legacy imports, compile-risk and verification debt, preserve contracts and regression evidence. Native/DI/lockfile and operational storage/session gates unchanged. No tests/analyzer/build/CI/live API.
+
+## Checkpoint 039 — ESA-08.8 review authored, ESA-09.1 next
+Read docs/ESA08_ARCHITECTURE_REVIEW.md and engineering standard sections 9, 12–15. Source corrections verified by Git refs only; targeted static review, whole-tree connector audit exceeded call limit, no compiler/analyzer/tests. Do not delete legacy baseline before actual consumer and parity review. Next ESA-09.1 FMS-specific semantic tokens and Material3 light/dark theme; proposed ESA-09.2 components, ESA-09.3 localization scaffolding, ESA-09.4 migration/review. Generated DI/lockfile/native remain blockers; no fabricated generated sources. Operational routes, real persistence, auth lease and all mutations remain gated.

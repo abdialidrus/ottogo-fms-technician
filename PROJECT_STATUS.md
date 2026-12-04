@@ -172,3 +172,6 @@ Three guarded GETs, typed list/snapshot and point edit use cases, FuelDraftCubit
 
 ## Checkpoint 038 — ESA-08.7 scanner/Sync Center migration authored
 Typed demo capture/resolution, multiple-barcode rejection, snapshot-bound scan selection, single workflow admission, read-only SyncProjection and explicit reconciliation/integrity states. 12 synthetic tests authored, NOT TESTED. No mutation, schema, dependency or transport changes. See docs/SCANNER_SYNC_MIGRATION.md. Next ESA-08.8 architecture and legacy review.
+
+## Checkpoint 039 — ESA-08.8 architecture/legacy review authored
+Targeted static review and corrective commits: remove work-screen circular imports, shared master scope guard and full-span base URL validation, shared pagination failure mapper, clarify external configuration documentation. One additional regression test plus three invalid URL fixtures; NOT TESTED. Legacy adapters/stores retained until verified consumer/parity review, no operational registration. ESA-08 source authoring/review 9/9; acceptance OPEN. See docs/ESA08_ARCHITECTURE_REVIEW.md. Next ESA-09.1 visual foundation, then components/localization/consumer migration. No tests/analyzer/build/CI/live API.

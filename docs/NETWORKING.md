@@ -12,3 +12,5 @@ Deferred sources: ApiConfig 3 cases; mapper 5; ApiClient fake-adapter 8 (16 tota
 Checkpoint 033: auth method/path-specific error policy enabled for three reviewed paths; generic mapper unchanged. Full-span bearer validation reused by guarded gateway. See AUTHENTICATION_MIGRATION.md for auth 403/429 semantics, legacy session bridge and deferred native verification.
 
 Checkpoint 035: narrowly allow %20 within reviewed vehicle by-plate route only, full-span path matching; no generic percent escapes. ScopedReadClient shared read boundary introduced for vehicle/GPS. See VEHICLE_GPS_MIGRATION.md. Fake-adapter behavior not yet executed.
+
+Checkpoint 039: master read adapter now shares ScopedReadClient (including scope recheck after credential retrieval) and safe record segment validation; raw base URL checks full span before normalization. One new revocation case, three additional invalid URL fixtures authored. NOT TESTED. Scope/session authorization and cancellation gates unchanged.

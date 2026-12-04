@@ -25,3 +25,5 @@ Preserve historical batch numbers for traceability: Batch 06 Device Configuratio
 
 ## Current decision precedence
 Checkpoint 024 adopts ADR-001. ESA-01–10 precede M10.2; prior roadmap paragraphs are historical. Batch 06 and 09 excluded, 08 deferred. No source migration performed at this checkpoint.
+
+Checkpoint 039: shared work-kind presentation helper removes four shell back-imports; shared domain master failure mapping decouples staging features. Master adapter uses shared scoped read client. Legacy shared entities/parsers/demo storage retained intentionally until parity/consumer review. See ESA08_ARCHITECTURE_REVIEW.md. NOT TESTED.
