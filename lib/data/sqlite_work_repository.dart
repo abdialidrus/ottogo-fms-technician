@@ -1,0 +1,98 @@
+import 'dart:convert';
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+import '../domain/work_repository.dart';
+import '../domain/work_session.dart';
+
+/// Isolated synthetic-data workspace. Never open this database for a real account.
+/// Real deployment requires encrypted, account/site-scoped storage and auth.
+class SqliteWorkRepository implements WorkRepository {
+  SqliteWorkRepository(this._db);
+  final Database _db;
+
+  static Future<SqliteWorkRepository> openDemo() async {
+    final db = await openDatabase(
+      p.join(await getDatabasesPath(), 'fms_technician_demo_v1.db'),
+      version: 1,
+      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+      onCreate: (db, version) async {
+        await db.execute('''
+          CREATE TABLE work_sessions (
+            id TEXT PRIMARY KEY NOT NULL,
+            state TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            body TEXT NOT NULL
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE sync_outbox (
+            id TEXT PRIMARY KEY NOT NULL,
+            session_id TEXT NOT NULL UNIQUE REFERENCES work_sessions(id),
+            created_at TEXT NOT NULL,
+            payload TEXT NOT NULL
+          )
+        ''');
+        await db.execute('CREATE INDEX work_updated_idx ON work_sessions(updated_at)');
+      },
+    );
+    return SqliteWorkRepository(db);
+  }
+
+  @override
+  Future<List<WorkSession>> list() async {
+    final rows = await _db.query('work_sessions', orderBy: 'updated_at DESC');
+    return rows.map((r) => WorkSession.fromJson(
+      Map<String, dynamic>.from(jsonDecode(r['body'] as String) as Map),
+    )).toList(growable: false);
+  }
+
+  Future<void> _write(Transaction tx, WorkSession session) async {
+    final previous = await tx.query('work_sessions', columns: ['state'],
+      where: 'id = ?', whereArgs: [session.id], limit: 1);
+    if (previous.isNotEmpty && previous.first['state'] != WorkState.draft.name) {
+      throw StateError('Completed local records are immutable.');
+    }
+    final row = <String, Object?>{
+      'id': session.id, 'state': session.state.name,
+      'updated_at': session.updatedAt.toUtc().toIso8601String(),
+      'body': jsonEncode(session.toJson()),
+    };
+    if (previous.isEmpty) {
+      await tx.insert('work_sessions', row);
+    } else {
+      await tx.update('work_sessions', row, where: 'id = ?', whereArgs: [session.id]);
+    }
+  }
+
+  @override
+  Future<void> saveDraft(WorkSession session) async {
+    if (session.state != WorkState.draft) throw StateError('Expected draft.');
+    await _db.transaction((tx) => _write(tx, session));
+  }
+
+  @override
+  Future<void> complete(WorkSession session) async {
+    if (session.state != WorkState.draft || validateCompletion(session).isNotEmpty) {
+      throw ArgumentError('Invalid local completion.');
+    }
+    final completed = session.complete(DateTime.now().toUtc());
+    await _db.transaction((tx) async {
+      await _write(tx, completed);
+      await tx.insert('sync_outbox', {
+        'id': 'work:${completed.id}',
+        'session_id': completed.id,
+        'created_at': completed.updatedAt.toIso8601String(),
+        'payload': jsonEncode(completed.toJson()),
+      });
+    });
+  }
+
+  @override
+  Future<List<PendingOperation>> pending() async {
+    final rows = await _db.query('sync_outbox',
+      columns: ['id', 'session_id', 'created_at'], orderBy: 'created_at ASC');
+    return rows.map((r) => PendingOperation(id: r['id'] as String,
+      sessionId: r['session_id'] as String,
+      createdAt: DateTime.parse(r['created_at'] as String))).toList(growable: false);
+  }
+}
