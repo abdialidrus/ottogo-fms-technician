@@ -10,3 +10,5 @@ Authored against 7561c41b00e3fd2ffce68ab03ae313dbbe509869; not executed. Follows
 Deferred sources: ApiConfig 3 cases; mapper 5; ApiClient fake-adapter 8 (16 total), including last boundary negative tests and no actual network. No SDK, pub get, lockfile, analyzer, tests, build or deployment. In-flight cancellation/response size, multipart, native TLS and real backend content-type behavior need further tests. Existing lib/data and feature test sources unchanged. Next ESA-05 isolated GetIt/Injectable composition; no generated files invented.
 
 Checkpoint 033: auth method/path-specific error policy enabled for three reviewed paths; generic mapper unchanged. Full-span bearer validation reused by guarded gateway. See AUTHENTICATION_MIGRATION.md for auth 403/429 semantics, legacy session bridge and deferred native verification.
+
+Checkpoint 035: narrowly allow %20 within reviewed vehicle by-plate route only, full-span path matching; no generic percent escapes. ScopedReadClient shared read boundary introduced for vehicle/GPS. See VEHICLE_GPS_MIGRATION.md. Fake-adapter behavior not yet executed.

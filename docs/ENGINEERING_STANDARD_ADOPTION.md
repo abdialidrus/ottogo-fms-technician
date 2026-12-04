@@ -66,3 +66,5 @@ Checkpoint 032: ESA-08.2 split into A (typed domain/presentation, authored) and 
 Checkpoint 033: ESA-08.2B guarded auth transport authored; both auth migration subphases now have source implementation, local acceptance pending. Next ESA-08.3 master data.
 
 Checkpoint 034: ESA-08.3 typed master-data guarded remote and staging repository authored; legacy synthetic storage preserved, real publication deferred. Next ESA-08.4; local acceptance pending.
+
+Checkpoint 035: ESA-08.4 vehicle/GPS guarded read migration authored; staging only, no operational publication. See VEHICLE_GPS_MIGRATION.md. Next ESA-08.5.

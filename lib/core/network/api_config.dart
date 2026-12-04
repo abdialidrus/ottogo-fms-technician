@@ -41,13 +41,16 @@ final class ApiConfig {
     return uri;
   }
 
-  /// Conservative path grammar: ASCII unreserved segments, no percent
-  /// escapes, query, fragment, empty or dot segments. Current example IDs
-  /// fit this grammar; any future encoded-ID requirement needs review.
+  /// Conservative ASCII path grammar. The one reviewed exception is %20
+  /// within the final vehicle plate segment, never arbitrary percent escapes.
   Uri endpoint(String relativePath) {
-    if (!RegExp(r'^[A-Za-z0-9_~.\-]+(?:/[A-Za-z0-9_~.\-]+)*$')
-            .hasMatch(relativePath) ||
-        relativePath.split('/').any((s) => s == '.' || s == '..')) {
+    final plain = RegExp(r'^[A-Za-z0-9_~.\-]+(?:/[A-Za-z0-9_~.\-]+)*$')
+        .firstMatch(relativePath);
+    final plate = RegExp(r'^vehicles/by-plate/[A-Za-z0-9]+(?:(?:%20|-)[A-Za-z0-9]+)*$')
+        .firstMatch(relativePath);
+    final valid = (plain != null && plain.end == relativePath.length) ||
+        (plate != null && plate.end == relativePath.length);
+    if (!valid || relativePath.split('/').any((s) => s == '.' || s == '..')) {
       throw ArgumentError('Invalid relative API endpoint.');
     }
     return baseUri.resolve(relativePath);

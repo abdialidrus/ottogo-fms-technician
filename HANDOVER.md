@@ -126,3 +126,6 @@ Read docs/AUTHENTICATION_MIGRATION.md, AUTH_CONTRACT.md and NETWORKING.md. Debug
 
 ## Checkpoint 034 — ESA-08.3 authored, ESA-08.4 next
 Read docs/MASTER_DATA_MIGRATION.md and MASTER_DATA_CONTRACT.md. New guarded scoped remote and staging-only repository preserve typed failures and bounded page traversal. Do not wire real data to synthetic SQLite or infer authorization from scope. Next Vehicle/GPS migration, preserve strict vehicle paging, incomplete GPS staging and unassigned scope intersection. No live API/CI/build/test/generation. Encrypted storage/session/publication gates remain.
+
+## Checkpoint 035 — ESA-08.4 authored, ESA-08.5 next
+Read docs/VEHICLE_GPS_MIGRATION.md, VEHICLE_CONTRACT.md, GPS_DEVICE_CONTRACT.md. Scoped guarded reads and typed staging only; never publish GPS as complete. Plate space exception narrowly scoped. Next device assignment/meter calibration read and local intent contracts; no mutation dispatch or new endpoints. Preserve native/DI/lockfile and operational authorization/encryption gates. No test/analyzer/build/generation/live API/CI.

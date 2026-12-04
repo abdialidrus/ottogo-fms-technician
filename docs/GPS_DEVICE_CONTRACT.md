@@ -19,3 +19,5 @@ Remaining: runtime pagination, ordering stability, caps, scope of unassigned/cen
 Batch 05 sync-odometer documentation clarifies devices.sim_number is ICCID for 1GLOBAL SMS targeting; retain string, do not format as phone number. Other providers/identifier semantics remain unverified.
 
 Scope update (Checkpoint 018): config and sensors are read-only API context. Device Configuration, Data Acquisition Configuration and Teltonika parameter editing are excluded; no corresponding write endpoints or UI should be introduced.
+
+Checkpoint 035: guarded read and typed candidate staging authored; completenessVerified remains false, unassigned intersection retained. No store/operational registration. See VEHICLE_GPS_MIGRATION.md. NOT TESTED.

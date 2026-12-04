@@ -160,3 +160,6 @@ Explicit debug preview now uses ApiClient/GuardedAuthGateway, exact auth paths, 
 
 ## Checkpoint 034 — ESA-08.3 master data migration authored
 Six guarded GET routes, typed scoped remote/repository/use cases, existing strict parser and bounded pagination, complete in-memory staging only. 13 new synthetic test cases, NOT TESTED. No dependencies, persistence, live API or operational DI. Legacy synthetic store untouched; durable atomic publication pending M10.2–M10.4. See docs/MASTER_DATA_MIGRATION.md. Next ESA-08.4 Vehicle & GPS.
+
+## Checkpoint 035 — ESA-08.4 vehicle/GPS read migration authored
+Five vehicle and three GPS GET contracts use guarded adapters and typed staging repositories; existing bounded traversals and parsers retained. GPS candidate remains unverified; no operational storage/DI/UI or dispatch. Narrow by-plate %20 path exception, 14 synthetic test cases authored, NOT TESTED. See docs/VEHICLE_GPS_MIGRATION.md. Next ESA-08.5.
