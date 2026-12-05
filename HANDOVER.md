@@ -216,3 +216,6 @@ Read docs/SESSION_ARCHITECTURE.md, AUTH_CONTRACT.md, STORAGE_ACCEPTANCE_REVIEW.m
 
 ## Checkpoint 054B — M10.3B authored, M10.3C next
 Read docs/SESSION_COORDINATOR.md, SESSION_ARCHITECTURE.md, AUTH_CONTRACT.md and STORAGE_ACCEPTANCE_REVIEW.md. Synthetic coordinator accepts only fixed fixture environment/origin/accounts; active is not real authorization. 18 test sources NOT TESTED. Next profile/entitlement validation and explicit deny-by-default mapping contracts; no fabricated permission keys or actual backend grant. Persistent ownership/reconciliation, real resources, offline lease, operational DI/storage/dispatch remain blocked. No tests/analyzer/build/codegen/CI/live API/deployment.
+
+## Checkpoint 054C — M10.3C authored, M10.3D next
+Read docs/SESSION_ENTITLEMENT_POLICY.md, SESSION_ARCHITECTURE.md, SESSION_COORDINATOR.md, AUTH_CONTRACT.md and STORAGE_ACCEPTANCE_REVIEW.md. Real permission mapping unverified; operational policy denies all, only two synthetic read candidate operations. 12 tests NOT TESTED. Next disabled offline lease/local unlock contracts, no fabricated duration, credential restore or native activation. Preserve M10.2 and ESA/DOC gates. No tests/analyzer/build/codegen/CI/live API/deployment.

@@ -250,3 +250,6 @@ Pure Dart session vocabulary, opaque attempt identity, conservative online ident
 
 ## Checkpoint 054B — M10.3B synthetic session coordinator authored
 Private attempt ownership, ordered fixture gates, exact workspace/epoch checks, immediate invalidation, stale completion rejection, single shared close future and blocked cleanup latch. 18 synthetic test sources NOT TESTED. No operational session, credential restore, persistent review or real resource adapter. See docs/SESSION_COORDINATOR.md. Next M10.3C profile and entitlement policy rehearsal. M10.2 NOT ACCEPTED.
+
+## Checkpoint 054C — M10.3C entitlement policy rehearsal authored
+Separate organization identifiers, immutable minimal profile projection, explicit local operation vocabulary, strict synthetic read candidate policy and unconditional operational denial. 12 test sources NOT TESTED. No verified backend mapping, coordinator wiring, real grant/dispatch or preview changes. See docs/SESSION_ENTITLEMENT_POLICY.md. Next M10.3D offline lease/local unlock contracts (operational disabled).
