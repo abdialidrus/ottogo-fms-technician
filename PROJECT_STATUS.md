@@ -217,3 +217,6 @@ Domain draft and Cubit, bounded test-stroke canvas, restricted synthetic fills, 
 
 ## Checkpoint 052A — DOC-04B.1 workflow fixture sources
 Four widget test cases authored for actual synthetic handover editor/canvas, 9.999s vs 10s review boundary, lifecycle/cancel reset, unchanged BAST fixture and narrow 320dp/2x ID/EN dark blocked review. NOT TESTED; DOC-04B remains OPEN. No product source, dependency, API, persistence or dispatch change. Next DOC-04B.2 stale/reopened and unknown-outcome simulation/boundary audit; see docs/DOCUMENTS_DEMO_HANDOVER.md.
+
+## Checkpoint 052B — DOC-04B.2 conflict rehearsal authored
+Isolated pure Dart demo observation model and six synthetic tests authored for revision conflict, reopened FINAL, ambiguous outcome/read failures, read-only observation, independent parent scope and original sample PDF identity. No success or retry transition, no runtime wiring, no API or persistence. NOT TESTED. DOC-04B remains OPEN; next DOC-04B.3 responsive/semantics and boundary review.

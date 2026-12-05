@@ -183,3 +183,6 @@ Read DOCUMENTS_DEMO_HANDOVER.md and DOCUMENTS_PRODUCT_SCOPE.md. Demo-only handov
 
 ## Checkpoint 052A — DOC-04B.1 authored, DOC-04B.2 next
 Read docs/DOCUMENTS_DEMO_HANDOVER.md and DOCUMENTS_PRODUCT_SCOPE.md. Four new widget test sources; no tests/analyzer/build/codegen/CI/live API run. Continue stale/reopened revision and unknown-outcome simulation (no actual transport), PDF/signature boundary and wider responsive/accessibility review. Keep DOC-04B open until remaining source coverage and local acceptance. No real signatures, server FINAL, storage or dispatch. Preserve native/lockfile/generated prerequisites.
+
+## Checkpoint 052B — DOC-04B.2 authored, DOC-04B.3 next
+Read docs/DOCUMENTS_DEMO_HANDOVER.md and DOCUMENTS_DEMO_PDF.md. Isolated DemoUnknownOutcome rehearsal observes reads only; unchanged revision or FINAL observation is not proof of applied intent. Six test sources NOT TESTED. No UI integration or retry/dispatch. Next DOC-04B.3 wider portrait/theme/semantics coverage, lifecycle review, demo-only composition and PDF boundary review; explicitly report remaining gaps before M10.2. No actual tests/analyzer/build/codegen/CI/live API.
