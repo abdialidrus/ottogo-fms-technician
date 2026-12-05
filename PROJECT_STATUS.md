@@ -295,3 +295,6 @@ Reconciled 5 vehicle + 3 GPS GET contracts and existing source. Proposed indepen
 
 ## Checkpoint 056B — M10.5B inventory candidate domain/ports authored
 Exact paired fixture binding and kind/generation, immutable vehicle/GPS rows and manifests, GPS unverified terminal evidence, minimized unassigned subset/overlap, bounded payload and typed internal read/publication contracts. 17 new Dart cases NOT TESTED. No storage implementation/API/grant/DI. See docs/INVENTORY_CANDIDATE_CONTRACTS.md. Next M10.5C isolated Drift schema. M10.2–M10.4 NOT ACCEPTED.
+
+## Checkpoint 056C — M10.5C scoped inventory fixture schema authored
+Ten-table independent Drift memory schema, fixed A binding, vehicle/GPS manifests and composite per-kind pointers, typed payload/group rows and exact GPS unassigned active-flag FK. 11 Dart +2 CLI regression sources NOT TESTED; 28 intended M10.5 Dart total. Required/protected inventory schema/generated output; actual generation absent. See docs/INVENTORY_SCHEMA_FOUNDATION.md. Next M10.5D fabricated staging. M10.2–M10.4 NOT ACCEPTED.

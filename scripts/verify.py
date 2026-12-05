@@ -19,6 +19,7 @@ PROTECTED = (
     "lib/l10n/generated", "lib/app/di/injection.config.dart",
     "lib/core/storage/data/candidate_schema.drift", "lib/core/storage/data/candidate_schema_database.g.dart",
     "lib/features/master_data/data/master_bundle_schema.drift", "lib/features/master_data/data/master_bundle_database.g.dart",
+    "lib/features/inventory/data/inventory_candidate_schema.drift", "lib/features/inventory/data/inventory_candidate_database.g.dart",
 )
 REQUIRED = (
     ".fvmrc", "pubspec.yaml", "pubspec.lock", "analysis_options.yaml",
@@ -29,6 +30,7 @@ REQUIRED = (
     "lib/app/di/injection.config.dart",
     "lib/core/storage/data/candidate_schema.drift", "lib/core/storage/data/candidate_schema_database.g.dart",
     "lib/features/master_data/data/master_bundle_schema.drift", "lib/features/master_data/data/master_bundle_database.g.dart",
+    "lib/features/inventory/data/inventory_candidate_schema.drift", "lib/features/inventory/data/inventory_candidate_database.g.dart",
 )
 
 

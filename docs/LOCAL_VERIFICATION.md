@@ -24,3 +24,6 @@ Protected and required inputs now include lib/core/storage/data/candidate_schema
 
 ## Checkpoint 055C — master bundle generation protection
 Required/protected inputs now also include lib/features/master_data/data/master_bundle_schema.drift and master_bundle_database.g.dart. Generate actual outputs locally and intentionally review/commit; no placeholders. Two new CLI fixtures exercise missing output and generator drift before format. Existing M10.2 generated protection unchanged. See MASTER_DATA_SCHEMA_FOUNDATION.md. All NOT TESTED.
+
+## Checkpoint 056C — inventory schema generation protection
+Required/protected inputs also include lib/features/inventory/data/inventory_candidate_schema.drift and inventory_candidate_database.g.dart. Review/commit actual generator outputs locally, never placeholders. Two new CLI regression methods cover missing generated output and generation drift. M10.2 and M10.4 protections retained. See INVENTORY_SCHEMA_FOUNDATION.md. NOT TESTED.

@@ -1,0 +1,179 @@
+-- M10.5C isolated memory fixture, independent schema v1.
+-- All timestamps are explicit UTC microseconds. No operational migration.
+
+CREATE TABLE inventory_fixture_identity (
+  singleton INTEGER NOT NULL PRIMARY KEY CHECK (singleton = 1),
+  store_id TEXT NOT NULL UNIQUE CHECK (store_id = 'cccccccccccccccccccccccccccccccc'),
+  environment TEXT NOT NULL CHECK (environment = 'development'),
+  api_base TEXT NOT NULL CHECK (api_base = 'https://inventory-fixture.example.invalid/api/'),
+  account_id TEXT NOT NULL CHECK (account_id = 'synthetic-inventory-a'),
+  schema_version INTEGER NOT NULL CHECK (schema_version = 1)
+);
+
+CREATE TABLE inventory_workspace_partitions (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch),
+  FOREIGN KEY (store_id) REFERENCES inventory_fixture_identity (store_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE inventory_generations (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  inventory_kind TEXT NOT NULL CHECK (inventory_kind IN ('vehicle', 'gps')),
+  generation_id TEXT NOT NULL CHECK ((typeof(generation_id) = 'text' AND length(CAST(generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(generation_id) = length(CAST(generation_id AS BLOB)) AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..'))),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch) REFERENCES inventory_workspace_partitions (store_id, organization_id, group_id, entitlement_epoch) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE inventory_vehicle_manifests (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  inventory_kind TEXT NOT NULL CHECK (inventory_kind = 'vehicle'),
+  generation_id TEXT NOT NULL CHECK ((typeof(generation_id) = 'text' AND length(CAST(generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(generation_id) = length(CAST(generation_id AS BLOB)) AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..'))),
+  coverage TEXT NOT NULL CHECK (coverage = 'completeObserved'),
+  expected_total INTEGER NOT NULL CHECK (typeof(expected_total) = 'integer' AND expected_total BETWEEN 0 AND 4000),
+  record_count INTEGER NOT NULL CHECK (typeof(record_count) = 'integer' AND record_count = expected_total),
+  page_count INTEGER NOT NULL CHECK (typeof(page_count) = 'integer' AND page_count BETWEEN 1 AND 200),
+  requested_page_size INTEGER NOT NULL CHECK (typeof(requested_page_size) = 'integer' AND requested_page_size = 20),
+  effective_page_size INTEGER NOT NULL CHECK (typeof(effective_page_size) = 'integer' AND effective_page_size BETWEEN 1 AND 20),
+  observed_from_us INTEGER NOT NULL CHECK ((typeof(observed_from_us) = 'integer' AND observed_from_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  observed_through_us INTEGER NOT NULL CHECK ((typeof(observed_through_us) = 'integer' AND observed_through_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  CHECK (observed_through_us >= observed_from_us),
+  CHECK (page_count = CASE WHEN expected_total = 0 THEN 1 ELSE (expected_total + effective_page_size - 1) / effective_page_size END),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id) REFERENCES inventory_generations (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE inventory_gps_manifests (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  inventory_kind TEXT NOT NULL CHECK (inventory_kind = 'gps'),
+  generation_id TEXT NOT NULL CHECK ((typeof(generation_id) = 'text' AND length(CAST(generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(generation_id) = length(CAST(generation_id AS BLOB)) AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..'))),
+  coverage TEXT NOT NULL CHECK (coverage = 'unverified'),
+  record_count INTEGER NOT NULL CHECK (typeof(record_count) = 'integer' AND record_count BETWEEN 0 AND 1990),
+  page_count INTEGER NOT NULL CHECK (typeof(page_count) = 'integer' AND page_count BETWEEN 1 AND 200),
+  requested_page_size INTEGER NOT NULL CHECK (typeof(requested_page_size) = 'integer' AND requested_page_size = 10),
+  terminal_empty INTEGER NOT NULL CHECK (typeof(terminal_empty) = 'integer' AND terminal_empty = 1),
+  unassigned_count INTEGER NOT NULL CHECK (typeof(unassigned_count) = 'integer' AND unassigned_count BETWEEN 0 AND record_count),
+  list_from_us INTEGER NOT NULL CHECK ((typeof(list_from_us) = 'integer' AND list_from_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  list_through_us INTEGER NOT NULL CHECK ((typeof(list_through_us) = 'integer' AND list_through_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  unassigned_from_us INTEGER NOT NULL CHECK ((typeof(unassigned_from_us) = 'integer' AND unassigned_from_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  unassigned_through_us INTEGER NOT NULL CHECK ((typeof(unassigned_through_us) = 'integer' AND unassigned_through_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  CHECK (record_count BETWEEN page_count - 1 AND (page_count - 1) * requested_page_size),
+  CHECK (list_from_us <= list_through_us AND list_through_us <= unassigned_from_us AND unassigned_from_us <= unassigned_through_us),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id) REFERENCES inventory_generations (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE inventory_vehicle_records (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  inventory_kind TEXT NOT NULL CHECK (inventory_kind = 'vehicle'),
+  generation_id TEXT NOT NULL CHECK ((typeof(generation_id) = 'text' AND length(CAST(generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(generation_id) = length(CAST(generation_id AS BLOB)) AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..'))),
+  record_id TEXT NOT NULL CHECK ((typeof(record_id) = 'text' AND length(CAST(record_id AS BLOB)) BETWEEN 1 AND 128 AND length(record_id) = length(CAST(record_id AS BLOB)) AND record_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND record_id NOT IN ('.', '..'))),
+  active INTEGER NOT NULL CHECK (typeof(active) = 'integer' AND active IN (0, 1)),
+  plate_number TEXT CHECK (plate_number IS NULL OR (typeof(plate_number) = 'text' AND length(CAST(plate_number AS BLOB)) <= 1024)),
+  name TEXT CHECK (name IS NULL OR (typeof(name) = 'text' AND length(CAST(name AS BLOB)) <= 1024)),
+  vin TEXT CHECK (vin IS NULL OR (typeof(vin) = 'text' AND length(CAST(vin AS BLOB)) <= 1024)),
+  gps_placement TEXT CHECK (gps_placement IS NULL OR (typeof(gps_placement) = 'text' AND length(CAST(gps_placement AS BLOB)) <= 1024)),
+  fuel_source TEXT CHECK (fuel_source IS NULL OR (typeof(fuel_source) = 'text' AND length(CAST(fuel_source AS BLOB)) <= 1024)),
+  type_id TEXT CHECK (type_id IS NULL OR (typeof(type_id) = 'text' AND length(CAST(type_id AS BLOB)) BETWEEN 1 AND 128 AND length(type_id) = length(CAST(type_id AS BLOB)) AND type_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND type_id NOT IN ('.', '..'))),
+  type_label TEXT CHECK (type_label IS NULL OR (typeof(type_label) = 'text' AND length(CAST(type_label AS BLOB)) <= 1024)),
+  model_id TEXT CHECK (model_id IS NULL OR (typeof(model_id) = 'text' AND length(CAST(model_id AS BLOB)) BETWEEN 1 AND 128 AND length(model_id) = length(CAST(model_id AS BLOB)) AND model_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND model_id NOT IN ('.', '..'))),
+  model_label TEXT CHECK (model_label IS NULL OR (typeof(model_label) = 'text' AND length(CAST(model_label AS BLOB)) <= 1024)),
+  linked_device_id TEXT CHECK (linked_device_id IS NULL OR (typeof(linked_device_id) = 'text' AND length(CAST(linked_device_id AS BLOB)) BETWEEN 1 AND 128 AND length(linked_device_id) = length(CAST(linked_device_id AS BLOB)) AND linked_device_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND linked_device_id NOT IN ('.', '..'))),
+  linked_external_id TEXT CHECK (linked_external_id IS NULL OR (typeof(linked_external_id) = 'text' AND length(CAST(linked_external_id AS BLOB)) <= 1024)),
+  created_at_us INTEGER CHECK (created_at_us IS NULL OR (typeof(created_at_us) = 'integer' AND created_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  updated_at_us INTEGER CHECK (updated_at_us IS NULL OR (typeof(updated_at_us) = 'integer' AND updated_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  hour_meter REAL CHECK (hour_meter IS NULL OR (typeof(hour_meter) IN ('real', 'integer') AND hour_meter BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  hour_meter_updated_at_us INTEGER CHECK (hour_meter_updated_at_us IS NULL OR (typeof(hour_meter_updated_at_us) = 'integer' AND hour_meter_updated_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  odometer_base_km REAL CHECK (odometer_base_km IS NULL OR (typeof(odometer_base_km) IN ('real', 'integer') AND odometer_base_km BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  hour_meter_base REAL CHECK (hour_meter_base IS NULL OR (typeof(hour_meter_base) IN ('real', 'integer') AND hour_meter_base BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  current_odometer_km REAL CHECK (current_odometer_km IS NULL OR (typeof(current_odometer_km) IN ('real', 'integer') AND current_odometer_km BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  device_distance_base_km REAL CHECK (device_distance_base_km IS NULL OR (typeof(device_distance_base_km) IN ('real', 'integer') AND device_distance_base_km BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  odometer_source TEXT CHECK (odometer_source IS NULL OR (typeof(odometer_source) = 'text' AND length(CAST(odometer_source AS BLOB)) <= 1024)),
+  meter_updated_at_us INTEGER CHECK (meter_updated_at_us IS NULL OR (typeof(meter_updated_at_us) = 'integer' AND meter_updated_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  CHECK (type_id IS NOT NULL OR type_label IS NULL),
+  CHECK (model_id IS NOT NULL OR model_label IS NULL),
+  CHECK (linked_device_id IS NOT NULL OR linked_external_id IS NULL),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id, record_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id) REFERENCES inventory_vehicle_manifests (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE inventory_vehicle_groups (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  inventory_kind TEXT NOT NULL CHECK (inventory_kind = 'vehicle'),
+  generation_id TEXT NOT NULL CHECK ((typeof(generation_id) = 'text' AND length(CAST(generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(generation_id) = length(CAST(generation_id AS BLOB)) AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..'))),
+  record_id TEXT NOT NULL CHECK ((typeof(record_id) = 'text' AND length(CAST(record_id AS BLOB)) BETWEEN 1 AND 128 AND length(record_id) = length(CAST(record_id AS BLOB)) AND record_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND record_id NOT IN ('.', '..'))),
+  member_group_id TEXT NOT NULL CHECK ((typeof(member_group_id) = 'text' AND length(CAST(member_group_id AS BLOB)) BETWEEN 1 AND 128 AND length(member_group_id) = length(CAST(member_group_id AS BLOB)) AND member_group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND member_group_id NOT IN ('.', '..'))),
+  position INTEGER NOT NULL CHECK (typeof(position) = 'integer' AND position BETWEEN 0 AND 127),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id, record_id, member_group_id),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id, record_id, position),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id, record_id) REFERENCES inventory_vehicle_records (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id, record_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE inventory_gps_records (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  inventory_kind TEXT NOT NULL CHECK (inventory_kind = 'gps'),
+  generation_id TEXT NOT NULL CHECK ((typeof(generation_id) = 'text' AND length(CAST(generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(generation_id) = length(CAST(generation_id AS BLOB)) AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..'))),
+  record_id TEXT NOT NULL CHECK ((typeof(record_id) = 'text' AND length(CAST(record_id AS BLOB)) BETWEEN 1 AND 128 AND length(record_id) = length(CAST(record_id AS BLOB)) AND record_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND record_id NOT IN ('.', '..'))),
+  active INTEGER NOT NULL CHECK (typeof(active) = 'integer' AND active IN (0, 1)),
+  matching_group_active INTEGER NOT NULL CHECK (typeof(matching_group_active) = 'integer' AND matching_group_active = 1),
+  external_id TEXT CHECK (external_id IS NULL OR (typeof(external_id) = 'text' AND length(CAST(external_id AS BLOB)) <= 1024)),
+  data_source_id TEXT CHECK (data_source_id IS NULL OR (typeof(data_source_id) = 'text' AND length(CAST(data_source_id AS BLOB)) BETWEEN 1 AND 128 AND length(data_source_id) = length(CAST(data_source_id AS BLOB)) AND data_source_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND data_source_id NOT IN ('.', '..'))),
+  sim_number TEXT CHECK (sim_number IS NULL OR (typeof(sim_number) = 'text' AND length(CAST(sim_number AS BLOB)) <= 1024)),
+  model TEXT CHECK (model IS NULL OR (typeof(model) = 'text' AND length(CAST(model AS BLOB)) <= 1024)),
+  protocol TEXT CHECK (protocol IS NULL OR (typeof(protocol) = 'text' AND length(CAST(protocol AS BLOB)) <= 1024)),
+  is_plug_and_play INTEGER CHECK (is_plug_and_play IS NULL OR (typeof(is_plug_and_play) = 'integer' AND is_plug_and_play IN (0, 1))),
+  created_at_us INTEGER CHECK (created_at_us IS NULL OR (typeof(created_at_us) = 'integer' AND created_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  updated_at_us INTEGER CHECK (updated_at_us IS NULL OR (typeof(updated_at_us) = 'integer' AND updated_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id, record_id),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id, record_id, active),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id) REFERENCES inventory_gps_manifests (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE inventory_unassigned_evidence (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  inventory_kind TEXT NOT NULL CHECK (inventory_kind = 'gps'),
+  generation_id TEXT NOT NULL CHECK ((typeof(generation_id) = 'text' AND length(CAST(generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(generation_id) = length(CAST(generation_id AS BLOB)) AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..'))),
+  record_id TEXT NOT NULL CHECK ((typeof(record_id) = 'text' AND length(CAST(record_id AS BLOB)) BETWEEN 1 AND 128 AND length(record_id) = length(CAST(record_id AS BLOB)) AND record_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND record_id NOT IN ('.', '..'))),
+  active INTEGER NOT NULL CHECK (typeof(active) = 'integer' AND active IN (0, 1)),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id, record_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id, record_id, active) REFERENCES inventory_gps_records (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id, record_id, active) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+-- Pointer FK proves generation identity only. E owns structural validation and CAS.
+CREATE TABLE active_inventory_generations (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  inventory_kind TEXT NOT NULL CHECK (inventory_kind IN ('vehicle', 'gps')),
+  generation_id TEXT NOT NULL CHECK ((typeof(generation_id) = 'text' AND length(CAST(generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(generation_id) = length(CAST(generation_id AS BLOB)) AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..'))),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id) REFERENCES inventory_generations (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+-- Nonunique alternate identifier indexes. Never infer identity or eligibility.
+CREATE INDEX inventory_vehicle_plate_lookup ON inventory_vehicle_records (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id, plate_number);
+CREATE INDEX inventory_gps_external_lookup ON inventory_gps_records (store_id, organization_id, group_id, entitlement_epoch, inventory_kind, generation_id, external_id);

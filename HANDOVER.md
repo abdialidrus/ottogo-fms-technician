@@ -261,3 +261,6 @@ Read docs/INVENTORY_STORAGE_ARCHITECTURE.md, VEHICLE_CONTRACT.md, GPS_DEVICE_CON
 
 ## Checkpoint 056B — M10.5B authored, M10.5C next
 Read docs/INVENTORY_CANDIDATE_CONTRACTS.md, INVENTORY_STORAGE_ARCHITECTURE.md and prior acceptance reviews. Fixed paired synthetic inventory namespace, C uses A binding, typed independent generations, GPS coverage always unverified and membership subset only, 17 cases NOT TESTED. C independent memory schema/per-kind pointer and genuine generated output protection, preserve M10.2/M10.4 schema. No actual permission/API/data/DI/mutation; VI-A01–08 and prior gates open. No tests/analyzer/build/codegen/CI/deployment.
+
+## Checkpoint 056C — M10.5C authored, M10.5D next
+Read docs/INVENTORY_SCHEMA_FOUNDATION.md, INVENTORY_CANDIDATE_CONTRACTS.md, INVENTORY_STORAGE_ARCHITECTURE.md and prior acceptance reviews. Ten-table fixed A memory schema, independent kind pointers, group ordinal and GPS evidence FK. 11 Dart +2 CLI new cases NOT TESTED; 28 intended M10.5 Dart. E owns completeness/CAS; kind-specific absence, shared workspace is not corruption. D bounded fabricated staging only. Actual generated inventory_candidate_database.g.dart required but absent; no fake outputs. No operational grant/API/data/DI/mutation; all VI-A and prior gates open. No tests/analyzer/build/codegen/CI/deployment.
