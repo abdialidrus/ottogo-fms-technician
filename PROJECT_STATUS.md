@@ -247,3 +247,6 @@ A–G candidate source/design reviewed; runtime and implementation NOT ACCEPTED.
 
 ## Checkpoint 054A — M10.3A session domain contracts authored
 Pure Dart session vocabulary, opaque attempt identity, conservative online identity candidate check, typed profile/resource fault policy, entitlement and resource revoke/drain ports, offline admission disabled. 12 test sources NOT TESTED; no coordinator, authorization grant, real session/credential, storage, DI or dispatch. See docs/SESSION_ARCHITECTURE.md. Next M10.3B synthetic session coordinator. M10.2 NOT ACCEPTED and G-03–08 remain open.
+
+## Checkpoint 054B — M10.3B synthetic session coordinator authored
+Private attempt ownership, ordered fixture gates, exact workspace/epoch checks, immediate invalidation, stale completion rejection, single shared close future and blocked cleanup latch. 18 synthetic test sources NOT TESTED. No operational session, credential restore, persistent review or real resource adapter. See docs/SESSION_COORDINATOR.md. Next M10.3C profile and entitlement policy rehearsal. M10.2 NOT ACCEPTED.

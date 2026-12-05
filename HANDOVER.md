@@ -213,3 +213,6 @@ Read docs/STORAGE_ACCEPTANCE_REVIEW.md, OFFLINE_ARCHITECTURE_PLAN.md and ADR-002
 
 ## Checkpoint 054A — M10.3A authored, M10.3B next
 Read docs/SESSION_ARCHITECTURE.md, AUTH_CONTRACT.md, STORAGE_ACCEPTANCE_REVIEW.md. Identity match is candidate only; no actual entitlement mapping or offline admission. 12 new test sources NOT TESTED. Next synthetic coordinator/state machine with private current attempt, stale completion rejection, synchronous revoke/hide and serialized close/drain with review/cleanup blocks. No operational grant, credential restore, real storage/DI, dispatch, tests/analyzer/build/codegen/CI/live API/deployment. Preserve M10.2 G-03–08 and ESA/DOC acceptance gates.
+
+## Checkpoint 054B — M10.3B authored, M10.3C next
+Read docs/SESSION_COORDINATOR.md, SESSION_ARCHITECTURE.md, AUTH_CONTRACT.md and STORAGE_ACCEPTANCE_REVIEW.md. Synthetic coordinator accepts only fixed fixture environment/origin/accounts; active is not real authorization. 18 test sources NOT TESTED. Next profile/entitlement validation and explicit deny-by-default mapping contracts; no fabricated permission keys or actual backend grant. Persistent ownership/reconciliation, real resources, offline lease, operational DI/storage/dispatch remain blocked. No tests/analyzer/build/codegen/CI/live API/deployment.
