@@ -234,3 +234,6 @@ Read docs/SESSION_ACCEPTANCE_REVIEW.md, STORAGE_ACCEPTANCE_REVIEW.md, OFFLINE_AR
 
 ## Checkpoint 055A — M10.4A authored, M10.4B next
 Read docs/MASTER_DATA_STORAGE_ARCHITECTURE.md, MASTER_DATA_CONTRACT.md, MASTER_DATA_MIGRATION.md, STORAGE_ACCEPTANCE_REVIEW.md and SESSION_ACCEPTANCE_REVIEW.md. Candidate one atomic bundle/4 datasets, exact store/org/group/epoch, typed rows and manifests, no partial publication or guessed scope. B immutable domain models and storage contracts only; no real masterRead, live adapter, DI, data, native DB or legacy migration. MD-A01–08 and M10.2 G-03–08/M10.3 SG-03–08 remain OPEN. No tests/analyzer/build/codegen/CI/API/deployment.
+
+## Checkpoint 055B — M10.4B authored, M10.4C next
+Read docs/MASTER_DATA_BUNDLE_CONTRACTS.md, MASTER_DATA_STORAGE_ARCHITECTURE.md, STORAGE_ACCEPTANCE_REVIEW.md and SESSION_ACCEPTANCE_REVIEW.md. New synthetic master fixture namespace, exact identity, typed immutable payload/manifest/bundle and ports; 16 tests NOT TESTED. C isolated typed Drift schema/pointer with matching fixture identity; preserve M10.2 v1, no fake generated outputs, operational persistence, real masterRead/API/DI. MD-A01–08, G-03–08, SG-03–08, ESA/DOC gates open. No test/analyzer/build/codegen/CI/deployment.

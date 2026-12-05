@@ -268,3 +268,6 @@ A–G candidate source/design reviewed; M10.3 NOT ACCEPTED. Fixed late first lea
 
 ## Checkpoint 055A — M10.4A master data architecture authored
 Reconciled six Batch 02 GET contracts, existing staging/legacy store and candidate metadata schema. Proposed one exact-scope atomic four-dataset bundle with typed rows, observation manifests, count checks and one CAS pointer; no global scope, no inferred completeness/permission or default TTL. MD-A01–08 tracked; real masterRead denied and M10.2/M10.3 NOT ACCEPTED. Docs only, NOT TESTED. See docs/MASTER_DATA_STORAGE_ARCHITECTURE.md. Next M10.4B synthetic domain models/storage contracts.
+
+## Checkpoint 055B — M10.4B master bundle domain/ports authored
+Sealed minimal rows, exact fixture partition/generation, completeObserved manifest validation, immutable four-member bundle and typed synthetic source/store contracts; provisional text/logical byte bounds. 16 new cases NOT TESTED. No schema, actual masterRead, API, store implementation or DI. See docs/MASTER_DATA_BUNDLE_CONTRACTS.md. Next M10.4C isolated candidate Drift schema. M10.2/M10.3 NOT ACCEPTED.
