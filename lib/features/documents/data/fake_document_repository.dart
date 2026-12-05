@@ -104,6 +104,19 @@ final class FakeDocumentRepository implements DocumentRepository {
     }
     if (simulateReadFailure) return const Result.error(NetworkFailure());
     final fap = _faps[parent];
-    return fap == null ? const Result.error(NotFoundFailure()) : Result.ok(fap);
+    if (fap == null) return const Result.error(NotFoundFailure());
+    // The fixture exposes only units belonging to separately granted BASTs.
+    // This is a restricted projection, not a completeness guarantee.
+    final visibleUnits = _documents
+      .where((d) => _allowedBastIds.contains(d.id) && _parents[d.id] == parent)
+      .expand((d) => d.vehicles)
+      .map((row) => row.values[TechnicalField.unit])
+      .whereType<String>()
+      .toSet();
+    return Result.ok(TechnicalFap(
+      id: fap.id, number: fap.number, revision: fap.revision,
+      client: fap.client, site: fap.site, service: fap.service,
+      unitLabels: fap.unitLabels.where(visibleUnits.contains),
+    ));
   }
 }

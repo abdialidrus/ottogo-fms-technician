@@ -37,6 +37,14 @@ void main() {
     expect(await other.readRelatedTechnicalFap('DEMO-BAST-001'), isA<Err<TechnicalFap>>());
   });
 
+  test('technical FAP omits unit rows from separately denied BASTs', () async {
+    final repo = FakeDocumentRepository(allowedBastIds: ['DEMO-BAST-001'],
+      allowedFapIds: ['DEMO-FAP-001']);
+    final detail = (await GetBastDetail(repo)('DEMO-BAST-001') as Ok<BastDetail>).value;
+    expect(detail.technicalFap!.unitLabels, ['DEMO-UNIT-1-1']);
+    expect(detail.technicalFap!.unitLabels, isNot(contains('DEMO-UNIT-2-1')));
+  });
+
   test('technical FAP shared by authorized BASTs with matching unit labels', () async {
     final usecase = GetBastDetail(FakeDocumentRepository());
     final first = (await usecase('DEMO-BAST-001') as Ok<BastDetail>).value;

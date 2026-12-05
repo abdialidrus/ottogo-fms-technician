@@ -25,7 +25,8 @@ void main() {
       await tester.pumpWidget(host(FakeDocumentRepository(), locale, AppTheme.dark, 2));
       await tester.pumpAndSettle();
       final row = find.byKey(const ValueKey('DEMO-BAST-001'));
-      await tester.scrollUntilVisible(row, 180);
+      await tester.scrollUntilVisible(row, 180,
+        scrollable: find.byType(Scrollable).first);
       await tester.tap(row);
       await tester.pumpAndSettle();
       expect(find.text('DEMO-BAST-001'), findsOneWidget);

@@ -264,7 +264,7 @@ class _Status extends StatelessWidget {
   Widget build(BuildContext context) => Align(alignment: AlignmentDirectional.centerStart,
     child: AppStatusBadge(
       label: summary.category == BastCategory.review
-        ? strings.documentsReview
+        ? '${strings.documentsFinalStatus} · ${strings.documentsReview}'
         : summary.status == BastStatus.draft ? strings.documentsDraftStatus : strings.documentsFinalStatus,
       tone: summary.category == BastCategory.review ? AppTone.warning : AppTone.info,
       icon: summary.category == BastCategory.review ? Icons.warning_amber : Icons.description_outlined,
