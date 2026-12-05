@@ -265,3 +265,6 @@ Integrated synthetic profile policy into coordinator, private attempt-bound oper
 
 ## Checkpoint 054G — M10.3 architecture review authored; acceptance OPEN
 A–G candidate source/design reviewed; M10.3 NOT ACCEPTED. Fixed late first lease restriction and profile-stage regression fixture; four new cases, 88 intended session cases after baseline recount (84, not 83), all NOT TESTED. Actual provenance/mapping, ownership, publication, offline policy, transport and local evidence remain blockers. See docs/SESSION_ACCEPTANCE_REVIEW.md. Next M10.4A source-only master data design; M10.2/M10.3 dedicated implementation/acceptance required before real persistence.
+
+## Checkpoint 055A — M10.4A master data architecture authored
+Reconciled six Batch 02 GET contracts, existing staging/legacy store and candidate metadata schema. Proposed one exact-scope atomic four-dataset bundle with typed rows, observation manifests, count checks and one CAS pointer; no global scope, no inferred completeness/permission or default TTL. MD-A01–08 tracked; real masterRead denied and M10.2/M10.3 NOT ACCEPTED. Docs only, NOT TESTED. See docs/MASTER_DATA_STORAGE_ARCHITECTURE.md. Next M10.4B synthetic domain models/storage contracts.

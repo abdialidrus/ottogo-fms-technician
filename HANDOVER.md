@@ -231,3 +231,6 @@ Read docs/SESSION_SECURITY_BOUNDARY.md, SESSION_RESOURCE_LIFECYCLE.md, SESSION_E
 
 ## Checkpoint 054G — M10.3 reviewed, M10.4A next (source only)
 Read docs/SESSION_ACCEPTANCE_REVIEW.md, STORAGE_ACCEPTANCE_REVIEW.md, OFFLINE_ARCHITECTURE_PLAN.md, MASTER_DATA_CONTRACT.md and MASTER_DATA_MIGRATION.md. M10.3 A–G source/design authored, NOT ACCEPTED; 88 intended cases NOT TESTED (84 prior + 4). Late first lease restriction and profile-stage test corrected. M10.4A contract/design reconciliation only: no actual masterRead grant, real store/API/data or DI. Complete dedicated M10.2 G-03–08 and M10.3 SG-03–08 follow-ups before operational persistence. Preserve ESA/DOC gates. No tests/analyzer/build/codegen/CI/API/deployment.
+
+## Checkpoint 055A — M10.4A authored, M10.4B next
+Read docs/MASTER_DATA_STORAGE_ARCHITECTURE.md, MASTER_DATA_CONTRACT.md, MASTER_DATA_MIGRATION.md, STORAGE_ACCEPTANCE_REVIEW.md and SESSION_ACCEPTANCE_REVIEW.md. Candidate one atomic bundle/4 datasets, exact store/org/group/epoch, typed rows and manifests, no partial publication or guessed scope. B immutable domain models and storage contracts only; no real masterRead, live adapter, DI, data, native DB or legacy migration. MD-A01–08 and M10.2 G-03–08/M10.3 SG-03–08 remain OPEN. No tests/analyzer/build/codegen/CI/API/deployment.

@@ -100,3 +100,6 @@ M10.3A source authored (SESSION_ARCHITECTURE.md): candidate-only fresh identity 
 
 ## Checkpoint 054G — M10.3 acceptance boundary
 M10.3 A–G candidate source/design authored, NOT ACCEPTED / OPEN. See SESSION_ACCEPTANCE_REVIEW.md. M10.4A may proceed with source-only master data contract/design; actual operational master storage remains blocked by M10.2 G-03–08 and M10.3 SG-03–08. No real masterRead entitlement, data persistence, offline restore, dispatch or production use until implementation and local acceptance. Explicitly track prerequisite remediation; no implicit gate closure.
+
+## Checkpoint 055A — master data design
+M10.4A documents one atomic scoped master bundle (four datasets, one pointer, manifest/count validation), existing contract reconciliation and MD-A01–08 blockers. See MASTER_DATA_STORAGE_ARCHITECTURE.md. Next B synthetic domain/ports; C–H candidate schema/refresh/publication/freshness/security/review only. Actual operational persistence remains blocked by M10.2/M10.3 acceptance and backend scope/permission evidence. No code or tests at A.
