@@ -1,15 +1,18 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ottogo_fms_technician/core/domain/failure/failure.dart';
 import 'package:ottogo_fms_technician/core/domain/result/result.dart';
 import 'package:ottogo_fms_technician/core/session/domain/offline_lease.dart';
+import 'package:ottogo_fms_technician/core/session/domain/profile_entitlement_facts.dart';
 import 'package:ottogo_fms_technician/core/session/domain/session_fault_policy.dart';
 import 'package:ottogo_fms_technician/core/session/domain/session_models.dart';
 import 'package:ottogo_fms_technician/core/session/domain/session_ports.dart';
 import 'package:ottogo_fms_technician/core/session/domain/synthetic_session_coordinator.dart';
 import 'package:ottogo_fms_technician/core/storage/domain/storage_identity.dart';
 import 'package:ottogo_fms_technician/core/storage/domain/store_lifecycle_models.dart';
+import 'package:ottogo_fms_technician/core/storage/domain/workspace_admission.dart';
 
 WorkspaceIdentity scope({
   String account = 'synthetic-a',
@@ -24,11 +27,11 @@ WorkspaceIdentity scope({
   organizationId: 'org-a', groupId: group, epoch: epoch,
 );
 
-final class _Fixture implements SyntheticIdentitySource,
+final class _Fixture implements SyntheticIdentitySource, SyntheticProfileSource,
     SessionEntitlementSource, SyntheticSessionResources {
   _Fixture() {
     coordinator = SyntheticSessionCoordinator(
-      identity: this, entitlement: this, resources: this,
+      identity: this, profile: this, entitlement: this, resources: this,
     );
   }
 
@@ -37,6 +40,9 @@ final class _Fixture implements SyntheticIdentitySource,
   final events = <String>[];
   late SessionAttempt attempt;
   Completer<Result<OnlineIdentityEvidence>>? identityGate;
+  Completer<Result<ProfileEntitlementFacts>>? profileGate;
+  ProfileEntitlementFacts? profileOverride;
+  final profileEntered = Completer<void>();
   Completer<Result<Set<WorkspaceIdentity>>>? entitlementGate;
   Completer<Result<void>>? prepareGate;
   Completer<SessionCleanupOutcome>? closeGate;
@@ -65,6 +71,44 @@ final class _Fixture implements SyntheticIdentitySource,
     if (!identityEntered.isCompleted) identityEntered.complete();
     return identityGate == null
         ? identityResult ?? Result.ok(matching) : await identityGate!.future;
+  }
+
+  ProfileEntitlementFacts facts({
+    bool vehicle = true,
+    bool gps = false,
+    AccountStoreIdentity? owner,
+    String nestedOrg = 'org-a',
+  }) => ProfileEntitlementFacts(
+    owner: owner ?? selected.owner,
+    accountActive: true, firstLogin: false,
+    organizationId: 'org-a', nestedOrganizationId: nestedOrg,
+    organizationActive: true, userType: 'SYNTHETIC_TECHNICIAN',
+    orgRole: 'fixture-role',
+    modules: [
+      if (vehicle) const ProfileModuleFact(
+        key: 'fixture.vehicle.read', active: true, granted: true,
+        packageKey: 'fixture.inventory', action: 'read',
+      ),
+      if (gps) const ProfileModuleFact(
+        key: 'fixture.gps.read', active: true, granted: true,
+        packageKey: 'fixture.inventory', action: 'read',
+      ),
+    ],
+    groups: const [
+      ProfileGroupFact(id: 'group-a', organizationId: 'org-a', active: true),
+    ],
+  );
+
+  @override
+  Future<Result<ProfileEntitlementFacts>> profile(
+    SessionAttempt current, AccountStoreIdentity expected,
+  ) async {
+    events.add('profile');
+    expect(current, same(attempt));
+    expect(expected, selected.owner);
+    if (!profileEntered.isCompleted) profileEntered.complete();
+    return profileGate == null
+        ? Result.ok(profileOverride ?? facts()) : await profileGate!.future;
   }
 
   @override
@@ -108,6 +152,36 @@ final class _Fixture implements SyntheticIdentitySource,
   Future<SyntheticAdmissionOutcome> start() => coordinator.start(selected);
 }
 
+/// Adversarial fixture: trigger synchronous invalidation during collection copy.
+final class _ReentrantSet extends SetBase<WorkspaceIdentity> {
+  _ReentrantSet(this._inner, this._onRead);
+  final Set<WorkspaceIdentity> _inner;
+  final void Function() _onRead;
+  @override
+  Iterator<WorkspaceIdentity> get iterator {
+    _onRead();
+    return _inner.iterator;
+  }
+  @override
+  int get length {
+    _onRead();
+    return _inner.length;
+  }
+  @override
+  bool add(WorkspaceIdentity value) => _inner.add(value);
+  @override
+  bool contains(Object? element) => _inner.contains(element);
+  @override
+  WorkspaceIdentity? lookup(Object? element) => _inner.lookup(element);
+  @override
+  bool remove(Object? value) => _inner.remove(value);
+  @override
+  Set<WorkspaceIdentity> toSet() {
+    _onRead();
+    return _inner.toSet();
+  }
+}
+
 final class _LeaseFixture {
   _LeaseFixture(this.scope);
   final WorkspaceIdentity scope;
@@ -144,11 +218,11 @@ void main() {
     final f = _Fixture();
     expect(f.coordinator.view.phase, SessionPhase.locked);
     expect(await f.start(), SyntheticAdmissionOutcome.simulatedActive);
-    expect(f.events, ['identity', 'entitlement', 'prepare']);
+    expect(f.events, ['identity', 'profile', 'entitlement', 'prepare']);
     expect(f.coordinator.view.phase, SessionPhase.active);
-    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isTrue);
-    expect(f.coordinator.mayExposeSynthetic(f.attempt, scope(epoch: 'other')), isFalse);
-    expect(f.coordinator.mayExposeSynthetic(SessionAttempt(), f.selected), isFalse);
+    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected, operation: TechnicianOperation.vehicleRead), isTrue);
+    expect(f.coordinator.mayExposeSynthetic(f.attempt, scope(epoch: 'other'), operation: TechnicianOperation.vehicleRead), isFalse);
+    expect(f.coordinator.mayExposeSynthetic(SessionAttempt(), f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
     expect(await f.start(), SyntheticAdmissionOutcome.busy);
     expect(await f.coordinator.invalidate(SessionLockReason.logout),
         SessionCleanupOutcome.closed);
@@ -183,7 +257,7 @@ void main() {
         _ => {scope(epoch: 'epoch-b')},
       };
       expect(await f.start(), SyntheticAdmissionOutcome.rejected);
-      expect(f.events, ['identity', 'entitlement', 'revoke', 'drain']);
+      expect(f.events, ['identity', 'profile', 'entitlement', 'revoke', 'drain']);
       expect(f.coordinator.view.reason, SessionLockReason.authorizationUnverified);
     });
   }
@@ -191,12 +265,12 @@ void main() {
   test('resource failure closes and never exposes fixture data', () async {
     final f = _Fixture()..prepareResult = const Result.error(StorageFailure());
     expect(await f.start(), SyntheticAdmissionOutcome.rejected);
-    expect(f.events, ['identity', 'entitlement', 'prepare', 'revoke', 'drain']);
+    expect(f.events, ['identity', 'profile', 'entitlement', 'prepare', 'revoke', 'drain']);
     expect(f.coordinator.view.reason, SessionLockReason.storageUnavailable);
-    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isFalse);
+    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
   });
 
-  for (final stage in ['identity', 'entitlement', 'prepare']) {
+  for (final stage in ['identity', 'profile', 'entitlement', 'prepare']) {
     test('logout during $stage discards late success and drains afterward', () async {
       final f = _Fixture();
       if (stage == 'identity') f.identityGate = Completer<Result<OnlineIdentityEvidence>>();
@@ -211,7 +285,7 @@ void main() {
       final attempt = f.attempt;
       final close = f.coordinator.invalidate(SessionLockReason.logout);
       expect(f.coordinator.view.phase, SessionPhase.closing);
-      expect(f.coordinator.mayExposeSynthetic(attempt, f.selected), isFalse);
+      expect(f.coordinator.mayExposeSynthetic(attempt, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
       expect(f.events.last, 'revoke');
       expect(f.events, isNot(contains('drain')));
       expect(await f.start(), SyntheticAdmissionOutcome.busy);
@@ -232,7 +306,7 @@ void main() {
     await f.start();
     Future<SessionCleanupOutcome>? nested;
     f.onRevoke = () {
-      expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isFalse);
+      expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
       nested = f.coordinator.invalidate(SessionLockReason.accountChanged);
     };
     final close = f.coordinator.invalidate(SessionLockReason.logout);
@@ -252,13 +326,13 @@ void main() {
     await f.coordinator.invalidate(SessionLockReason.logout);
     await f.start();
     expect(f.attempt, isNot(same(old)));
-    expect(f.coordinator.mayExposeSynthetic(old, f.selected), isFalse);
+    expect(f.coordinator.mayExposeSynthetic(old, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
     final second = f.attempt;
     await f.coordinator.invalidate(SessionLockReason.accountChanged);
     f.selected = scope(account: 'synthetic-b');
     expect(await f.start(), SyntheticAdmissionOutcome.simulatedActive);
-    expect(f.coordinator.mayExposeSynthetic(second, f.selected), isFalse);
-    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isTrue);
+    expect(f.coordinator.mayExposeSynthetic(second, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
+    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected, operation: TechnicianOperation.vehicleRead), isTrue);
     await f.coordinator.invalidate(SessionLockReason.logout);
   });
 
@@ -276,7 +350,7 @@ void main() {
       final close = f.coordinator.invalidate(SessionLockReason.logout);
       expect(await close, expected);
       expect(f.coordinator.view.phase, SessionPhase.blocked);
-      expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isFalse);
+      expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
       expect(await f.start(), SyntheticAdmissionOutcome.rejected);
       expect(f.coordinator.invalidate(SessionLockReason.logout), same(close));
       expect(f.events.where((e) => e == 'drain'), hasLength(1));
@@ -298,10 +372,10 @@ void main() {
       return const Result.ok(1);
     }
     expect(await f.coordinator.stageSyntheticRead(
-      SessionAttempt(), f.selected, read), isA<Err<int>>());
+      SessionAttempt(), f.selected, read, operation: TechnicianOperation.vehicleRead), isA<Err<int>>());
     await f.start();
     expect(await f.coordinator.stageSyntheticRead(
-      f.attempt, scope(epoch: 'other'), read), isA<Err<int>>());
+      f.attempt, scope(epoch: 'other'), read, operation: TechnicianOperation.vehicleRead), isA<Err<int>>());
     expect(called, isFalse);
     await f.coordinator.invalidate(SessionLockReason.logout);
   });
@@ -314,13 +388,13 @@ void main() {
       old, f.selected, (signal) async {
         expect(signal.isCancelled, isFalse);
         return const Result.ok(7);
-      },
+      }, operation: TechnicianOperation.vehicleRead,
     );
     expect((result as Ok<int>).value, 7);
-    expect(f.coordinator.mayExposeSynthetic(old, f.selected), isTrue);
+    expect(f.coordinator.mayExposeSynthetic(old, f.selected, operation: TechnicianOperation.vehicleRead), isTrue);
     await f.coordinator.invalidate(SessionLockReason.logout);
     await f.start();
-    expect(f.coordinator.mayExposeSynthetic(old, f.selected), isFalse);
+    expect(f.coordinator.mayExposeSynthetic(old, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
     await f.coordinator.invalidate(SessionLockReason.logout);
   });
 
@@ -333,12 +407,12 @@ void main() {
       f.attempt, f.selected, (signal) {
         signals.add(signal);
         return gate.future;
-      },
+      }, operation: TechnicianOperation.vehicleRead,
     )).toList();
     expect(signals, hasLength(2));
     f.onRevoke = () {
       expect(signals.every((signal) => signal.isCancelled), isTrue);
-      expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isFalse);
+      expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
     };
     final close = f.coordinator.invalidate(SessionLockReason.logout);
     await Future.wait(signals.map((signal) => signal.whenCancelled));
@@ -364,7 +438,7 @@ void main() {
     expect(f.coordinator.reportSyntheticFault(
       f.attempt, scope(epoch: 'other'), const AuthenticationFailure(),
       SessionFaultContext.profileVerification), isFalse);
-    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isTrue);
+    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected, operation: TechnicianOperation.vehicleRead), isTrue);
     await f.coordinator.invalidate(SessionLockReason.logout);
   });
 
@@ -380,7 +454,7 @@ void main() {
         f.attempt, f.selected, failure, SessionFaultContext.scopedResource),
         isTrue);
       expect(f.coordinator.view.phase, SessionPhase.closing);
-      expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isFalse);
+      expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
       expect(await f.coordinator.invalidate(SessionLockReason.logout),
           SessionCleanupOutcome.closed);
       expect(f.events.where((event) => event == 'drain'), hasLength(1));
@@ -391,10 +465,10 @@ void main() {
     final f = _Fixture();
     await f.start();
     final result = await f.coordinator.stageSyntheticRead<int>(
-      f.attempt, f.selected, (_) async => const Result.error(CancelledFailure()),
+      f.attempt, f.selected, (_) async => const Result.error(CancelledFailure()), operation: TechnicianOperation.vehicleRead,
     );
     expect((result as Err<int>).failure, const CancelledFailure());
-    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isTrue);
+    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected, operation: TechnicianOperation.vehicleRead), isTrue);
     await f.coordinator.invalidate(SessionLockReason.logout);
   });
 
@@ -402,7 +476,7 @@ void main() {
     final f = _Fixture();
     await f.start();
     final result = await f.coordinator.stageSyntheticRead<int>(
-      f.attempt, f.selected, (_) async => throw StateError('synthetic secret'),
+      f.attempt, f.selected, (_) async => throw StateError('synthetic secret'), operation: TechnicianOperation.vehicleRead,
     );
     expect((result as Err<int>).failure, const SecurityFailure());
     expect(await f.coordinator.invalidate(SessionLockReason.logout),
@@ -417,9 +491,9 @@ void main() {
     expect(lease.restrict(f), isTrue);
     expect(lease.restrict(f), isFalse);
     expect(f.coordinator.mayExposeSynthetic(
-      f.attempt, f.selected, now: lease.sample(59)), isTrue);
+      f.attempt, f.selected, now: lease.sample(59), operation: TechnicianOperation.vehicleRead), isTrue);
     expect(f.coordinator.mayExposeSynthetic(
-      f.attempt, f.selected, now: lease.sample(60)), isFalse);
+      f.attempt, f.selected, now: lease.sample(60), operation: TechnicianOperation.vehicleRead), isFalse);
     expect(f.coordinator.view.reason, SessionLockReason.leaseExpired);
     expect(await f.coordinator.invalidate(SessionLockReason.logout),
         SessionCleanupOutcome.closed);
@@ -431,7 +505,7 @@ void main() {
     await f.start();
     final lease = _LeaseFixture(f.selected);
     expect(lease.restrict(f), isTrue);
-    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isFalse);
+    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
     expect(f.coordinator.view.reason, SessionLockReason.securityFailure);
     await f.coordinator.invalidate(SessionLockReason.logout);
   });
@@ -445,7 +519,7 @@ void main() {
     final gate = Completer<Result<int>>();
     final pending = f.coordinator.stageSyntheticRead<int>(
       f.attempt, f.selected, (_) => gate.future,
-      clock: () => lease.sample(seconds),
+      clock: () => lease.sample(seconds), operation: TechnicianOperation.vehicleRead,
     );
     seconds = 60;
     gate.complete(const Result.ok(7));
@@ -462,6 +536,168 @@ void main() {
     expect(lease.restrict(f, expected: _LeaseFixture(scope(epoch: 'other')).binding),
         isFalse);
     expect(f.coordinator.view.reason, SessionLockReason.securityFailure);
+    await f.coordinator.invalidate(SessionLockReason.logout);
+  });
+
+  test('operation snapshot admits vehicle only, never GPS or mutations', () async {
+    final f = _Fixture();
+    await f.start();
+    var invoked = 0;
+    Future<Result<int>> read(SyntheticReadCancellation signal) async {
+      invoked++;
+      return const Result.ok(7);
+    }
+    for (final operation in TechnicianOperation.values) {
+      final allowed = operation == TechnicianOperation.vehicleRead;
+      expect(f.coordinator.mayExposeSynthetic(
+        f.attempt, f.selected, operation: operation), allowed);
+      final result = await f.coordinator.stageSyntheticRead<int>(
+        f.attempt, f.selected, read, operation: operation,
+      );
+      expect(result, allowed ? isA<Ok<int>>() : isA<Err<int>>());
+    }
+    expect(invoked, 1);
+    await f.coordinator.invalidate(SessionLockReason.logout);
+  });
+
+  test('scope-only entitlement cannot substitute for missing module grant', () async {
+    final f = _Fixture();
+    f.profileOverride = f.facts(vehicle: false);
+    expect(await f.start(), SyntheticAdmissionOutcome.rejected);
+    expect(f.events, ['identity', 'profile', 'revoke', 'drain']);
+    expect(f.coordinator.view.reason, SessionLockReason.authorizationUnverified);
+  });
+
+  test('conflicting organization profile fails before resource preparation', () async {
+    final f = _Fixture();
+    f.profileOverride = f.facts(nestedOrg: 'org-b');
+    expect(await f.start(), SyntheticAdmissionOutcome.rejected);
+    expect(f.events, ['identity', 'profile', 'revoke', 'drain']);
+  });
+
+  test('foreign account facts cannot qualify even with matching scope adapter', () async {
+    final f = _Fixture();
+    f.profileOverride = f.facts(owner: scope(account: 'synthetic-b').owner);
+    expect(await f.start(), SyntheticAdmissionOutcome.rejected);
+    expect(f.events, ['identity', 'profile', 'revoke', 'drain']);
+  });
+
+  test('logout during profile evaluation discards late grants', () async {
+    final f = _Fixture()..profileGate = Completer<Result<ProfileEntitlementFacts>>();
+    final admission = f.start();
+    await f.profileEntered.future;
+    final close = f.coordinator.invalidate(SessionLockReason.logout);
+    expect(await f.start(), SyntheticAdmissionOutcome.busy);
+    f.profileGate!.complete(Result.ok(f.facts(gps: true)));
+    expect(await admission, SyntheticAdmissionOutcome.superseded);
+    expect(await close, SessionCleanupOutcome.closed);
+    expect(f.events, ['identity', 'profile', 'revoke', 'drain']);
+    expect(f.coordinator.mayExposeSynthetic(
+      f.attempt, f.selected, operation: TechnicianOperation.gpsRead), isFalse);
+  });
+
+  test('new attempt recomputes operation set and discards previous grants', () async {
+    final f = _Fixture();
+    await f.start();
+    final previous = f.attempt;
+    await f.coordinator.invalidate(SessionLockReason.logout);
+    f.profileOverride = f.facts(vehicle: false, gps: true);
+    expect(await f.start(), SyntheticAdmissionOutcome.simulatedActive);
+    expect(f.coordinator.mayExposeSynthetic(
+      f.attempt, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
+    expect(f.coordinator.mayExposeSynthetic(
+      f.attempt, f.selected, operation: TechnicianOperation.gpsRead), isTrue);
+    expect(f.coordinator.mayExposeSynthetic(
+      previous, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
+    await f.coordinator.invalidate(SessionLockReason.logout);
+  });
+
+  test('lease restriction cannot expand operation snapshot', () async {
+    final f = _Fixture();
+    await f.start();
+    final lease = _LeaseFixture(f.selected);
+    expect(lease.restrict(f), isTrue);
+    expect(f.coordinator.mayExposeSynthetic(
+      f.attempt, f.selected, operation: TechnicianOperation.gpsRead,
+      now: lease.sample(2)), isFalse);
+    expect(f.coordinator.mayExposeSynthetic(
+      f.attempt, f.selected, operation: TechnicianOperation.vehicleRead,
+      now: lease.sample(2)), isTrue);
+    await f.coordinator.invalidate(SessionLockReason.logout);
+  });
+
+  test('operational and offline policies remain denied after synthetic admission', () async {
+    final f = _Fixture();
+    await f.start();
+    for (final operation in TechnicianOperation.values) {
+      expect(OperationalEntitlementPolicy.evaluate(
+        f.facts(gps: true), f.selected, operation), EntitlementDecision.denied);
+    }
+    expect(OfflineAdmissionPolicy.evaluate(), OfflineAdmission.disabled);
+    await f.coordinator.invalidate(SessionLockReason.logout);
+  });
+
+  test('clock callback invalidation prevents read callback entry', () async {
+    final f = _Fixture();
+    await f.start();
+    final lease = _LeaseFixture(f.selected);
+    expect(lease.restrict(f), isTrue);
+    Future<SessionCleanupOutcome>? close;
+    var called = false;
+    final result = await f.coordinator.stageSyntheticRead<int>(
+      f.attempt, f.selected, (_) async {
+        called = true;
+        return const Result.ok(7);
+      },
+      operation: TechnicianOperation.vehicleRead,
+      clock: () {
+        close = f.coordinator.invalidate(SessionLockReason.logout);
+        return lease.sample(2);
+      },
+    );
+    expect(result, isA<Err<int>>());
+    expect(called, isFalse);
+    expect(await close, SessionCleanupOutcome.closed);
+  });
+
+  test('invalidation while copying entitlement cannot start resource preparation', () async {
+    final f = _Fixture();
+    Future<SessionCleanupOutcome>? close;
+    f.allowed = _ReentrantSet({f.selected}, () {
+      close ??= f.coordinator.invalidate(SessionLockReason.logout);
+    });
+    expect(await f.start(), SyntheticAdmissionOutcome.superseded);
+    expect(close, isNotNull);
+    expect(await close, SessionCleanupOutcome.closed);
+    expect(f.events, ['identity', 'profile', 'entitlement', 'revoke', 'drain']);
+    expect(f.coordinator.view.phase, SessionPhase.locked);
+  });
+
+  test('fake revoke invalidates storage ticket before replacement admission', () async {
+    final f = _Fixture();
+    final admission = WorkspaceAdmission();
+    await f.start();
+    final oldAttempt = f.attempt;
+    final oldTicket = admission.activate(f.selected);
+    final gate = Completer<Result<int>>();
+    f.onRevoke = admission.invalidate;
+    final staged = f.coordinator.stageSyntheticRead<int>(
+      oldAttempt, f.selected,
+      (_) => admission.stageRead(oldTicket, f.selected, () => gate.future),
+      operation: TechnicianOperation.vehicleRead,
+    );
+    final close = f.coordinator.invalidate(SessionLockReason.logout);
+    expect(admission.accepts(oldTicket, f.selected), isFalse);
+    expect(await f.start(), SyntheticAdmissionOutcome.busy);
+    gate.complete(const Result.ok(7));
+    expect((await staged as Err<int>).failure, const CancelledFailure());
+    expect(await close, SessionCleanupOutcome.closed);
+    expect(await f.start(), SyntheticAdmissionOutcome.simulatedActive);
+    final newTicket = admission.activate(f.selected);
+    expect(admission.accepts(newTicket, f.selected), isTrue);
+    expect(admission.accepts(oldTicket, f.selected), isFalse);
+    expect(f.coordinator.mayExposeSynthetic(
+      oldAttempt, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
     await f.coordinator.invalidate(SessionLockReason.logout);
   });
 }

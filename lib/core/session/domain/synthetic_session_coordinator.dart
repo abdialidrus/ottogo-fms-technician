@@ -4,9 +4,11 @@ import '../../domain/failure/failure.dart';
 import '../../domain/result/result.dart';
 import '../../storage/domain/storage_identity.dart';
 import 'offline_lease.dart';
+import 'profile_entitlement_facts.dart';
 import 'session_fault_policy.dart';
 import 'session_models.dart';
 import 'session_ports.dart';
+import 'synthetic_entitlement_policy.dart';
 
 enum SyntheticAdmissionOutcome { simulatedActive, rejected, superseded, busy }
 
@@ -28,6 +30,15 @@ abstract interface class SyntheticIdentitySource {
   Future<Result<OnlineIdentityEvidence>> check(SessionAttempt attempt);
 }
 
+/// Synthetic-only profile source. Must return facts for the same attempt
+/// as identity verification. This is a fake adapter contract, not proof
+/// of response authenticity or freshness.
+abstract interface class SyntheticProfileSource {
+  Future<Result<ProfileEntitlementFacts>> profile(
+    SessionAttempt attempt, AccountStoreIdentity expected,
+  );
+}
+
 /// Fake resource ownership only. No DB handle, token, lease or real adapter.
 abstract interface class SyntheticSessionResources implements SessionResourceOwner {
   Future<Result<void>> prepare(
@@ -44,13 +55,16 @@ abstract interface class SyntheticSessionResources implements SessionResourceOwn
 final class SyntheticSessionCoordinator {
   SyntheticSessionCoordinator({
     required SyntheticIdentitySource identity,
+    required SyntheticProfileSource profile,
     required SessionEntitlementSource entitlement,
     required SyntheticSessionResources resources,
   }) : _identity = identity,
+       _profile = profile,
        _entitlement = entitlement,
        _resources = resources;
 
   final SyntheticIdentitySource _identity;
+  final SyntheticProfileSource _profile;
   final SessionEntitlementSource _entitlement;
   final SyntheticSessionResources _resources;
 
@@ -61,6 +75,7 @@ final class SyntheticSessionCoordinator {
   Future<SessionCleanupOutcome>? _closing;
   final _reads = <SyntheticReadCancellation, Completer<void>>{};
   SyntheticOfflineUnlockGate? _leaseRestriction;
+  Set<TechnicianOperation> _operations = const {};
 
   SessionView get view => _view;
 
@@ -73,8 +88,18 @@ final class SyntheticSessionCoordinator {
   bool mayExposeSynthetic(
     SessionAttempt attempt,
     WorkspaceIdentity scope, {
+    required TechnicianOperation operation,
     LeaseClockSample? now,
   }) {
+    if (!_activeFor(attempt, scope) || !_operations.contains(operation)) {
+      return false;
+    }
+    return _checkVisibility(attempt, scope, now);
+  }
+
+  bool _checkVisibility(
+    SessionAttempt attempt, WorkspaceIdentity scope, LeaseClockSample? now,
+  ) {
     if (!_activeFor(attempt, scope)) return false;
     final restriction = _leaseRestriction;
     if (restriction == null) return true;
@@ -106,7 +131,7 @@ final class SyntheticSessionCoordinator {
     _leaseRestriction = SyntheticOfflineUnlockGate(
       lease: lease, expected: expected, fixtureMaximum: fixtureMaximum,
     );
-    return mayExposeSynthetic(attempt, scope, now: now);
+    return _checkVisibility(attempt, scope, now);
   }
 
   /// Accept only faults from the exact current active attempt and scope.
@@ -128,12 +153,15 @@ final class SyntheticSessionCoordinator {
 
   bool _checkRead(
     SessionAttempt attempt, WorkspaceIdentity scope,
+    TechnicianOperation operation,
     LeaseClockSample Function()? clock,
   ) {
-    if (!_activeFor(attempt, scope)) return false;
+    if (!_activeFor(attempt, scope) || !_operations.contains(operation)) {
+      return false;
+    }
     if (_leaseRestriction == null) return true;
     try {
-      return mayExposeSynthetic(attempt, scope, now: clock?.call());
+      return mayExposeSynthetic(attempt, scope, operation: operation, now: clock?.call());
     } on Object {
       if (_activeFor(attempt, scope)) {
         unawaited(invalidate(SessionLockReason.securityFailure));
@@ -149,9 +177,10 @@ final class SyntheticSessionCoordinator {
     SessionAttempt attempt,
     WorkspaceIdentity scope,
     Future<Result<T>> Function(SyntheticReadCancellation signal) read, {
+    required TechnicianOperation operation,
     LeaseClockSample Function()? clock,
   }) async {
-    if (!_checkRead(attempt, scope, clock)) {
+    if (!_checkRead(attempt, scope, operation, clock)) {
       return const Result.error(AuthorizationFailure());
     }
     final signal = SyntheticReadCancellation._();
@@ -159,7 +188,7 @@ final class SyntheticSessionCoordinator {
     _reads[signal] = settled;
     try {
       final result = await read(signal);
-      if (signal.isCancelled || !_checkRead(attempt, scope, clock)) {
+      if (signal.isCancelled || !_checkRead(attempt, scope, operation, clock)) {
         return const Result.error(CancelledFailure());
       }
       if (result is Err<T>) {
@@ -200,6 +229,7 @@ final class SyntheticSessionCoordinator {
     final attempt = SessionAttempt();
     final settled = Completer<void>();
     _current = attempt;
+    _operations = const {};
     _scope = requested;
     _pending = settled;
     _view = const SessionView(phase: SessionPhase.checkingIdentity, reason: null);
@@ -261,6 +291,19 @@ final class SyntheticSessionCoordinator {
         break;
     }
     _view = const SessionView(phase: SessionPhase.awaitingEntitlement, reason: null);
+    final profile = await _profile.profile(attempt, requested.owner);
+    if (!_isCurrent(attempt)) return null;
+    if (profile is! Ok<ProfileEntitlementFacts>) {
+      return _failureReason((profile as Err<ProfileEntitlementFacts>).failure);
+    }
+    final facts = profile.value;
+    final candidates = Set<TechnicianOperation>.unmodifiable(
+      TechnicianOperation.values.where((operation) =>
+          SyntheticEntitlementPolicy.evaluate(facts, requested, operation) ==
+              EntitlementDecision.syntheticCandidateOnly),
+    );
+    if (!_isCurrent(attempt)) return null;
+    if (candidates.isEmpty) return SessionLockReason.authorizationUnverified;
     final entitlement = await _entitlement.evaluate(
       attempt, requested.owner, evidence,
     );
@@ -277,12 +320,16 @@ final class SyntheticSessionCoordinator {
         !partitions.add((scope.organizationId, scope.groupId)))) {
       return SessionLockReason.authorizationUnverified;
     }
+    // A custom adapter collection can execute synchronous code during copy.
+    // Never overwrite a closing state or call prepare after revocation.
+    if (!_isCurrent(attempt)) return null;
     _view = const SessionView(phase: SessionPhase.awaitingResources, reason: null);
     final prepared = await _resources.prepare(attempt, requested);
     if (!_isCurrent(attempt)) return null;
     if (prepared is! Ok<void>) {
       return _failureReason((prepared as Err<void>).failure);
     }
+    _operations = candidates;
     return null;
   }
 
@@ -313,6 +360,7 @@ final class SyntheticSessionCoordinator {
     _closing = completion.future;
     _current = null;
     _scope = null;
+    _operations = const {};
     _view = SessionView(phase: SessionPhase.closing, reason: reason);
     _leaseRestriction?.invalidate();
     _leaseRestriction = null;

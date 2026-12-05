@@ -259,3 +259,6 @@ Exact lease binding, UTC/monotonic continuity and expiry checks, high-water latc
 
 ## Checkpoint 054E — M10.3E active session lifecycle rehearsal authored
 Attempt-bound staged reads, cooperative cancellation and settlement tracking, exact-scope fault handling, optional restrictive fixture lease with observation-based expiry, serialized close/drain. 16 new cases NOT TESTED. No real transport, timer, offline restore, durable reconciliation, storage or DI. See docs/SESSION_RESOURCE_LIFECYCLE.md. Next M10.3F cross-boundary security tests. M10.2 NOT ACCEPTED.
+
+## Checkpoint 054F — M10.3F authorization boundary rehearsal authored
+Integrated synthetic profile policy into coordinator, private attempt-bound operation snapshot, required operation on staged read/publication and reentrancy recheck. 11 new cases NOT TESTED; 83 intended M10.3 cases total. Fake storage revoke test only; operational policies denied, actual provenance/epoch/resource ownership and storage integration open. See docs/SESSION_SECURITY_BOUNDARY.md. Next M10.3G architecture/acceptance review.

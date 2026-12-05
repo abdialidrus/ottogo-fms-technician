@@ -225,3 +225,6 @@ Read docs/OFFLINE_LEASE_FOUNDATION.md, SESSION_COORDINATOR.md, SESSION_ENTITLEME
 
 ## Checkpoint 054E — M10.3E authored, M10.3F next
 Read docs/SESSION_RESOURCE_LIFECYCLE.md, SESSION_COORDINATOR.md, SESSION_ENTITLEMENT_POLICY.md, OFFLINE_LEASE_FOUNDATION.md and STORAGE_ACCEPTANCE_REVIEW.md. 16 new cases NOT TESTED; cooperative cancellation not actual transport cancellation, expiry observation-only, no real offline restore or grant. Next targeted cross-boundary security test sources and review; retain M10.2 G-03–08 and ESA/DOC gates. No tests/analyzer/build/codegen/CI/API/deployment.
+
+## Checkpoint 054F — M10.3F authored, M10.3G next
+Read docs/SESSION_SECURITY_BOUNDARY.md, SESSION_RESOURCE_LIFECYCLE.md, SESSION_ENTITLEMENT_POLICY.md, OFFLINE_LEASE_FOUNDATION.md and STORAGE_ACCEPTANCE_REVIEW.md. 11 new security regression sources NOT TESTED, 83 intended total. Coordinator requires synthetic profile source and explicit operation on reads/publication. Fake storage ticket revoke is not actual integration. Next static review and local acceptance checklist; preserve operational denial and M10.2 G-03–08/ESA/DOC gates. No tests/analyzer/build/codegen/CI/API/deployment.
