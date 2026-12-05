@@ -214,3 +214,6 @@ Immutable demo draft, restricted fill and capture, monotonic review gate, local-
 
 ## Checkpoint 051 — DOC-04A synthetic signing/handover UI authored
 Domain draft and Cubit, bounded test-stroke canvas, restricted synthetic fills, explicit simulated installation/handover, review and 10s monotonic local intent. 32 paired keys (385 total), 10 tests authored NOT TESTED. No real data/PNG/wet signature/storage/dispatch or status change. Next DOC-04B demo workflow verification and conflict scenarios. See docs/DOCUMENTS_DEMO_HANDOVER.md.
+
+## Checkpoint 052A — DOC-04B.1 workflow fixture sources
+Four widget test cases authored for actual synthetic handover editor/canvas, 9.999s vs 10s review boundary, lifecycle/cancel reset, unchanged BAST fixture and narrow 320dp/2x ID/EN dark blocked review. NOT TESTED; DOC-04B remains OPEN. No product source, dependency, API, persistence or dispatch change. Next DOC-04B.2 stale/reopened and unknown-outcome simulation/boundary audit; see docs/DOCUMENTS_DEMO_HANDOVER.md.

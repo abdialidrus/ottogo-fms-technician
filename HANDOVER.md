@@ -180,3 +180,6 @@ Immutable demo draft, restricted fill and capture, monotonic review gate, local-
 
 ## Checkpoint 051 — DOC-04A authored, DOC-04B next
 Read DOCUMENTS_DEMO_HANDOVER.md and DOCUMENTS_PRODUCT_SCOPE.md. Demo-only handover editor and canvas, immutable draft and local-only one-use confirmation; 10 tests written NOT TESTED. No real signatures/data, PNG, wet-signature support, persisted intent, API, FINAL mutation or signed PDF. Next DOC-04B end-to-end widget countdown/lifecycle, stale and unknown-outcome demo scenarios, responsive/a11y and boundary review. Preserve real contract/storage/session/outbox gates. No tests/analyzer/build/codegen/CI/live API.
+
+## Checkpoint 052A — DOC-04B.1 authored, DOC-04B.2 next
+Read docs/DOCUMENTS_DEMO_HANDOVER.md and DOCUMENTS_PRODUCT_SCOPE.md. Four new widget test sources; no tests/analyzer/build/codegen/CI/live API run. Continue stale/reopened revision and unknown-outcome simulation (no actual transport), PDF/signature boundary and wider responsive/accessibility review. Keep DOC-04B open until remaining source coverage and local acceptance. No real signatures, server FINAL, storage or dispatch. Preserve native/lockfile/generated prerequisites.
