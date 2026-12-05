@@ -258,3 +258,6 @@ Read docs/MASTER_DATA_ACCEPTANCE_REVIEW.md, OFFLINE_ARCHITECTURE_PLAN.md, VEHICL
 
 ## Checkpoint 056A — M10.5A authored, M10.5B next
 Read docs/INVENTORY_STORAGE_ARCHITECTURE.md, VEHICLE_CONTRACT.md, GPS_DEVICE_CONTRACT.md, VEHICLE_GPS_MIGRATION.md and prior acceptance reviews. Separate scoped vehicle/GPS generations; GPS unverified even empty terminal, unassigned intersection only; exact typed identifier namespaces; no operational grants/data, no demo migration, no mutation. B immutable candidate models/ports, preserve legacy contracts. VI-A01–08 and all prior operational gates open. No tests/analyzer/build/codegen/CI/API/deployment.
+
+## Checkpoint 056B — M10.5B authored, M10.5C next
+Read docs/INVENTORY_CANDIDATE_CONTRACTS.md, INVENTORY_STORAGE_ARCHITECTURE.md and prior acceptance reviews. Fixed paired synthetic inventory namespace, C uses A binding, typed independent generations, GPS coverage always unverified and membership subset only, 17 cases NOT TESTED. C independent memory schema/per-kind pointer and genuine generated output protection, preserve M10.2/M10.4 schema. No actual permission/API/data/DI/mutation; VI-A01–08 and prior gates open. No tests/analyzer/build/codegen/CI/deployment.

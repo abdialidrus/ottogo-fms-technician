@@ -292,3 +292,6 @@ A–H candidate design/source authored. Shared reconstruction now validates prio
 
 ## Checkpoint 056A — M10.5A inventory architecture authored
 Reconciled 5 vehicle + 3 GPS GET contracts and existing source. Proposed independent exact-scope generations, vehicle completeObserved vs GPS explicitly unverified, bounded traversal (4000 vehicle at limit20; GPS 1990 with empty terminal), minimal payload and typed local identifier/QR resolution; no assignment inference. VI-A01–08 open. Docs only NOT TESTED; M10.2–M10.4 NOT ACCEPTED. See docs/INVENTORY_STORAGE_ARCHITECTURE.md. Next M10.5B synthetic domain/ports.
+
+## Checkpoint 056B — M10.5B inventory candidate domain/ports authored
+Exact paired fixture binding and kind/generation, immutable vehicle/GPS rows and manifests, GPS unverified terminal evidence, minimized unassigned subset/overlap, bounded payload and typed internal read/publication contracts. 17 new Dart cases NOT TESTED. No storage implementation/API/grant/DI. See docs/INVENTORY_CANDIDATE_CONTRACTS.md. Next M10.5C isolated Drift schema. M10.2–M10.4 NOT ACCEPTED.
