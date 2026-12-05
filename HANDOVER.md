@@ -192,3 +192,6 @@ Read docs/DOCUMENTS_DEMO_ACCEPTANCE.md, docs/OFFLINE_ARCHITECTURE_PLAN.md and do
 
 ## Checkpoint 053A — M10.2A authored, M10.2B next
 Read docs/ADR-002_ENCRYPTED_STORAGE.md and OFFLINE_ARCHITECTURE_PLAN.md. Conditional engine selection supersedes initial SQLCipher candidate preference. Author isolated Drift/native guarded opening infrastructure and synthetic test sources only; exact package resolution/profile and native proof pending local verification, no fake generated files or operational wiring. Key lifecycle follows M10.2C. Preserve all demo/authorization/dispatch gates; no live API, CI, build, tests or deployment.
+
+## Checkpoint 053B — M10.2B authored, M10.2C next
+Read docs/ENCRYPTED_STORAGE_FOUNDATION.md and ADR-002_ENCRYPTED_STORAGE.md. Candidate pins/hook and raw connection guard authored, five synthetic tests NOT TESTED; not an operational file opener or scope verifier. Next pure Dart key lifecycle and explicit provisioning/open-existing contracts, fake catalog/vault tests, platform protection review. No auto-repair, plaintext fallback, real data, migration, DI, tests/analyzer/build/codegen/CI/API. Exact solver/native/profile evidence pending local verification.

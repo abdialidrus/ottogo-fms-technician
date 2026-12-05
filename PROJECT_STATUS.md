@@ -226,3 +226,6 @@ Targeted boundary/lifecycle review, snapshot-keyed editor ownership, route depen
 
 ## Checkpoint 053A — M10.2A encrypted engine ADR authored
 ADR-002 selects Drift NativeDatabase + sqlite3 3.x native assets + SQLite3MultipleCiphers (ChaCha20-Poly1305 non-legacy candidate), conditional on exact resolved format/native/licensing/negative tests. Key lifecycle, provisioning/quarantine, scope and file protection gates documented. No dependencies, DB/source or runtime changes. NOT TESTED. Next M10.2B isolated foundation; no operational data or plaintext fallback.
+
+## Checkpoint 053B — M10.2B native storage guard authored
+Candidate drift 2.35.3/sqlite3 3.9.1 pins and sqlite3mc hook, explicit ChaCha20-Poly1305 profile/readback, sanitized keyed raw schema/salt verification and candidate connection settings. Five synthetic test sources including keyed Drift read-only adoption, malformed/wrong/missing key or path cases, NOT TESTED. No file opener/catalog/operational wiring, actual resolution or generated schema. See docs/ENCRYPTED_STORAGE_FOUNDATION.md. Next M10.2C key lifecycle.
