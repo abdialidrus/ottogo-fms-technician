@@ -1,0 +1,66 @@
+-- M10.2E candidate schema v1. No operational activation.
+-- One database belongs to exactly one account store. All scoped foreign
+-- keys include the opaque store identifier and complete workspace epoch.
+CREATE TABLE store_identity (
+  singleton INTEGER NOT NULL PRIMARY KEY CHECK (singleton = 1),
+  store_id TEXT NOT NULL UNIQUE CHECK (
+    length(store_id) = 32 AND store_id NOT GLOB '*[^0-9a-f]*'
+  ),
+  environment TEXT NOT NULL CHECK (
+    environment IN ('development', 'staging', 'production')
+  ),
+  api_base TEXT NOT NULL CHECK (length(api_base) BETWEEN 1 AND 2048),
+  account_id TEXT NOT NULL CHECK (length(account_id) BETWEEN 1 AND 128),
+  format_version INTEGER NOT NULL CHECK (format_version > 0),
+  schema_version INTEGER NOT NULL CHECK (schema_version > 0)
+);
+
+CREATE TABLE workspace_partitions (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK (length(organization_id) BETWEEN 1 AND 128),
+  group_id TEXT NOT NULL CHECK (length(group_id) BETWEEN 1 AND 128),
+  entitlement_epoch TEXT NOT NULL CHECK (length(entitlement_epoch) BETWEEN 1 AND 128),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch),
+  FOREIGN KEY (store_id) REFERENCES store_identity (store_id)
+    ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+-- Logical dataset snapshot metadata only, no business payloads.
+-- Generation labels are opaque; no ordering or completeness inferred from ID.
+CREATE TABLE dataset_generations (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL,
+  group_id TEXT NOT NULL,
+  entitlement_epoch TEXT NOT NULL,
+  dataset_kind TEXT NOT NULL CHECK (length(dataset_kind) BETWEEN 1 AND 64),
+  generation_id TEXT NOT NULL CHECK (length(generation_id) BETWEEN 1 AND 128),
+  coverage TEXT NOT NULL CHECK (coverage IN ('unknown', 'partial', 'complete')),
+  record_count INTEGER NOT NULL CHECK (record_count >= 0),
+  observed_at_ms INTEGER NOT NULL CHECK (observed_at_ms >= 0),
+  PRIMARY KEY (
+    store_id, organization_id, group_id, entitlement_epoch, dataset_kind, generation_id
+  ),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch)
+    REFERENCES workspace_partitions (
+      store_id, organization_id, group_id, entitlement_epoch
+    ) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+-- A published pointer cannot reference another workspace, epoch or dataset.
+-- It does not prove authorization or actual payload completeness.
+CREATE TABLE active_dataset_generations (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL,
+  group_id TEXT NOT NULL,
+  entitlement_epoch TEXT NOT NULL,
+  dataset_kind TEXT NOT NULL,
+  generation_id TEXT NOT NULL,
+  PRIMARY KEY (
+    store_id, organization_id, group_id, entitlement_epoch, dataset_kind
+  ),
+  FOREIGN KEY (
+    store_id, organization_id, group_id, entitlement_epoch, dataset_kind, generation_id
+  ) REFERENCES dataset_generations (
+    store_id, organization_id, group_id, entitlement_epoch, dataset_kind, generation_id
+  ) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
