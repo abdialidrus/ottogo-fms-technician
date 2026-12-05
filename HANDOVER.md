@@ -219,3 +219,6 @@ Read docs/SESSION_COORDINATOR.md, SESSION_ARCHITECTURE.md, AUTH_CONTRACT.md and 
 
 ## Checkpoint 054C — M10.3C authored, M10.3D next
 Read docs/SESSION_ENTITLEMENT_POLICY.md, SESSION_ARCHITECTURE.md, SESSION_COORDINATOR.md, AUTH_CONTRACT.md and STORAGE_ACCEPTANCE_REVIEW.md. Real permission mapping unverified; operational policy denies all, only two synthetic read candidate operations. 12 tests NOT TESTED. Next disabled offline lease/local unlock contracts, no fabricated duration, credential restore or native activation. Preserve M10.2 and ESA/DOC gates. No tests/analyzer/build/codegen/CI/live API/deployment.
+
+## Checkpoint 054D — M10.3D authored, M10.3E next
+Read docs/OFFLINE_LEASE_FOUNDATION.md, SESSION_COORDINATOR.md, SESSION_ENTITLEMENT_POLICY.md and STORAGE_ACCEPTANCE_REVIEW.md. Fixture-only lease/unlock checks; zero clock tolerance and fixture durations not production policy. 14 new tests NOT TESTED. Next active session fault/invalidation and resource lifecycle rehearsal, current attempt/scope, expiry/revoke cancellation and drain; no actual offline restore, native auth, credentials, operational storage/DI/dispatch. M10.2 and ESA/DOC gates OPEN; no tests/analyzer/build/codegen/CI/API/deployment.

@@ -253,3 +253,6 @@ Private attempt ownership, ordered fixture gates, exact workspace/epoch checks, 
 
 ## Checkpoint 054C — M10.3C entitlement policy rehearsal authored
 Separate organization identifiers, immutable minimal profile projection, explicit local operation vocabulary, strict synthetic read candidate policy and unconditional operational denial. 12 test sources NOT TESTED. No verified backend mapping, coordinator wiring, real grant/dispatch or preview changes. See docs/SESSION_ENTITLEMENT_POLICY.md. Next M10.3D offline lease/local unlock contracts (operational disabled).
+
+## Checkpoint 054D — M10.3D offline lease/local unlock rehearsal authored
+Exact lease binding, UTC/monotonic continuity and expiry checks, high-water latch, one-use synthetic unlock challenge and future clock/local-auth ports. 14 test sources NOT TESTED. Operational offline admission remains disabled, no approved duration/issuer, native adapter, real restore or storage. See docs/OFFLINE_LEASE_FOUNDATION.md. Next M10.3E invalidation/resource lifecycle.
