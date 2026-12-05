@@ -274,11 +274,13 @@ void main() {
     test('logout during $stage discards late success and drains afterward', () async {
       final f = _Fixture();
       if (stage == 'identity') f.identityGate = Completer<Result<OnlineIdentityEvidence>>();
+      if (stage == 'profile') f.profileGate = Completer<Result<ProfileEntitlementFacts>>();
       if (stage == 'entitlement') f.entitlementGate = Completer<Result<Set<WorkspaceIdentity>>>();
       if (stage == 'prepare') f.prepareGate = Completer<Result<void>>();
       final admission = f.start();
       await switch (stage) {
         'identity' => f.identityEntered.future,
+        'profile' => f.profileEntered.future,
         'entitlement' => f.entitlementEntered.future,
         _ => f.prepareEntered.future,
       };
@@ -290,13 +292,17 @@ void main() {
       expect(f.events, isNot(contains('drain')));
       expect(await f.start(), SyntheticAdmissionOutcome.busy);
       f.identityGate?.complete(Result.ok(f.matching));
+      f.profileGate?.complete(Result.ok(f.facts()));
       f.entitlementGate?.complete(Result.ok({f.selected}));
       f.prepareGate?.complete(const Result.ok(null));
       expect(await admission, SyntheticAdmissionOutcome.superseded);
       expect(await close, SessionCleanupOutcome.closed);
       expect(f.events.last, 'drain');
       expect(f.coordinator.view.phase, SessionPhase.locked);
-      if (stage == 'identity') expect(f.events, isNot(contains('entitlement')));
+      if (stage == 'identity') expect(f.events, isNot(contains('profile')));
+      if (stage == 'identity' || stage == 'profile') {
+        expect(f.events, isNot(contains('entitlement')));
+      }
       if (stage != 'prepare') expect(f.events, isNot(contains('prepare')));
     });
   }
@@ -698,6 +704,72 @@ void main() {
     expect(admission.accepts(oldTicket, f.selected), isFalse);
     expect(f.coordinator.mayExposeSynthetic(
       oldAttempt, f.selected, operation: TechnicianOperation.vehicleRead), isFalse);
+    await f.coordinator.invalidate(SessionLockReason.logout);
+  });
+
+  test('first lease restriction after completed read closes unrestricted attempt', () async {
+    final f = _Fixture();
+    expect(await f.start(), SyntheticAdmissionOutcome.simulatedActive);
+    final result = await f.coordinator.stageSyntheticRead<int>(
+      f.attempt, f.selected, (_) async => const Result.ok(7),
+      operation: TechnicianOperation.vehicleRead,
+    );
+    expect(result, isA<Ok<int>>());
+    expect(_LeaseFixture(f.selected).restrict(f), isFalse);
+    expect(f.coordinator.view.phase, SessionPhase.closing);
+    expect(f.coordinator.view.reason, SessionLockReason.securityFailure);
+    expect(await f.coordinator.invalidate(SessionLockReason.logout),
+        SessionCleanupOutcome.closed);
+  });
+
+  test('first lease restriction during pending read cancels and drains', () async {
+    final f = _Fixture();
+    expect(await f.start(), SyntheticAdmissionOutcome.simulatedActive);
+    final pending = Completer<Result<int>>();
+    late SyntheticReadCancellation signal;
+    final read = f.coordinator.stageSyntheticRead<int>(
+      f.attempt, f.selected, (value) {
+        signal = value;
+        return pending.future;
+      }, operation: TechnicianOperation.vehicleRead,
+    );
+    expect(_LeaseFixture(f.selected).restrict(f), isFalse);
+    expect(signal.isCancelled, isTrue);
+    final close = f.coordinator.invalidate(SessionLockReason.logout);
+    expect(await f.start(), SyntheticAdmissionOutcome.busy);
+    expect(f.events, isNot(contains('drain')));
+    pending.complete(const Result.ok(7));
+    expect((await read as Err<int>).failure, const CancelledFailure());
+    expect(await close, SessionCleanupOutcome.closed);
+  });
+
+  test('first lease restriction after successful visibility check closes attempt', () async {
+    final f = _Fixture();
+    expect(await f.start(), SyntheticAdmissionOutcome.simulatedActive);
+    expect(f.coordinator.mayExposeSynthetic(
+      f.attempt, f.selected, operation: TechnicianOperation.vehicleRead,
+    ), isTrue);
+    expect(_LeaseFixture(f.selected).restrict(f), isFalse);
+    expect(f.coordinator.view.reason, SessionLockReason.securityFailure);
+    expect(await f.coordinator.invalidate(SessionLockReason.logout),
+        SessionCleanupOutcome.closed);
+  });
+
+  test('new attempt permits initial lease restriction before first use', () async {
+    final f = _Fixture();
+    expect(await f.start(), SyntheticAdmissionOutcome.simulatedActive);
+    expect(f.coordinator.mayExposeSynthetic(
+      f.attempt, f.selected, operation: TechnicianOperation.vehicleRead,
+    ), isTrue);
+    expect(await f.coordinator.invalidate(SessionLockReason.logout),
+        SessionCleanupOutcome.closed);
+    expect(await f.start(), SyntheticAdmissionOutcome.simulatedActive);
+    final lease = _LeaseFixture(f.selected);
+    expect(lease.restrict(f), isTrue);
+    expect(f.coordinator.mayExposeSynthetic(
+      f.attempt, f.selected, operation: TechnicianOperation.vehicleRead,
+      now: lease.sample(2),
+    ), isTrue);
     await f.coordinator.invalidate(SessionLockReason.logout);
   });
 }

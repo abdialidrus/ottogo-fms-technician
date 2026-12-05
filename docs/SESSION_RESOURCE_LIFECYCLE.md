@@ -15,3 +15,6 @@ Optional restrictWithFixtureLease installs one synthetic clock restriction on an
 
 ## Remaining and next
 M10.3F cross-boundary security tests and targeted source review: policy decisions, attempt/epoch isolation, fault/expiry race, blocked cleanup and operational default deny. M10.3G review after F. All M10.2 G-03–08, prior ESA/DOC gates, actual backend mapping and approved offline policy remain open. No production release.
+
+## Checkpoint 054G — first-use restriction
+Corrected fixture restriction lifecycle: first restriction is permitted only before an admitted read or successful visibility check, not merely when no read is pending. Late first restriction invalidates and drains the attempt; replacement of an already attached restriction stays denied. Four test sources added, profile-stage regression corrected. NOT TESTED. See SESSION_ACCEPTANCE_REVIEW.md for corrected counts and open publication/ownership limitations.

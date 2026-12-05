@@ -228,3 +228,6 @@ Read docs/SESSION_RESOURCE_LIFECYCLE.md, SESSION_COORDINATOR.md, SESSION_ENTITLE
 
 ## Checkpoint 054F — M10.3F authored, M10.3G next
 Read docs/SESSION_SECURITY_BOUNDARY.md, SESSION_RESOURCE_LIFECYCLE.md, SESSION_ENTITLEMENT_POLICY.md, OFFLINE_LEASE_FOUNDATION.md and STORAGE_ACCEPTANCE_REVIEW.md. 11 new security regression sources NOT TESTED, 83 intended total. Coordinator requires synthetic profile source and explicit operation on reads/publication. Fake storage ticket revoke is not actual integration. Next static review and local acceptance checklist; preserve operational denial and M10.2 G-03–08/ESA/DOC gates. No tests/analyzer/build/codegen/CI/API/deployment.
+
+## Checkpoint 054G — M10.3 reviewed, M10.4A next (source only)
+Read docs/SESSION_ACCEPTANCE_REVIEW.md, STORAGE_ACCEPTANCE_REVIEW.md, OFFLINE_ARCHITECTURE_PLAN.md, MASTER_DATA_CONTRACT.md and MASTER_DATA_MIGRATION.md. M10.3 A–G source/design authored, NOT ACCEPTED; 88 intended cases NOT TESTED (84 prior + 4). Late first lease restriction and profile-stage test corrected. M10.4A contract/design reconciliation only: no actual masterRead grant, real store/API/data or DI. Complete dedicated M10.2 G-03–08 and M10.3 SG-03–08 follow-ups before operational persistence. Preserve ESA/DOC gates. No tests/analyzer/build/codegen/CI/API/deployment.

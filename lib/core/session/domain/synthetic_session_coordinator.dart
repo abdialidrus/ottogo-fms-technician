@@ -76,6 +76,7 @@ final class SyntheticSessionCoordinator {
   final _reads = <SyntheticReadCancellation, Completer<void>>{};
   SyntheticOfflineUnlockGate? _leaseRestriction;
   Set<TechnicianOperation> _operations = const {};
+  bool _useStarted = false;
 
   SessionView get view => _view;
 
@@ -94,7 +95,9 @@ final class SyntheticSessionCoordinator {
     if (!_activeFor(attempt, scope) || !_operations.contains(operation)) {
       return false;
     }
-    return _checkVisibility(attempt, scope, now);
+    final allowed = _checkVisibility(attempt, scope, now);
+    if (allowed) _useStarted = true;
+    return allowed;
   }
 
   bool _checkVisibility(
@@ -113,7 +116,9 @@ final class SyntheticSessionCoordinator {
   }
 
   /// Install at most one optional fixture restriction on a simulated active
-  /// session, before any staged reads. No restoration, unlock or renewal.
+  /// session, before any admitted read or successful visibility check.
+  /// A late first restriction closes the attempt instead of silently
+  /// leaving an unrestricted session active. No restoration or renewal.
   bool restrictWithFixtureLease(
     SessionAttempt attempt,
     WorkspaceIdentity scope, {
@@ -122,8 +127,13 @@ final class SyntheticSessionCoordinator {
     required Duration fixtureMaximum,
     required LeaseClockSample now,
   }) {
-    if (!_activeFor(attempt, scope) || _leaseRestriction != null ||
-        _reads.isNotEmpty) return false;
+    if (!_activeFor(attempt, scope) || _leaseRestriction != null) {
+      return false;
+    }
+    if (_useStarted || _reads.isNotEmpty) {
+      unawaited(invalidate(SessionLockReason.securityFailure));
+      return false;
+    }
     if (expected.scope != scope) {
       unawaited(invalidate(SessionLockReason.securityFailure));
       return false;
@@ -183,6 +193,7 @@ final class SyntheticSessionCoordinator {
     if (!_checkRead(attempt, scope, operation, clock)) {
       return const Result.error(AuthorizationFailure());
     }
+    _useStarted = true;
     final signal = SyntheticReadCancellation._();
     final settled = Completer<void>();
     _reads[signal] = settled;
@@ -230,6 +241,7 @@ final class SyntheticSessionCoordinator {
     final settled = Completer<void>();
     _current = attempt;
     _operations = const {};
+    _useStarted = false;
     _scope = requested;
     _pending = settled;
     _view = const SessionView(phase: SessionPhase.checkingIdentity, reason: null);
@@ -361,6 +373,7 @@ final class SyntheticSessionCoordinator {
     _current = null;
     _scope = null;
     _operations = const {};
+    _useStarted = false;
     _view = SessionView(phase: SessionPhase.closing, reason: reason);
     _leaseRestriction?.invalidate();
     _leaseRestriction = null;

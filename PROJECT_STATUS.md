@@ -262,3 +262,6 @@ Attempt-bound staged reads, cooperative cancellation and settlement tracking, ex
 
 ## Checkpoint 054F — M10.3F authorization boundary rehearsal authored
 Integrated synthetic profile policy into coordinator, private attempt-bound operation snapshot, required operation on staged read/publication and reentrancy recheck. 11 new cases NOT TESTED; 83 intended M10.3 cases total. Fake storage revoke test only; operational policies denied, actual provenance/epoch/resource ownership and storage integration open. See docs/SESSION_SECURITY_BOUNDARY.md. Next M10.3G architecture/acceptance review.
+
+## Checkpoint 054G — M10.3 architecture review authored; acceptance OPEN
+A–G candidate source/design reviewed; M10.3 NOT ACCEPTED. Fixed late first lease restriction and profile-stage regression fixture; four new cases, 88 intended session cases after baseline recount (84, not 83), all NOT TESTED. Actual provenance/mapping, ownership, publication, offline policy, transport and local evidence remain blockers. See docs/SESSION_ACCEPTANCE_REVIEW.md. Next M10.4A source-only master data design; M10.2/M10.3 dedicated implementation/acceptance required before real persistence.

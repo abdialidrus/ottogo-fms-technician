@@ -97,3 +97,6 @@ A–G candidate authoring reviewed; M10.2 remains NOT ACCEPTED / OPEN (STORAGE_A
 
 ## Checkpoint 054A — session architecture contracts
 M10.3A source authored (SESSION_ARCHITECTURE.md): candidate-only fresh identity consistency, distinct profile/scoped failures, revoke/drain contracts and offline admission disabled. M10.3B synthetic coordinator next; actual authorization, native storage and lease policy gates remain open. No operational activation or runtime verification.
+
+## Checkpoint 054G — M10.3 acceptance boundary
+M10.3 A–G candidate source/design authored, NOT ACCEPTED / OPEN. See SESSION_ACCEPTANCE_REVIEW.md. M10.4A may proceed with source-only master data contract/design; actual operational master storage remains blocked by M10.2 G-03–08 and M10.3 SG-03–08. No real masterRead entitlement, data persistence, offline restore, dispatch or production use until implementation and local acceptance. Explicitly track prerequisite remediation; no implicit gate closure.
