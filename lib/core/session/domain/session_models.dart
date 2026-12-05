@@ -29,6 +29,7 @@ enum SessionLockReason {
   storageUnavailable,
   cleanupFailed,
   reconciliationRequired,
+  leaseExpired,
 }
 
 final class SessionView {

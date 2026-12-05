@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ottogo_fms_technician/core/domain/failure/failure.dart';
 import 'package:ottogo_fms_technician/core/domain/result/result.dart';
+import 'package:ottogo_fms_technician/core/session/domain/offline_lease.dart';
+import 'package:ottogo_fms_technician/core/session/domain/session_fault_policy.dart';
 import 'package:ottogo_fms_technician/core/session/domain/session_models.dart';
 import 'package:ottogo_fms_technician/core/session/domain/session_ports.dart';
 import 'package:ottogo_fms_technician/core/session/domain/synthetic_session_coordinator.dart';
 import 'package:ottogo_fms_technician/core/storage/domain/storage_identity.dart';
+import 'package:ottogo_fms_technician/core/storage/domain/store_lifecycle_models.dart';
 
 WorkspaceIdentity scope({
   String account = 'synthetic-a',
@@ -103,6 +106,37 @@ final class _Fixture implements SyntheticIdentitySource,
   }
 
   Future<SyntheticAdmissionOutcome> start() => coordinator.start(selected);
+}
+
+final class _LeaseFixture {
+  _LeaseFixture(this.scope);
+  final WorkspaceIdentity scope;
+  final anchor = DateTime.utc(2026, 1, 1);
+  final continuity = ClockContinuity();
+
+  LeaseClockSample sample(int seconds) => LeaseClockSample(
+    utc: anchor.add(Duration(seconds: seconds)),
+    elapsed: Duration(seconds: seconds),
+    continuity: continuity,
+  );
+
+  OfflineLeaseBinding get binding => OfflineLeaseBinding(
+    scope: scope, storeId: StoreId('a' * 32),
+    installationId: 'synthetic-installation',
+    policyRevision: 'fixture-policy-v1',
+  );
+
+  bool restrict(_Fixture f, {OfflineLeaseBinding? expected}) =>
+      f.coordinator.restrictWithFixtureLease(
+        f.attempt, f.selected,
+        lease: OfflineLeaseFacts(
+          binding: binding, verifiedAt: sample(0),
+          expiresAt: anchor.add(const Duration(seconds: 60)),
+        ),
+        expected: expected ?? binding,
+        fixtureMaximum: const Duration(seconds: 60),
+        now: sample(1),
+      );
 }
 
 void main() {
@@ -254,5 +288,180 @@ void main() {
     expect(await f.start(), SyntheticAdmissionOutcome.rejected);
     expect(f.coordinator.view.phase, SessionPhase.locked);
     expect(OfflineAdmissionPolicy.evaluate(), OfflineAdmission.disabled);
+  });
+
+  test('staged read is denied before admission and for foreign scope', () async {
+    final f = _Fixture();
+    var called = false;
+    Future<Result<int>> read(SyntheticReadCancellation signal) async {
+      called = true;
+      return const Result.ok(1);
+    }
+    expect(await f.coordinator.stageSyntheticRead(
+      SessionAttempt(), f.selected, read), isA<Err<int>>());
+    await f.start();
+    expect(await f.coordinator.stageSyntheticRead(
+      f.attempt, scope(epoch: 'other'), read), isA<Err<int>>());
+    expect(called, isFalse);
+    await f.coordinator.invalidate(SessionLockReason.logout);
+  });
+
+  test('staged success is visible only while exact attempt remains active', () async {
+    final f = _Fixture();
+    await f.start();
+    final old = f.attempt;
+    final result = await f.coordinator.stageSyntheticRead<int>(
+      old, f.selected, (signal) async {
+        expect(signal.isCancelled, isFalse);
+        return const Result.ok(7);
+      },
+    );
+    expect((result as Ok<int>).value, 7);
+    expect(f.coordinator.mayExposeSynthetic(old, f.selected), isTrue);
+    await f.coordinator.invalidate(SessionLockReason.logout);
+    await f.start();
+    expect(f.coordinator.mayExposeSynthetic(old, f.selected), isFalse);
+    await f.coordinator.invalidate(SessionLockReason.logout);
+  });
+
+  test('logout cancels two reads synchronously and waits for both settlements', () async {
+    final f = _Fixture();
+    await f.start();
+    final gates = List.generate(2, (_) => Completer<Result<int>>());
+    final signals = <SyntheticReadCancellation>[];
+    final reads = gates.map((gate) => f.coordinator.stageSyntheticRead<int>(
+      f.attempt, f.selected, (signal) {
+        signals.add(signal);
+        return gate.future;
+      },
+    )).toList();
+    expect(signals, hasLength(2));
+    f.onRevoke = () {
+      expect(signals.every((signal) => signal.isCancelled), isTrue);
+      expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isFalse);
+    };
+    final close = f.coordinator.invalidate(SessionLockReason.logout);
+    await Future.wait(signals.map((signal) => signal.whenCancelled));
+    expect(await f.start(), SyntheticAdmissionOutcome.busy);
+    gates.first.complete(const Result.ok(7));
+    expect((await reads.first as Err<int>).failure, const CancelledFailure());
+    expect(f.events, isNot(contains('drain')));
+    gates.last.complete(const Result.error(SecurityFailure()));
+    expect((await reads.last as Err<int>).failure, const CancelledFailure());
+    expect(await close, SessionCleanupOutcome.closed);
+    expect(f.events.where((event) => event == 'drain'), hasLength(1));
+  });
+
+  test('stale and foreign faults cannot close a replacement session', () async {
+    final f = _Fixture();
+    await f.start();
+    final old = f.attempt;
+    await f.coordinator.invalidate(SessionLockReason.logout);
+    await f.start();
+    expect(f.coordinator.reportSyntheticFault(
+      old, f.selected, const SecurityFailure(),
+      SessionFaultContext.scopedResource), isFalse);
+    expect(f.coordinator.reportSyntheticFault(
+      f.attempt, scope(epoch: 'other'), const AuthenticationFailure(),
+      SessionFaultContext.profileVerification), isFalse);
+    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isTrue);
+    await f.coordinator.invalidate(SessionLockReason.logout);
+  });
+
+  for (final failure in <Failure>[
+    const AuthenticationFailure(), const InactiveAccountFailure(),
+    const AuthorizationFailure(), const NetworkFailure(),
+    const SecurityFailure(), const InvalidResponseFailure(),
+  ]) {
+    test('current ${failure.code.value} fault hides and drains selected scope', () async {
+      final f = _Fixture();
+      await f.start();
+      expect(f.coordinator.reportSyntheticFault(
+        f.attempt, f.selected, failure, SessionFaultContext.scopedResource),
+        isTrue);
+      expect(f.coordinator.view.phase, SessionPhase.closing);
+      expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isFalse);
+      expect(await f.coordinator.invalidate(SessionLockReason.logout),
+          SessionCleanupOutcome.closed);
+      expect(f.events.where((event) => event == 'drain'), hasLength(1));
+    });
+  }
+
+  test('cancelled read does not invalidate current active attempt', () async {
+    final f = _Fixture();
+    await f.start();
+    final result = await f.coordinator.stageSyntheticRead<int>(
+      f.attempt, f.selected, (_) async => const Result.error(CancelledFailure()),
+    );
+    expect((result as Err<int>).failure, const CancelledFailure());
+    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isTrue);
+    await f.coordinator.invalidate(SessionLockReason.logout);
+  });
+
+  test('thrown read fault is sanitized and closes without self-deadlock', () async {
+    final f = _Fixture();
+    await f.start();
+    final result = await f.coordinator.stageSyntheticRead<int>(
+      f.attempt, f.selected, (_) async => throw StateError('synthetic secret'),
+    );
+    expect((result as Err<int>).failure, const SecurityFailure());
+    expect(await f.coordinator.invalidate(SessionLockReason.logout),
+        SessionCleanupOutcome.closed);
+    expect(f.events.where((event) => event == 'drain'), hasLength(1));
+  });
+
+  test('lease expiry hides active projection and cannot be renewed', () async {
+    final f = _Fixture();
+    await f.start();
+    final lease = _LeaseFixture(f.selected);
+    expect(lease.restrict(f), isTrue);
+    expect(lease.restrict(f), isFalse);
+    expect(f.coordinator.mayExposeSynthetic(
+      f.attempt, f.selected, now: lease.sample(59)), isTrue);
+    expect(f.coordinator.mayExposeSynthetic(
+      f.attempt, f.selected, now: lease.sample(60)), isFalse);
+    expect(f.coordinator.view.reason, SessionLockReason.leaseExpired);
+    expect(await f.coordinator.invalidate(SessionLockReason.logout),
+        SessionCleanupOutcome.closed);
+    expect(OfflineAdmissionPolicy.evaluate(), OfflineAdmission.disabled);
+  });
+
+  test('bound lease requires clock evidence for every publication', () async {
+    final f = _Fixture();
+    await f.start();
+    final lease = _LeaseFixture(f.selected);
+    expect(lease.restrict(f), isTrue);
+    expect(f.coordinator.mayExposeSynthetic(f.attempt, f.selected), isFalse);
+    expect(f.coordinator.view.reason, SessionLockReason.securityFailure);
+    await f.coordinator.invalidate(SessionLockReason.logout);
+  });
+
+  test('expiry during staged read suppresses late result and drains', () async {
+    final f = _Fixture();
+    await f.start();
+    final lease = _LeaseFixture(f.selected);
+    expect(lease.restrict(f), isTrue);
+    var seconds = 2;
+    final gate = Completer<Result<int>>();
+    final pending = f.coordinator.stageSyntheticRead<int>(
+      f.attempt, f.selected, (_) => gate.future,
+      clock: () => lease.sample(seconds),
+    );
+    seconds = 60;
+    gate.complete(const Result.ok(7));
+    expect((await pending as Err<int>).failure, const CancelledFailure());
+    expect(await f.coordinator.invalidate(SessionLockReason.logout),
+        SessionCleanupOutcome.closed);
+    expect(f.coordinator.view.reason, SessionLockReason.leaseExpired);
+  });
+
+  test('wrong lease scope closes current attempt without exposing data', () async {
+    final f = _Fixture();
+    await f.start();
+    final lease = _LeaseFixture(f.selected);
+    expect(lease.restrict(f, expected: _LeaseFixture(scope(epoch: 'other')).binding),
+        isFalse);
+    expect(f.coordinator.view.reason, SessionLockReason.securityFailure);
+    await f.coordinator.invalidate(SessionLockReason.logout);
   });
 }

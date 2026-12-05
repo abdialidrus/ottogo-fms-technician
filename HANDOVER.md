@@ -222,3 +222,6 @@ Read docs/SESSION_ENTITLEMENT_POLICY.md, SESSION_ARCHITECTURE.md, SESSION_COORDI
 
 ## Checkpoint 054D — M10.3D authored, M10.3E next
 Read docs/OFFLINE_LEASE_FOUNDATION.md, SESSION_COORDINATOR.md, SESSION_ENTITLEMENT_POLICY.md and STORAGE_ACCEPTANCE_REVIEW.md. Fixture-only lease/unlock checks; zero clock tolerance and fixture durations not production policy. 14 new tests NOT TESTED. Next active session fault/invalidation and resource lifecycle rehearsal, current attempt/scope, expiry/revoke cancellation and drain; no actual offline restore, native auth, credentials, operational storage/DI/dispatch. M10.2 and ESA/DOC gates OPEN; no tests/analyzer/build/codegen/CI/API/deployment.
+
+## Checkpoint 054E — M10.3E authored, M10.3F next
+Read docs/SESSION_RESOURCE_LIFECYCLE.md, SESSION_COORDINATOR.md, SESSION_ENTITLEMENT_POLICY.md, OFFLINE_LEASE_FOUNDATION.md and STORAGE_ACCEPTANCE_REVIEW.md. 16 new cases NOT TESTED; cooperative cancellation not actual transport cancellation, expiry observation-only, no real offline restore or grant. Next targeted cross-boundary security test sources and review; retain M10.2 G-03–08 and ESA/DOC gates. No tests/analyzer/build/codegen/CI/API/deployment.

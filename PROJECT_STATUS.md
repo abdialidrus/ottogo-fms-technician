@@ -256,3 +256,6 @@ Separate organization identifiers, immutable minimal profile projection, explici
 
 ## Checkpoint 054D — M10.3D offline lease/local unlock rehearsal authored
 Exact lease binding, UTC/monotonic continuity and expiry checks, high-water latch, one-use synthetic unlock challenge and future clock/local-auth ports. 14 test sources NOT TESTED. Operational offline admission remains disabled, no approved duration/issuer, native adapter, real restore or storage. See docs/OFFLINE_LEASE_FOUNDATION.md. Next M10.3E invalidation/resource lifecycle.
+
+## Checkpoint 054E — M10.3E active session lifecycle rehearsal authored
+Attempt-bound staged reads, cooperative cancellation and settlement tracking, exact-scope fault handling, optional restrictive fixture lease with observation-based expiry, serialized close/drain. 16 new cases NOT TESTED. No real transport, timer, offline restore, durable reconciliation, storage or DI. See docs/SESSION_RESOURCE_LIFECYCLE.md. Next M10.3F cross-boundary security tests. M10.2 NOT ACCEPTED.

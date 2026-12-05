@@ -3,10 +3,25 @@ import 'dart:async';
 import '../../domain/failure/failure.dart';
 import '../../domain/result/result.dart';
 import '../../storage/domain/storage_identity.dart';
+import 'offline_lease.dart';
+import 'session_fault_policy.dart';
 import 'session_models.dart';
 import 'session_ports.dart';
 
 enum SyntheticAdmissionOutcome { simulatedActive, rejected, superseded, busy }
+
+/// Cooperative signal only: cannot prove cancellation of transport or commit.
+final class SyntheticReadCancellation {
+  SyntheticReadCancellation._();
+  final _signal = Completer<void>();
+
+  bool get isCancelled => _signal.isCompleted;
+  Future<void> get whenCancelled => _signal.future;
+
+  void _cancel() {
+    if (!_signal.isCompleted) _signal.complete();
+  }
+}
 
 /// Test rehearsal only. Never obtain credentials or call a network endpoint.
 abstract interface class SyntheticIdentitySource {
@@ -44,12 +59,131 @@ final class SyntheticSessionCoordinator {
   WorkspaceIdentity? _scope;
   Completer<void>? _pending;
   Future<SessionCleanupOutcome>? _closing;
+  final _reads = <SyntheticReadCancellation, Completer<void>>{};
+  SyntheticOfflineUnlockGate? _leaseRestriction;
 
   SessionView get view => _view;
 
-  bool mayExposeSynthetic(SessionAttempt attempt, WorkspaceIdentity scope) =>
+  bool _activeFor(SessionAttempt attempt, WorkspaceIdentity scope) =>
       _view.phase == SessionPhase.active &&
       identical(_current, attempt) && _scope == scope;
+
+  /// Recheck immediately before synchronous publication. A bound fixture
+  /// lease is only an extra restriction, never an offline admission source.
+  bool mayExposeSynthetic(
+    SessionAttempt attempt,
+    WorkspaceIdentity scope, {
+    LeaseClockSample? now,
+  }) {
+    if (!_activeFor(attempt, scope)) return false;
+    final restriction = _leaseRestriction;
+    if (restriction == null) return true;
+    final decision = now == null
+        ? OfflineUnlockDecision.clockUntrusted
+        : restriction.inspect(now);
+    if (decision == OfflineUnlockDecision.syntheticCandidateOnly) return true;
+    unawaited(invalidate(decision == OfflineUnlockDecision.expired
+        ? SessionLockReason.leaseExpired : SessionLockReason.securityFailure));
+    return false;
+  }
+
+  /// Install at most one optional fixture restriction on a simulated active
+  /// session, before any staged reads. No restoration, unlock or renewal.
+  bool restrictWithFixtureLease(
+    SessionAttempt attempt,
+    WorkspaceIdentity scope, {
+    required OfflineLeaseFacts lease,
+    required OfflineLeaseBinding expected,
+    required Duration fixtureMaximum,
+    required LeaseClockSample now,
+  }) {
+    if (!_activeFor(attempt, scope) || _leaseRestriction != null ||
+        _reads.isNotEmpty) return false;
+    if (expected.scope != scope) {
+      unawaited(invalidate(SessionLockReason.securityFailure));
+      return false;
+    }
+    _leaseRestriction = SyntheticOfflineUnlockGate(
+      lease: lease, expected: expected, fixtureMaximum: fixtureMaximum,
+    );
+    return mayExposeSynthetic(attempt, scope, now: now);
+  }
+
+  /// Accept only faults from the exact current active attempt and scope.
+  /// This rehearsal owns only one workspace: blockAffectedScope hides and
+  /// closes that workspace, rather than pretending to support partial grants.
+  /// Suspension also drains; fresh admission is required after closure.
+  bool reportSyntheticFault(
+    SessionAttempt attempt,
+    WorkspaceIdentity scope,
+    Failure failure,
+    SessionFaultContext context,
+  ) {
+    if (!_activeFor(attempt, scope)) return false;
+    final action = SessionFaultPolicy.evaluate(failure, context);
+    if (action == SessionFaultAction.discardCancelled) return false;
+    unawaited(invalidate(_failureReason(failure)));
+    return true;
+  }
+
+  bool _checkRead(
+    SessionAttempt attempt, WorkspaceIdentity scope,
+    LeaseClockSample Function()? clock,
+  ) {
+    if (!_activeFor(attempt, scope)) return false;
+    if (_leaseRestriction == null) return true;
+    try {
+      return mayExposeSynthetic(attempt, scope, now: clock?.call());
+    } on Object {
+      if (_activeFor(attempt, scope)) {
+        unawaited(invalidate(SessionLockReason.securityFailure));
+      }
+      return false;
+    }
+  }
+
+  /// Stage a synthetic read only. No writes, dispatch, publication or
+  /// resource creation inside callback. Never await own cleanup in callback.
+  /// Cancellation is cooperative; cleanup waits for actual settlement.
+  Future<Result<T>> stageSyntheticRead<T>(
+    SessionAttempt attempt,
+    WorkspaceIdentity scope,
+    Future<Result<T>> Function(SyntheticReadCancellation signal) read, {
+    LeaseClockSample Function()? clock,
+  }) async {
+    if (!_checkRead(attempt, scope, clock)) {
+      return const Result.error(AuthorizationFailure());
+    }
+    final signal = SyntheticReadCancellation._();
+    final settled = Completer<void>();
+    _reads[signal] = settled;
+    try {
+      final result = await read(signal);
+      if (signal.isCancelled || !_checkRead(attempt, scope, clock)) {
+        return const Result.error(CancelledFailure());
+      }
+      if (result is Err<T>) {
+        reportSyntheticFault(
+          attempt, scope, result.failure, SessionFaultContext.scopedResource,
+        );
+        // Never return potentially sensitive adapter metadata.
+        return result.failure is CancelledFailure
+            ? const Result.error(CancelledFailure())
+            : const Result.error(AuthorizationFailure());
+      }
+      return result;
+    } on Object {
+      if (signal.isCancelled || !_activeFor(attempt, scope)) {
+        return const Result.error(CancelledFailure());
+      }
+      reportSyntheticFault(attempt, scope, const SecurityFailure(),
+          SessionFaultContext.scopedResource);
+      return const Result.error(SecurityFailure());
+    } finally {
+      _reads.remove(signal);
+      settled.complete();
+    }
+  }
 
   /// Only isolated fixture identities are accepted. Reentry requires a new
   /// attempt after confirmed closure; never queue or replace a live owner.
@@ -171,12 +305,20 @@ final class SyntheticSessionCoordinator {
     if (attempt == null) {
       return Future.value(SessionCleanupOutcome.closed);
     }
-    final settled = _pending?.future;
+    final settled = <Future<void>>[
+      if (_pending != null) _pending!.future,
+      ..._reads.values.map((entry) => entry.future),
+    ];
     final completion = Completer<SessionCleanupOutcome>();
     _closing = completion.future;
     _current = null;
     _scope = null;
     _view = SessionView(phase: SessionPhase.closing, reason: reason);
+    _leaseRestriction?.invalidate();
+    _leaseRestriction = null;
+    for (final signal in _reads.keys) {
+      signal._cancel();
+    }
     var revokeFailed = false;
     try {
       _resources.revoke(attempt, reason);
@@ -189,14 +331,14 @@ final class SyntheticSessionCoordinator {
 
   Future<void> _finishClose(
     SessionAttempt attempt,
-    Future<void>? settled,
+    List<Future<void>> settled,
     SessionLockReason reason,
     bool revokeFailed,
     Completer<SessionCleanupOutcome> completion,
   ) async {
     var outcome = SessionCleanupOutcome.closeUnconfirmed;
     try {
-      await settled;
+      await Future.wait(settled);
       final observed = await _resources.drainAndClose(attempt);
       if (!revokeFailed) outcome = observed;
     } on Object {
