@@ -1551,5 +1551,138 @@
   "demoPdfRenderLoading": "Memuat halaman PDF…",
   "@demoPdfRenderLoading": {
     "description": "Demo PDF presentation: demoPdfRenderLoading"
+  },
+  "handoverDemoTitle": "Simulasi pengesahan BAST",
+  "@handoverDemoTitle": {
+    "description": "Synthetic handover presentation: handoverDemoTitle"
+  },
+  "handoverDemoNotice": "DEMO saja. Gunakan coretan uji, bukan tanda tangan atau data PIC asli. Draft hilang saat halaman ditutup.",
+  "@handoverDemoNotice": {
+    "description": "Synthetic handover presentation: handoverDemoNotice"
+  },
+  "handoverOpen": "Buka simulasi pengesahan",
+  "@handoverOpen": {
+    "description": "Synthetic handover presentation: handoverOpen"
+  },
+  "handoverFill": "Isi nilai contoh",
+  "@handoverFill": {
+    "description": "Synthetic handover presentation: handoverFill"
+  },
+  "handoverFillNotice": "Perubahan isi membatalkan seluruh capture lokal dan konfirmasi serah terima.",
+  "@handoverFillNotice": {
+    "description": "Synthetic handover presentation: handoverFillNotice"
+  },
+  "handoverMeterDeferred": "HM/KM belum dapat diisi karena kontrak satuan dan tipe belum tersedia.",
+  "@handoverMeterDeferred": {
+    "description": "Synthetic handover presentation: handoverMeterDeferred"
+  },
+  "handoverExistingLock": "Field material terkunci karena sudah ada tanda tangan tercatat.",
+  "@handoverExistingLock": {
+    "description": "Synthetic handover presentation: handoverExistingLock"
+  },
+  "handoverCapture": "Ambil coretan uji",
+  "@handoverCapture": {
+    "description": "Synthetic handover presentation: handoverCapture"
+  },
+  "handoverCaptured": "Coretan uji tersimpan lokal",
+  "@handoverCaptured": {
+    "description": "Synthetic handover presentation: handoverCaptured"
+  },
+  "handoverClearCapture": "Hapus capture lokal",
+  "@handoverClearCapture": {
+    "description": "Synthetic handover presentation: handoverClearCapture"
+  },
+  "handoverCanvasTitle": "Kanvas coretan uji",
+  "@handoverCanvasTitle": {
+    "description": "Synthetic handover presentation: handoverCanvasTitle"
+  },
+  "handoverCanvasNotice": "Gambar coretan uji saja. Ini bukan bukti tanda tangan elektronik.",
+  "@handoverCanvasNotice": {
+    "description": "Synthetic handover presentation: handoverCanvasNotice"
+  },
+  "handoverClearCanvas": "Bersihkan kanvas",
+  "@handoverClearCanvas": {
+    "description": "Synthetic handover presentation: handoverClearCanvas"
+  },
+  "handoverSaveCapture": "Simpan coretan uji",
+  "@handoverSaveCapture": {
+    "description": "Synthetic handover presentation: handoverSaveCapture"
+  },
+  "handoverWetDisabled": "Tanda tangan basah belum tersedia: kontrak bukti backend belum dikonfirmasi.",
+  "@handoverWetDisabled": {
+    "description": "Synthetic handover presentation: handoverWetDisabled"
+  },
+  "handoverInstallCheck": "Simulasi: instalasi telah selesai",
+  "@handoverInstallCheck": {
+    "description": "Synthetic handover presentation: handoverInstallCheck"
+  },
+  "handoverCheck": "Simulasi: unit telah diserahkan kepada PIC",
+  "@handoverCheck": {
+    "description": "Synthetic handover presentation: handoverCheck"
+  },
+  "handoverNote": "Tambahkan catatan contoh (tanpa data asli)",
+  "@handoverNote": {
+    "description": "Synthetic handover presentation: handoverNote"
+  },
+  "handoverReview": "Review finalisasi lokal",
+  "@handoverReview": {
+    "description": "Synthetic handover presentation: handoverReview"
+  },
+  "handoverReviewNotice": "Periksa data, slot pengesahan, dan konfirmasi. Ini tidak mengubah BAST menjadi FINAL.",
+  "@handoverReviewNotice": {
+    "description": "Synthetic handover presentation: handoverReviewNotice"
+  },
+  "handoverWait": "Tunggu {seconds} detik",
+  "@handoverWait": {
+    "description": "Synthetic handover presentation: handoverWait",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "handoverConfirm": "Konfirmasi intent lokal",
+  "@handoverConfirm": {
+    "description": "Synthetic handover presentation: handoverConfirm"
+  },
+  "handoverCancelReview": "Batalkan review",
+  "@handoverCancelReview": {
+    "description": "Synthetic handover presentation: handoverCancelReview"
+  },
+  "handoverIntentReady": "Intent simulasi tercatat di memori. BAST tetap DRAFT. Tidak ada pengiriman data.",
+  "@handoverIntentReady": {
+    "description": "Synthetic handover presentation: handoverIntentReady"
+  },
+  "handoverRejected": "Tindakan ditolak. Periksa draft dan syarat review.",
+  "@handoverRejected": {
+    "description": "Synthetic handover presentation: handoverRejected"
+  },
+  "handoverBlockReadOnly": "Dokumen tidak dapat diubah.",
+  "@handoverBlockReadOnly": {
+    "description": "Synthetic handover presentation: handoverBlockReadOnly"
+  },
+  "handoverBlockParent": "FAP teknis terkait belum tersedia.",
+  "@handoverBlockParent": {
+    "description": "Synthetic handover presentation: handoverBlockParent"
+  },
+  "handoverBlockSignature": "Lengkapi slot pengesahan wajib.",
+  "@handoverBlockSignature": {
+    "description": "Synthetic handover presentation: handoverBlockSignature"
+  },
+  "handoverBlockInstall": "Konfirmasi instalasi contoh terlebih dahulu.",
+  "@handoverBlockInstall": {
+    "description": "Synthetic handover presentation: handoverBlockInstall"
+  },
+  "handoverBlockHandover": "Konfirmasi serah terima contoh.",
+  "@handoverBlockHandover": {
+    "description": "Synthetic handover presentation: handoverBlockHandover"
+  },
+  "handoverBlockField": "Lengkapi field contoh yang dapat diisi.",
+  "@handoverBlockField": {
+    "description": "Synthetic handover presentation: handoverBlockField"
+  },
+  "handoverDraftPreview": "DRAFT contoh. Simulasi pengesahan tersedia jika syarat terpenuhi.",
+  "@handoverDraftPreview": {
+    "description": "Synthetic handover presentation: handoverDraftPreview"
   }
 }

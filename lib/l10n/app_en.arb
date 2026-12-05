@@ -1551,5 +1551,138 @@
   "demoPdfRenderLoading": "Loading PDF page…",
   "@demoPdfRenderLoading": {
     "description": "Demo PDF presentation: demoPdfRenderLoading"
+  },
+  "handoverDemoTitle": "BAST signing simulation",
+  "@handoverDemoTitle": {
+    "description": "Synthetic handover presentation: handoverDemoTitle"
+  },
+  "handoverDemoNotice": "DEMO only. Use test strokes, not real signatures or PIC data. Draft is lost when this page closes.",
+  "@handoverDemoNotice": {
+    "description": "Synthetic handover presentation: handoverDemoNotice"
+  },
+  "handoverOpen": "Open signing simulation",
+  "@handoverOpen": {
+    "description": "Synthetic handover presentation: handoverOpen"
+  },
+  "handoverFill": "Fill sample value",
+  "@handoverFill": {
+    "description": "Synthetic handover presentation: handoverFill"
+  },
+  "handoverFillNotice": "Content changes invalidate all local captures and handover acknowledgements.",
+  "@handoverFillNotice": {
+    "description": "Synthetic handover presentation: handoverFillNotice"
+  },
+  "handoverMeterDeferred": "HM/KM cannot be filled until its unit and type contract is available.",
+  "@handoverMeterDeferred": {
+    "description": "Synthetic handover presentation: handoverMeterDeferred"
+  },
+  "handoverExistingLock": "Material fields are locked because a signature is already recorded.",
+  "@handoverExistingLock": {
+    "description": "Synthetic handover presentation: handoverExistingLock"
+  },
+  "handoverCapture": "Capture test strokes",
+  "@handoverCapture": {
+    "description": "Synthetic handover presentation: handoverCapture"
+  },
+  "handoverCaptured": "Test strokes captured locally",
+  "@handoverCaptured": {
+    "description": "Synthetic handover presentation: handoverCaptured"
+  },
+  "handoverClearCapture": "Clear local capture",
+  "@handoverClearCapture": {
+    "description": "Synthetic handover presentation: handoverClearCapture"
+  },
+  "handoverCanvasTitle": "Test stroke canvas",
+  "@handoverCanvasTitle": {
+    "description": "Synthetic handover presentation: handoverCanvasTitle"
+  },
+  "handoverCanvasNotice": "Draw test strokes only. This is not electronic signature evidence.",
+  "@handoverCanvasNotice": {
+    "description": "Synthetic handover presentation: handoverCanvasNotice"
+  },
+  "handoverClearCanvas": "Clear canvas",
+  "@handoverClearCanvas": {
+    "description": "Synthetic handover presentation: handoverClearCanvas"
+  },
+  "handoverSaveCapture": "Save test strokes",
+  "@handoverSaveCapture": {
+    "description": "Synthetic handover presentation: handoverSaveCapture"
+  },
+  "handoverWetDisabled": "Wet signatures unavailable: backend evidence contract is unconfirmed.",
+  "@handoverWetDisabled": {
+    "description": "Synthetic handover presentation: handoverWetDisabled"
+  },
+  "handoverInstallCheck": "Simulation: installation completed",
+  "@handoverInstallCheck": {
+    "description": "Synthetic handover presentation: handoverInstallCheck"
+  },
+  "handoverCheck": "Simulation: unit handed over to PIC",
+  "@handoverCheck": {
+    "description": "Synthetic handover presentation: handoverCheck"
+  },
+  "handoverNote": "Include sample note (no real data)",
+  "@handoverNote": {
+    "description": "Synthetic handover presentation: handoverNote"
+  },
+  "handoverReview": "Review local finalization",
+  "@handoverReview": {
+    "description": "Synthetic handover presentation: handoverReview"
+  },
+  "handoverReviewNotice": "Review data, signing slots and acknowledgements. This does not make the BAST FINAL.",
+  "@handoverReviewNotice": {
+    "description": "Synthetic handover presentation: handoverReviewNotice"
+  },
+  "handoverWait": "Wait {seconds} seconds",
+  "@handoverWait": {
+    "description": "Synthetic handover presentation: handoverWait",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "handoverConfirm": "Confirm local intent",
+  "@handoverConfirm": {
+    "description": "Synthetic handover presentation: handoverConfirm"
+  },
+  "handoverCancelReview": "Cancel review",
+  "@handoverCancelReview": {
+    "description": "Synthetic handover presentation: handoverCancelReview"
+  },
+  "handoverIntentReady": "Simulation intent recorded in memory. BAST remains DRAFT. No data is sent.",
+  "@handoverIntentReady": {
+    "description": "Synthetic handover presentation: handoverIntentReady"
+  },
+  "handoverRejected": "Action rejected. Check the draft and review requirements.",
+  "@handoverRejected": {
+    "description": "Synthetic handover presentation: handoverRejected"
+  },
+  "handoverBlockReadOnly": "Document cannot be changed.",
+  "@handoverBlockReadOnly": {
+    "description": "Synthetic handover presentation: handoverBlockReadOnly"
+  },
+  "handoverBlockParent": "Related technical FAP is unavailable.",
+  "@handoverBlockParent": {
+    "description": "Synthetic handover presentation: handoverBlockParent"
+  },
+  "handoverBlockSignature": "Complete the required signing slots.",
+  "@handoverBlockSignature": {
+    "description": "Synthetic handover presentation: handoverBlockSignature"
+  },
+  "handoverBlockInstall": "Confirm the sample installation first.",
+  "@handoverBlockInstall": {
+    "description": "Synthetic handover presentation: handoverBlockInstall"
+  },
+  "handoverBlockHandover": "Confirm sample handover.",
+  "@handoverBlockHandover": {
+    "description": "Synthetic handover presentation: handoverBlockHandover"
+  },
+  "handoverBlockField": "Complete the editable sample fields.",
+  "@handoverBlockField": {
+    "description": "Synthetic handover presentation: handoverBlockField"
+  },
+  "handoverDraftPreview": "Sample DRAFT. Signing simulation is available when eligible.",
+  "@handoverDraftPreview": {
+    "description": "Synthetic handover presentation: handoverDraftPreview"
   }
 }

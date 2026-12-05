@@ -90,6 +90,7 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
           list: ListBast(documents), detail: GetBastDetail(documents),
           loadPdf: LoadDemoPdf(SyntheticPdfRepository(GetBastDetail(documents))),
           pdfRenderer: const NativeDemoPdfRenderer(),
+          enableDemoHandover: true,
         )),
       ),
     ));

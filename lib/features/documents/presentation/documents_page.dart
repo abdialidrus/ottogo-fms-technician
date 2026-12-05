@@ -17,6 +17,8 @@ import '../../../presentation/adaptive_layout.dart';
 import '../domain/document_models.dart';
 import '../domain/demo_pdf.dart';
 import 'demo_pdf_panel.dart';
+import 'demo_handover_page.dart';
+import '../domain/demo_handover.dart';
 import '../domain/document_usecases.dart';
 import 'cubit/document_detail_cubit.dart';
 import 'cubit/document_list_cubit.dart';
@@ -31,7 +33,8 @@ String _category(BastCategory category, AppLocalizations strings) => switch (cat
 /// No fallback or repository construction inside presentation.
 class DocumentsPage extends StatelessWidget {
   const DocumentsPage({required this.list, required this.detail,
-    this.loadPdf, this.pdfRenderer, super.key}) : assert((loadPdf == null) == (pdfRenderer == null));
+    this.loadPdf, this.pdfRenderer, this.enableDemoHandover = false, super.key}) : assert((loadPdf == null) == (pdfRenderer == null));
+  final bool enableDemoHandover;
   final LoadDemoPdf? loadPdf;
   final DemoPdfRenderer? pdfRenderer;
   final ListBast list;
@@ -44,12 +47,14 @@ class DocumentsPage extends StatelessWidget {
       unawaited(cubit.refresh());
       return cubit;
     },
-    child: _DocumentListPage(detail: detail, loadPdf: loadPdf, pdfRenderer: pdfRenderer),
+    child: _DocumentListPage(detail: detail, loadPdf: loadPdf, pdfRenderer: pdfRenderer,
+      enableDemoHandover: enableDemoHandover),
   );
 }
 
 class _DocumentListPage extends StatefulWidget {
-  const _DocumentListPage({required this.detail, this.loadPdf, this.pdfRenderer});
+  const _DocumentListPage({required this.detail, this.loadPdf, this.pdfRenderer, required this.enableDemoHandover});
+  final bool enableDemoHandover;
   final LoadDemoPdf? loadPdf;
   final DemoPdfRenderer? pdfRenderer;
   final GetBastDetail detail;
@@ -72,7 +77,8 @@ class _DocumentListPageState extends State<_DocumentListPage> {
             unawaited(cubit.refresh());
             return cubit;
           },
-          child: _DocumentDetailPage(loadPdf: widget.loadPdf, pdfRenderer: widget.pdfRenderer),
+          child: _DocumentDetailPage(loadPdf: widget.loadPdf, pdfRenderer: widget.pdfRenderer,
+            enableDemoHandover: widget.enableDemoHandover),
         ),
       ));
     } finally {
@@ -148,7 +154,8 @@ class _DocumentListPageState extends State<_DocumentListPage> {
 }
 
 class _DocumentDetailPage extends StatelessWidget {
-  const _DocumentDetailPage({this.loadPdf, this.pdfRenderer});
+  const _DocumentDetailPage({this.loadPdf, this.pdfRenderer, required this.enableDemoHandover});
+  final bool enableDemoHandover;
   final LoadDemoPdf? loadPdf;
   final DemoPdfRenderer? pdfRenderer;
 
@@ -174,23 +181,25 @@ class _DocumentDetailPage extends StatelessWidget {
             AppErrorState(title: strings.documentsLoadFailed,
               message: strings.documentsLoadMessage, retryLabel: strings.retry,
               onRetry: cubit.refresh)
-          else ..._details(detail, strings),
+          else ..._details(detail, strings, context),
         ],
       ))),
     );
   }
 
-  List<Widget> _details(BastDetail detail, AppLocalizations strings) {
+  List<Widget> _details(BastDetail detail, AppLocalizations strings, BuildContext context) {
     final bast = detail.bast;
     final fap = detail.technicalFap;
     return [
       AppSectionHeader(title: bast.number),
       _Status(summary: bast.summary, strings: strings),
       const SizedBox(height: AppTokens.spaceSm),
-      AppMessage(message: bast.readOnly ? strings.documentsReadOnly : strings.documentsDraftReadOnly,
+      AppMessage(message: bast.readOnly ? strings.documentsReadOnly : enableDemoHandover ? strings.handoverDraftPreview : strings.documentsDraftReadOnly,
         tone: AppTone.info, icon: Icons.lock_outline),
       if (bast.summary.category == BastCategory.review)
         AppMessage(message: strings.documentsPartial, tone: AppTone.warning, icon: Icons.warning_amber),
+      if (enableDemoHandover && DemoHandoverDraft.start(detail).editable)
+        _OpenHandover(detail: detail),
       _Facts(rows: [
         (strings.documentsClient, bast.client), (strings.documentsSite, bast.site),
         (strings.documentsService, bast.service), (strings.documentsRevision, bast.revision),
@@ -305,5 +314,31 @@ class _Fact extends StatelessWidget {
       Text(label, style: Theme.of(context).textTheme.labelMedium),
       Text(value),
     ]),
+  );
+}
+
+class _OpenHandover extends StatefulWidget {
+  const _OpenHandover({required this.detail});
+  final BastDetail detail;
+  @override
+  State<_OpenHandover> createState() => _OpenHandoverState();
+}
+class _OpenHandoverState extends State<_OpenHandover> {
+  bool _opening = false;
+  Future<void> _open() async {
+    if (_opening || !identical(context.read<DocumentDetailCubit>().state.detail,widget.detail) ||
+        !DemoHandoverDraft.start(widget.detail).editable) return;
+    setState(() => _opening = true);
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => DemoHandoverPage(detail: widget.detail)));
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: _opening ? null : _open,
+    child: Text(AppLocalizations.of(context).handoverOpen),
   );
 }
