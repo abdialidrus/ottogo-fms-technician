@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ottogo_fms_technician/features/master_data/data/master_bundle_database.dart';
+import 'package:ottogo_fms_technician/features/master_data/data/master_fixture_integrity.dart';
+import 'package:ottogo_fms_technician/features/master_data/domain/master_bundle.dart';
+import 'package:ottogo_fms_technician/core/storage/domain/storage_identity.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 final binding = MasterBundleDatabase.fixtureBinding;
@@ -47,6 +50,11 @@ Future<void> orgRecord(
 
 Future<void> activate(MasterBundleDatabase db, List<Object> key) =>
     db.customStatement('INSERT INTO active_master_bundles VALUES (?, ?, ?, ?, ?)', key);
+
+MasterBundlePartition fixturePartition({String epoch = 'epoch-a'}) =>
+    MasterBundlePartition(binding: binding, workspace: WorkspaceIdentity(
+      owner: binding.owner, organizationId: 'org-a', groupId: 'group-a', epoch: epoch,
+    ));
 
 Matcher get constraintFailure => throwsA(isA<SqliteException>());
 
@@ -225,5 +233,40 @@ void main() {
     expect(await db.customSelect('SELECT * FROM master_bundle_generations').get(), hasLength(1));
     expect(await db.customSelect('SELECT * FROM master_dataset_manifests').get(), isEmpty);
     expect(await db.customSelect('SELECT * FROM master_organization_records').get(), isEmpty);
+  });
+
+  test('absence check requires empty scope rather than merely missing pointer', () async {
+    final selected = fixturePartition();
+    await db.transaction(() async {
+      await MasterFixtureIntegrity.requireBinding(db, selected);
+      await MasterFixtureIntegrity.requireAbsent(db, selected);
+      await partition(db, scope());
+      await expectLater(MasterFixtureIntegrity.requireAbsent(db, selected), throwsStateError);
+      await MasterFixtureIntegrity.requireAbsent(db, fixturePartition(epoch: 'epoch-b'));
+    });
+  });
+
+  test('orphan payload in intentionally damaged synthetic DB cannot be treated as absent', () async {
+    final selected = fixturePartition();
+    // Explicit corruption fixture only. Do not disable FK in any owner.
+    await db.customSelect('SELECT * FROM master_fixture_identity').getSingle();
+    await db.customStatement('PRAGMA foreign_keys = OFF');
+    await orgRecord(db, generation(scope()));
+    await expectLater(MasterFixtureIntegrity.requireAbsent(db, selected), throwsStateError);
+    await expectLater(MasterFixtureIntegrity.requireBinding(db, selected), throwsStateError);
+    await db.customStatement('PRAGMA foreign_keys = ON');
+    await expectLater(MasterFixtureIntegrity.requireBinding(db, selected), throwsStateError);
+    expect(await db.customSelect('SELECT * FROM master_organization_records').get(), hasLength(1));
+  });
+
+  test('changed user version and missing singleton fail binding verification', () async {
+    final selected = fixturePartition();
+    await MasterFixtureIntegrity.requireBinding(db, selected);
+    await db.customStatement('PRAGMA user_version = 2');
+    await expectLater(MasterFixtureIntegrity.requireBinding(db, selected), throwsStateError);
+    await db.customStatement('PRAGMA user_version = 1');
+    await db.customStatement('DELETE FROM master_fixture_identity');
+    await expectLater(MasterFixtureIntegrity.requireBinding(db, selected), throwsStateError);
+    expect(await db.customSelect('SELECT * FROM master_fixture_identity').get(), isEmpty);
   });
 }

@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ottogo_fms_technician/core/session/domain/profile_entitlement_facts.dart';
+import 'package:ottogo_fms_technician/core/session/domain/session_ports.dart';
+import 'package:ottogo_fms_technician/core/session/domain/synthetic_entitlement_policy.dart';
 import 'package:ottogo_fms_technician/core/storage/domain/storage_identity.dart';
 import 'package:ottogo_fms_technician/core/storage/domain/store_lifecycle_models.dart';
 import 'package:ottogo_fms_technician/features/master_data/data/master_bundle_record_decoder.dart';
@@ -107,5 +110,56 @@ void main() {
     expect(MasterFreshnessPolicy.evaluate(bundle,
       now: bundle.observedThrough, fixtureMaximumAge: const Duration(seconds: 4),
     ), MasterFreshness.freshCandidate);
+  });
+
+  test('malformed UTF-16 rejected without replacement and valid Unicode preserved', () {
+    const kind = MasterDatasetKind.organizations;
+    final raw = {...key(kind), 'record_id': 'a', 'name': 'Fixture', 'code': 'A', 'active': 1};
+    for (final units in [[0xd800], [0xdc00], [0xd800, 65], [65, 0xdc00]]) {
+      final value = String.fromCharCodes(units);
+      expect(() => MasterBundleRecordDecoder.payload(
+        {...raw, 'name': value}, identity, kind), throwsArgumentError);
+      expect(() => MasterBundleLimits.text(value, optional: true), throwsArgumentError);
+    }
+    final valid = String.fromCharCodes([0xd83d, 0xde80, 0xfffd]);
+    final decoded = MasterBundleRecordDecoder.payload(
+      {...raw, 'name': valid}, identity, kind) as MasterOrganizationRow;
+    expect(decoded.name, valid);
+  });
+
+  test('integer numeric conversion rejects precision loss at signed maximum', () {
+    const kind = MasterDatasetKind.vehicleModels;
+    final raw = <String, Object?>{
+      ...key(kind), 'record_id': 'm', 'brand': 'B', 'model': 'M', 'active': 1,
+      'tank_capacity_l': 9007199254740992, 'default_low_percent': null,
+      'default_reserve_l': 0, 'created_at_us': null,
+    };
+    expect((MasterBundleRecordDecoder.payload(raw, identity, kind)
+        as MasterVehicleModelRow).tankCapacityL, 9007199254740992.0);
+    for (final value in [9007199254740993, 9223372036854775807]) {
+      expect(() => MasterBundleRecordDecoder.payload(
+        {...raw, 'tank_capacity_l': value}, identity, kind), throwsFormatException);
+    }
+  });
+
+  test('master fixture facts cannot grant operational or session masterRead', () {
+    final scope = identity.partition.workspace;
+    final facts = ProfileEntitlementFacts(
+      owner: scope.owner, accountActive: true, firstLogin: false,
+      organizationId: scope.organizationId, nestedOrganizationId: scope.organizationId,
+      organizationActive: true, userType: 'SYNTHETIC_TECHNICIAN', orgRole: 'fixture',
+      modules: const [
+        ProfileModuleFact(key: 'fixture.master.read', active: true, granted: true,
+            packageKey: 'fixture.inventory', action: 'read'),
+      ],
+      groups: [
+        ProfileGroupFact(id: scope.groupId, organizationId: scope.organizationId, active: true),
+      ],
+    );
+    expect(OperationalEntitlementPolicy.evaluate(facts, scope, TechnicianOperation.masterRead),
+        EntitlementDecision.denied);
+    expect(SyntheticEntitlementPolicy.evaluate(facts, scope, TechnicianOperation.masterRead),
+        EntitlementDecision.denied);
+    expect(OfflineAdmissionPolicy.evaluate(), OfflineAdmission.disabled);
   });
 }

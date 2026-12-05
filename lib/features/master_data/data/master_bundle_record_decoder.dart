@@ -30,7 +30,7 @@ abstract final class MasterBundleRecordDecoder {
     final value = _optional<num>(row, key);
     if (value == null) return null;
     final converted = value.toDouble();
-    if (!converted.isFinite || (value is int && converted.toInt() != value)) {
+    if (!converted.isFinite || (value is int && BigInt.from(converted) != BigInt.from(value))) {
       _invalid();
     }
     return converted;

@@ -12,6 +12,7 @@ import '../domain/master_freshness.dart';
 import '../domain/synthetic_master_staged_refresh.dart';
 import 'master_bundle_database.dart';
 import 'master_bundle_record_decoder.dart';
+import 'master_fixture_integrity.dart';
 
 /// Metadata-only diagnostic for fabricated fixture tests. Not a read model,
 /// authority, reconciliation result or permission to show cached payload.
@@ -59,6 +60,10 @@ final class MasterCacheProjection {
 
 enum MasterFixtureCloseOutcome { closed, closedRequiresReview, closeUnconfirmed }
 
+final class _ClockUncertain implements Exception {
+  const _ClockUncertain();
+}
+
 final class _Revoked implements Exception {
   const _Revoked();
 }
@@ -88,6 +93,7 @@ final class SyntheticMasterBundlePublisher {
   MasterCacheReceipt? _receipt;
   DateTime? _clockHighWater;
   bool _clockUncertain = false;
+  bool _admissionFaulted = false;
   final _admission = WorkspaceAdmission();
   Completer<void>? _pending;
   SyntheticMasterStagedRefresh? _refresh;
@@ -97,9 +103,10 @@ final class SyntheticMasterBundlePublisher {
   Future<MasterFixtureCloseOutcome>? _close;
 
   bool get reviewRequired => _reviewRequired;
+  bool get admissionFaulted => _admissionFaulted;
 
   WorkspaceTicket? activate(MasterBundlePartition partition) {
-    if (_pending != null || _closing || _reviewRequired ||
+    if (_pending != null || _closing || _reviewRequired || _admissionFaulted ||
         partition.binding != MasterBundleDatabase.fixtureBinding) {
       return null;
     }
@@ -109,7 +116,7 @@ final class SyntheticMasterBundlePublisher {
   }
 
   bool _current(WorkspaceTicket ticket, MasterBundlePartition partition) =>
-      !_closing && !_reviewRequired && _partition == partition &&
+      !_closing && !_reviewRequired && !_admissionFaulted && _partition == partition &&
       _admission.accepts(ticket, partition.workspace);
 
   /// Hide synchronously, then signal cooperative stage cancellation.
@@ -179,7 +186,13 @@ final class SyntheticMasterBundlePublisher {
     try {
       final refresh = SyntheticMasterStagedRefresh(
         partition: identity.partition, admission: _admission,
-        ticket: ticket, source: source, clock: clock,
+        ticket: ticket, source: source, clock: () {
+          _requireCurrent(ticket, identity.partition);
+          final now = clock();
+          _requireCurrent(ticket, identity.partition);
+          if (!_observeClock(now)) throw const _ClockUncertain();
+          return now;
+        },
       );
       _refresh = refresh;
       final staged = await refresh.stage(identity);
@@ -187,7 +200,11 @@ final class SyntheticMasterBundlePublisher {
       if (!_current(ticket, identity.partition)) {
         return const Result.ok(MasterBundlePublicationOutcome.denied);
       }
-      if (staged is Err<MasterBundle>) return Result.error(staged.failure);
+      if (staged is Err<MasterBundle>) {
+        final failure = staged.failure;
+        if (_blocksFixtureAdmission(failure)) _blockAdmission();
+        return Result.error(failure);
+      }
       final bundle = (staged as Ok<MasterBundle>).value;
       if (bundle.identity != identity) {
         return const Result.error(InvalidResponseFailure());
@@ -195,8 +212,14 @@ final class SyntheticMasterBundlePublisher {
       transactionStarted = true;
       final outcome = await _db.transaction(() async {
         _requireCurrent(ticket, identity.partition);
+        await MasterFixtureIntegrity.requireBinding(_db, identity.partition);
+        _requireCurrent(ticket, identity.partition);
         final previous = await _pointer(identity.partition);
         _requireCurrent(ticket, identity.partition);
+        if (previous == null) {
+          await MasterFixtureIntegrity.requireAbsent(_db, identity.partition);
+          _requireCurrent(ticket, identity.partition);
+        }
         if (previous != expectedPrevious?.generationId ||
             await _generationExists(identity)) {
           _requireCurrent(ticket, identity.partition);
@@ -264,6 +287,12 @@ final class SyntheticMasterBundlePublisher {
       return Result.ok(_current(ticket, identity.partition)
           ? MasterBundlePublicationOutcome.committedCurrent
           : MasterBundlePublicationOutcome.committedHidden);
+    } on _ClockUncertain {
+      if (!_current(ticket, identity.partition)) {
+        return const Result.ok(MasterBundlePublicationOutcome.denied);
+      }
+      _blockAdmission();
+      return const Result.error(SecurityFailure());
     } on Object {
       if (!transactionStarted) {
         if (!_current(ticket, identity.partition)) {
@@ -281,6 +310,32 @@ final class SyntheticMasterBundlePublisher {
       _pending = null;
       settled.complete();
     }
+  }
+
+  // Conservative single-fixture policy: a current identity/security or
+  // invalid-response fault permanently blocks this owner. Network failures
+  // remain typed staging errors, not a real offline authorization.
+  static bool _blocksFixtureAdmission(Failure failure) =>
+      failure is AuthenticationFailure || failure is AuthorizationFailure ||
+      failure is InactiveAccountFailure || failure is SecurityFailure ||
+      failure is InvalidResponseFailure || failure is StorageFailure ||
+      failure is AuthServiceFailure ||
+      (failure is ClientFailure &&
+          (failure.statusCode == 401 || failure.statusCode == 403));
+
+  void _blockAdmission() {
+    _admissionFaulted = true;
+    revoke();
+  }
+
+  bool _observeClock(DateTime? now) {
+    if (now == null || !now.isUtc ||
+        (_clockHighWater != null && now.isBefore(_clockHighWater!))) {
+      _clockUncertain = true;
+    }
+    if (_clockUncertain) return false;
+    _clockHighWater = now;
+    return true;
   }
 
   void _requireCurrent(WorkspaceTicket ticket, MasterBundlePartition partition) {
@@ -301,7 +356,10 @@ final class SyntheticMasterBundlePublisher {
       'SELECT generation_id FROM active_master_bundles WHERE $_scopePredicate',
       variables: _scopeKey(partition).map(Variable<String>.new).toList(),
     ).getSingleOrNull();
-    return row?.read<String>('generation_id');
+    if (row == null) return null;
+    final value = row.data['generation_id'];
+    if (value is! String) throw StateError('Invalid master fixture pointer.');
+    return MasterBundleLimits.identifier(value);
   }
 
   Future<bool> _generationExists(MasterBundleIdentity identity) async =>
@@ -381,14 +439,12 @@ final class SyntheticMasterBundlePublisher {
     try {
       final bundle = await _db.transaction(() async {
         _requireCurrent(ticket, partition);
+        await MasterFixtureIntegrity.requireBinding(_db, partition);
+        _requireCurrent(ticket, partition);
         final pointer = await _pointer(partition);
         _requireCurrent(ticket, partition);
         if (pointer == null) {
-          // In this owner a generation cannot be committed without a pointer.
-          if (await _count('master_bundle_generations', _scopePredicate,
-              _scopeKey(partition)) != 0) {
-            throw StateError('Missing master fixture pointer.');
-          }
+          await MasterFixtureIntegrity.requireAbsent(_db, partition);
           _requireCurrent(ticket, partition);
           return null;
         }
@@ -478,17 +534,12 @@ final class SyntheticMasterBundlePublisher {
         !_current(ticket, receipt.identity.partition)) {
       return const MasterCacheProjection._(MasterProjectionStatus.denied);
     }
-    if (now == null || !now.isUtc ||
-        now.isBefore(receipt.observedThrough) ||
-        (_clockHighWater != null && now.isBefore(_clockHighWater!))) {
-      // Conservative sticky uncertainty for this memory owner. Do not
-      // silently upgrade freshness by submitting a different clock sample.
+    if (now != null && now.isBefore(receipt.observedThrough)) {
       _clockUncertain = true;
     }
-    if (_clockUncertain) {
+    if (!_observeClock(now)) {
       return const MasterCacheProjection._(MasterProjectionStatus.unknownFreshness);
     }
-    _clockHighWater = now;
     final freshness = MasterFreshnessPolicy.evaluate(
       receipt._bundle, now: now, fixtureMaximumAge: _fixtureMaximumAge,
     );

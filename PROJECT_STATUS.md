@@ -283,3 +283,6 @@ Private memory DB owner stages internally, exact partition/ticket and previous C
 
 ## Checkpoint 055F — M10.4F scoped read/freshness/recovery authored
 Same private memory owner reconstructs exact active bundle, strict decoder/count/budget, distinguishes absence/empty, owner-bound receipt and explicit fixture freshness, stale/unknown hide, sticky read review and drain. 16 new Dart cases NOT TESTED; 76 intended M10.4 Dart + 2 CLI. See docs/MASTER_DATA_READ_RECOVERY.md. Next M10.4G security/regression. M10.2/M10.3 NOT ACCEPTED; no real store/grant.
+
+## Checkpoint 055G — M10.4G security regression source authored
+Four scoped corrections: current admission faults revoke/block, shared staging/projection clock high water, lossless text/numeric validation, binding/FK and absence guards. 11 new Dart declarations NOT TESTED; 87 intended M10.4 Dart +2 CLI. Actual provenance/native/durable recovery open. See docs/MASTER_DATA_SECURITY_REVIEW.md. Next M10.4H acceptance review; M10.2/M10.3 NOT ACCEPTED.

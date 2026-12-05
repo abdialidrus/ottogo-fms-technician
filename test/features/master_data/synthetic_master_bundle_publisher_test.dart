@@ -479,4 +479,94 @@ void main() {
     expect((await f.read() as Err<MasterCacheReceipt?>).failure, const StorageFailure());
     expect((await f.audit()).activeGeneration, 'g1');
   });
+
+  test('identity and security failures block owner without deleting previous generation', () async {
+    for (final failure in <Failure>[
+      const AuthenticationFailure(), const AuthorizationFailure(),
+      const InactiveAccountFailure(), const SecurityFailure(),
+      const InvalidResponseFailure(), const StorageFailure(),
+      const AuthServiceFailure(), ClientFailure(401), ClientFailure(403),
+    ]) {
+      final f = _Fixture();
+      await f.publish('g1');
+      final receipt = await f.receipt();
+      f.source.onFetch = (_) => Result.error(failure);
+      final result = await f.publisher.refreshAndPublish(
+        f.ticket, generation(f.scope, 'g2'), expectedPrevious: generation(f.scope, 'g1'),
+        source: f.source, clock: () => anchor,
+      );
+      expect((result as Err<MasterBundlePublicationOutcome>).failure, failure);
+      expect(f.publisher.admissionFaulted, isTrue);
+      expect(f.publisher.reviewRequired, isFalse);
+      expect(f.publisher.activate(f.scope), isNull);
+      expect(f.publisher.project(f.ticket, receipt, now: anchor).bundle, isNull);
+      expect((await f.read() as Err<MasterCacheReceipt?>).failure, const AuthorizationFailure());
+      expect((await f.audit()).activeGeneration, 'g1');
+    }
+  });
+
+  test('late fault after revoke does not poison replacement synthetic admission', () async {
+    final f = _Fixture();
+    final gate = Completer<Result<SyntheticMasterPage>>();
+    f.source.onFetch = (_) => gate.future;
+    final pending = f.publish('g1');
+    f.publisher.revoke();
+    gate.complete(const Result.error(AuthenticationFailure()));
+    expect(await pending, MasterBundlePublicationOutcome.denied);
+    expect(f.publisher.admissionFaulted, isFalse);
+    f.ticket = f.publisher.activate(f.scope)!;
+    f.source.onFetch = null;
+    expect(await f.publish('g1'), MasterBundlePublicationOutcome.committedCurrent);
+  });
+
+  test('refresh clock cannot regress behind prior projection high water', () async {
+    final f = _Fixture();
+    await f.publish('g1');
+    final receipt = await f.receipt();
+    expect(f.publisher.project(f.ticket, receipt,
+        now: anchor.add(const Duration(seconds: 2))).status,
+        MasterProjectionStatus.freshCandidate);
+    final requests = f.source.requests.length;
+    final result = await f.publisher.refreshAndPublish(
+      f.ticket, generation(f.scope, 'g2'), expectedPrevious: generation(f.scope, 'g1'),
+      source: f.source, clock: () => anchor,
+    );
+    expect((result as Err<MasterBundlePublicationOutcome>).failure, const SecurityFailure());
+    expect(f.source.requests.length, requests);
+    expect(f.publisher.admissionFaulted, isTrue);
+    expect((await f.audit()).activeGeneration, 'g1');
+  });
+
+  test('projection clock cannot regress behind successful or failed staging observation', () async {
+    final f = _Fixture();
+    await f.publish('g1');
+    f.source.onFetch = (_) => const Result.error(NetworkFailure());
+    final result = await f.publisher.refreshAndPublish(
+      f.ticket, generation(f.scope, 'g2'), expectedPrevious: generation(f.scope, 'g1'),
+      source: f.source, clock: () => anchor.add(const Duration(seconds: 5)),
+    );
+    expect(result, isA<Err<MasterBundlePublicationOutcome>>());
+    final retained = await f.receipt();
+    expect(f.publisher.project(f.ticket, retained, now: anchor).status,
+        MasterProjectionStatus.unknownFreshness);
+    expect(f.publisher.project(f.ticket, retained,
+        now: anchor.add(const Duration(seconds: 6))).bundle, isNull);
+  });
+
+  test('clock callback revocation cannot advance high water or start transaction', () async {
+    final f = _Fixture();
+    final result = await f.publisher.refreshAndPublish(
+      f.ticket, generation(f.scope, 'g1'), expectedPrevious: null,
+      source: f.source, clock: () {
+        f.publisher.revoke();
+        return anchor.add(const Duration(days: 1));
+      },
+    );
+    expect((result as Ok<MasterBundlePublicationOutcome>).value,
+        MasterBundlePublicationOutcome.denied);
+    expect(f.source.requests, isEmpty);
+    expect((await f.audit()).generationCount, 0);
+    f.ticket = f.publisher.activate(f.scope)!;
+    expect(await f.publish('g1'), MasterBundlePublicationOutcome.committedCurrent);
+  });
 }

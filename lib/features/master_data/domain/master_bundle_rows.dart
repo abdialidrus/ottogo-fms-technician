@@ -20,7 +20,8 @@ abstract final class MasterBundleLimits {
     if ((!optional && value.trim().isEmpty) ||
         value.length > maxTextBytes ||
         value.codeUnits.any((unit) => unit < 32 || unit == 127) ||
-        utf8.encode(value).length > maxTextBytes) {
+        utf8.encode(value).length > maxTextBytes ||
+        utf8.decode(utf8.encode(value)) != value) {
       throw ArgumentError('Invalid candidate reference text.');
     }
     return value;

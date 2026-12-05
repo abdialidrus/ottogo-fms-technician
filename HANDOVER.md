@@ -249,3 +249,6 @@ Read docs/MASTER_DATA_ATOMIC_PUBLICATION.md, MASTER_DATA_STAGED_REFRESH.md, MAST
 
 ## Checkpoint 055F — M10.4F authored, M10.4G next
 Read docs/MASTER_DATA_READ_RECOVERY.md, MASTER_DATA_ATOMIC_PUBLICATION.md, MASTER_DATA_SCHEMA_FOUNDATION.md, MASTER_DATA_BUNDLE_CONTRACTS.md and acceptance reviews. 16 additional cases NOT TESTED, 76 intended M10.4 Dart +2 CLI. Same owner read, exact reconstruction and opaque latest receipt; projection requires explicit fixture freshness; stale/unknown hide, read fault latches review. G targeted cross-boundary security review and fixes; review remaining limitations in read recovery doc. No real masterRead/API/data/store/DI, no generated placeholders. All MD-A/G/SG/ESA/DOC gates open. No tests/analyzer/build/codegen/CI/deployment.
+
+## Checkpoint 055G — M10.4G authored, M10.4H next
+Read docs/MASTER_DATA_SECURITY_REVIEW.md, MASTER_DATA_READ_RECOVERY.md, MASTER_DATA_ATOMIC_PUBLICATION.md and acceptance reviews. Four candidate findings corrected, 11 new Dart tests NOT TESTED; 87 intended M10.4 Dart +2 CLI. Sticky admission fault distinct from review, shared clock, lossless scalars, exact absence/binding/FK guards. H static review/local checklist, no operational activation; MG-05/06, MD-A01–08, G-03–08, SG-03–08, ESA/DOC gates OPEN. No tests/analyzer/build/codegen/CI/API/deployment or fake generated outputs.
