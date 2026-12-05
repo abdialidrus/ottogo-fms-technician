@@ -23,6 +23,8 @@ if args == ['flutter','gen-l10n'] and os.environ.get('FMS_FIXTURE_DRIFT'):
     Path('lib/l10n/generated/unexpected.dart').write_text('synthetic drift')
 if args == ['dart','run','build_runner','build'] and os.environ.get('FMS_FIXTURE_DRIFT_SCHEMA'):
     Path('lib/core/storage/data/candidate_schema_database.g.dart').write_text('changed synthetic generated drift')
+if args == ['dart','run','build_runner','build'] and os.environ.get('FMS_FIXTURE_DRIFT_MASTER'):
+    Path('lib/features/master_data/data/master_bundle_database.g.dart').write_text('changed synthetic master drift')
 if args == ['flutter','test','--coverage']:
     Path('coverage/lcov.info').write_text('SF:lib/main.dart\\nDA:1,1\\nLF:1\\nLH:1\\nend_of_record\\n')
 """
@@ -53,6 +55,8 @@ class CliFixtures(unittest.TestCase):
             "lib/app/di/injection.config.dart": "synthetic",
             "lib/core/storage/data/candidate_schema.drift": "synthetic schema",
             "lib/core/storage/data/candidate_schema_database.g.dart": "synthetic generated drift",
+            "lib/features/master_data/data/master_bundle_schema.drift": "synthetic master schema",
+            "lib/features/master_data/data/master_bundle_database.g.dart": "synthetic generated master drift",
             "lib/main.dart": "void main() {}\n",
             ".gitignore": ".fvm/\ncoverage/\n__pycache__/\n",
         }
@@ -72,7 +76,7 @@ class CliFixtures(unittest.TestCase):
         self.log = self.outer / "commands.jsonl"
         self.env = dict(os.environ, PATH=str(fake) + os.pathsep + os.environ["PATH"],
                         FMS_FIXTURE_LOG=str(self.log), PYTHONDONTWRITEBYTECODE="1")
-        for key in ("FMS_FIXTURE_FAIL", "FMS_FIXTURE_DRIFT", "FMS_FIXTURE_DRIFT_SCHEMA"):
+        for key in ("FMS_FIXTURE_FAIL", "FMS_FIXTURE_DRIFT", "FMS_FIXTURE_DRIFT_SCHEMA", "FMS_FIXTURE_DRIFT_MASTER"):
             self.env.pop(key, None)
         # Isolate Git identity/config and never write global configuration.
         for key in list(self.env):
@@ -155,6 +159,23 @@ class CliFixtures(unittest.TestCase):
         self.assertEqual(
             (self.root / "lib/core/storage/data/candidate_schema_database.g.dart").read_text(),
             "changed synthetic generated drift")
+        self.assertIn("Protected drift", result.stderr)
+
+    def test_missing_generated_master_drift_blocks_before_sdk(self):
+        (self.root / "lib/features/master_data/data/master_bundle_database.g.dart").unlink()
+        result = self.invoke()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.commands(), [])
+        self.assertIn("master_bundle_database.g.dart", result.stderr)
+
+    def test_master_generator_change_stops_before_format(self):
+        result = self.invoke(extra={"FMS_FIXTURE_DRIFT_MASTER": "1"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.commands()[-1]["args"],
+                         ["dart", "run", "build_runner", "build"])
+        self.assertEqual(
+            (self.root / "lib/features/master_data/data/master_bundle_database.g.dart").read_text(),
+            "changed synthetic master drift")
         self.assertIn("Protected drift", result.stderr)
 
 

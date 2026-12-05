@@ -21,3 +21,6 @@ Checkpoint 048: native validator and shared cooperative lock authored; 14 native
 
 ## Checkpoint 053G — Drift generation protection
 Protected and required inputs now include lib/core/storage/data/candidate_schema.drift and candidate_schema_database.g.dart. The latter must be actually generated, reviewed and committed before verify.sh or the shared native validator; no placeholders. Two additional CLI fixture sources assert missing output blocks before SDK and changed output blocks after build_runner before format. NOT TESTED. See STORAGE_ACCEPTANCE_REVIEW.md.
+
+## Checkpoint 055C — master bundle generation protection
+Required/protected inputs now also include lib/features/master_data/data/master_bundle_schema.drift and master_bundle_database.g.dart. Generate actual outputs locally and intentionally review/commit; no placeholders. Two new CLI fixtures exercise missing output and generator drift before format. Existing M10.2 generated protection unchanged. See MASTER_DATA_SCHEMA_FOUNDATION.md. All NOT TESTED.

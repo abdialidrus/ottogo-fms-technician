@@ -1,0 +1,135 @@
+-- M10.4C isolated master fixture schema v1; NOT an operational migration.
+-- UTC timestamps are integer microseconds; no implicit Drift date converter.
+-- All identifiers are exact case-sensitive text, no wildcard partition.
+CREATE TABLE master_fixture_identity (
+  singleton INTEGER NOT NULL PRIMARY KEY CHECK (singleton = 1),
+  store_id TEXT NOT NULL UNIQUE CHECK (store_id = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),
+  environment TEXT NOT NULL CHECK (environment = 'development'),
+  api_base TEXT NOT NULL CHECK (api_base = 'https://master-fixture.example.invalid/api/'),
+  account_id TEXT NOT NULL CHECK (account_id = 'synthetic-master-a'),
+  schema_version INTEGER NOT NULL CHECK (schema_version = 1)
+);
+
+CREATE TABLE master_workspace_partitions (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK (length(organization_id) BETWEEN 1 AND 128 AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..')),
+  group_id TEXT NOT NULL CHECK (length(group_id) BETWEEN 1 AND 128 AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..')),
+  entitlement_epoch TEXT NOT NULL CHECK (length(entitlement_epoch) BETWEEN 1 AND 128 AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..')),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch),
+  FOREIGN KEY (store_id) REFERENCES master_fixture_identity (store_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE master_bundle_generations (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK (length(organization_id) BETWEEN 1 AND 128 AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..')),
+  group_id TEXT NOT NULL CHECK (length(group_id) BETWEEN 1 AND 128 AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..')),
+  entitlement_epoch TEXT NOT NULL CHECK (length(entitlement_epoch) BETWEEN 1 AND 128 AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..')),
+  generation_id TEXT NOT NULL CHECK (length(generation_id) BETWEEN 1 AND 128 AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..')),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, generation_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch) REFERENCES master_workspace_partitions (store_id, organization_id, group_id, entitlement_epoch) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE master_dataset_manifests (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK (length(organization_id) BETWEEN 1 AND 128 AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..')),
+  group_id TEXT NOT NULL CHECK (length(group_id) BETWEEN 1 AND 128 AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..')),
+  entitlement_epoch TEXT NOT NULL CHECK (length(entitlement_epoch) BETWEEN 1 AND 128 AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..')),
+  generation_id TEXT NOT NULL CHECK (length(generation_id) BETWEEN 1 AND 128 AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..')),
+  dataset_kind TEXT NOT NULL CHECK (dataset_kind IN ('organizations', 'vehicleModels', 'vehicleTypes', 'dataSources')),
+  coverage TEXT NOT NULL CHECK (coverage = 'completeObserved'),
+  expected_total INTEGER NOT NULL CHECK (typeof(expected_total) = 'integer' AND expected_total BETWEEN 0 AND 10000),
+  record_count INTEGER NOT NULL CHECK (typeof(record_count) = 'integer' AND record_count = expected_total),
+  page_count INTEGER NOT NULL CHECK (typeof(page_count) = 'integer' AND page_count BETWEEN 1 AND 200),
+  requested_page_size INTEGER NOT NULL CHECK (typeof(requested_page_size) = 'integer' AND requested_page_size IN (10, 50)),
+  effective_page_size INTEGER NOT NULL CHECK (typeof(effective_page_size) = 'integer' AND effective_page_size BETWEEN 1 AND requested_page_size),
+  evidence TEXT NOT NULL CHECK (evidence IN ('nestedServer', 'rootTotalRequestContext')),
+  observed_from_us INTEGER NOT NULL CHECK ((typeof(observed_from_us) = 'integer' AND observed_from_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  observed_through_us INTEGER NOT NULL CHECK ((typeof(observed_through_us) = 'integer' AND observed_through_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  CHECK (observed_through_us >= observed_from_us),
+  CHECK (page_count = CASE WHEN expected_total = 0 THEN 1 ELSE (expected_total + effective_page_size - 1) / effective_page_size END),
+  CHECK (
+    (dataset_kind = 'dataSources' AND requested_page_size = 10 AND effective_page_size = 10 AND evidence = 'rootTotalRequestContext')
+    OR (dataset_kind != 'dataSources' AND requested_page_size = 50 AND evidence = 'nestedServer')
+  ),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, generation_id, dataset_kind),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, generation_id) REFERENCES master_bundle_generations (store_id, organization_id, group_id, entitlement_epoch, generation_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE master_organization_records (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK (length(organization_id) BETWEEN 1 AND 128 AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..')),
+  group_id TEXT NOT NULL CHECK (length(group_id) BETWEEN 1 AND 128 AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..')),
+  entitlement_epoch TEXT NOT NULL CHECK (length(entitlement_epoch) BETWEEN 1 AND 128 AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..')),
+  generation_id TEXT NOT NULL CHECK (length(generation_id) BETWEEN 1 AND 128 AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..')),
+  dataset_kind TEXT NOT NULL CHECK (dataset_kind = 'organizations'),
+  record_id TEXT NOT NULL CHECK (length(record_id) BETWEEN 1 AND 128 AND record_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND record_id NOT IN ('.', '..')),
+  name TEXT NOT NULL CHECK ((typeof(name) = 'text' AND length(CAST(name AS BLOB)) BETWEEN 1 AND 1024 AND length(trim(name)) > 0)),
+  code TEXT NOT NULL CHECK ((typeof(code) = 'text' AND length(CAST(code AS BLOB)) BETWEEN 1 AND 1024 AND length(trim(code)) > 0)),
+  active INTEGER NOT NULL CHECK (typeof(active) = 'integer' AND active IN (0, 1)),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, generation_id, record_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, generation_id, dataset_kind) REFERENCES master_dataset_manifests (store_id, organization_id, group_id, entitlement_epoch, generation_id, dataset_kind) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE master_vehicle_model_records (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK (length(organization_id) BETWEEN 1 AND 128 AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..')),
+  group_id TEXT NOT NULL CHECK (length(group_id) BETWEEN 1 AND 128 AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..')),
+  entitlement_epoch TEXT NOT NULL CHECK (length(entitlement_epoch) BETWEEN 1 AND 128 AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..')),
+  generation_id TEXT NOT NULL CHECK (length(generation_id) BETWEEN 1 AND 128 AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..')),
+  dataset_kind TEXT NOT NULL CHECK (dataset_kind = 'vehicleModels'),
+  record_id TEXT NOT NULL CHECK (length(record_id) BETWEEN 1 AND 128 AND record_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND record_id NOT IN ('.', '..')),
+  brand TEXT NOT NULL CHECK ((typeof(brand) = 'text' AND length(CAST(brand AS BLOB)) BETWEEN 1 AND 1024 AND length(trim(brand)) > 0)),
+  model TEXT NOT NULL CHECK ((typeof(model) = 'text' AND length(CAST(model AS BLOB)) BETWEEN 1 AND 1024 AND length(trim(model)) > 0)),
+  active INTEGER NOT NULL CHECK (typeof(active) = 'integer' AND active IN (0, 1)),
+  tank_capacity_l REAL CHECK (tank_capacity_l IS NULL OR (typeof(tank_capacity_l) IN ('real', 'integer') AND tank_capacity_l BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  default_low_percent REAL CHECK (default_low_percent IS NULL OR (typeof(default_low_percent) IN ('real', 'integer') AND default_low_percent BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  default_reserve_l REAL CHECK (default_reserve_l IS NULL OR (typeof(default_reserve_l) IN ('real', 'integer') AND default_reserve_l BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  created_at_us INTEGER CHECK (created_at_us IS NULL OR (typeof(created_at_us) = 'integer' AND created_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, generation_id, record_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, generation_id, dataset_kind) REFERENCES master_dataset_manifests (store_id, organization_id, group_id, entitlement_epoch, generation_id, dataset_kind) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE master_vehicle_type_records (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK (length(organization_id) BETWEEN 1 AND 128 AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..')),
+  group_id TEXT NOT NULL CHECK (length(group_id) BETWEEN 1 AND 128 AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..')),
+  entitlement_epoch TEXT NOT NULL CHECK (length(entitlement_epoch) BETWEEN 1 AND 128 AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..')),
+  generation_id TEXT NOT NULL CHECK (length(generation_id) BETWEEN 1 AND 128 AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..')),
+  dataset_kind TEXT NOT NULL CHECK (dataset_kind = 'vehicleTypes'),
+  record_id TEXT NOT NULL CHECK (length(record_id) BETWEEN 1 AND 128 AND record_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND record_id NOT IN ('.', '..')),
+  code TEXT NOT NULL CHECK ((typeof(code) = 'text' AND length(CAST(code AS BLOB)) BETWEEN 1 AND 1024 AND length(trim(code)) > 0)),
+  name TEXT NOT NULL CHECK ((typeof(name) = 'text' AND length(CAST(name AS BLOB)) BETWEEN 1 AND 1024 AND length(trim(name)) > 0)),
+  active INTEGER NOT NULL CHECK (typeof(active) = 'integer' AND active IN (0, 1)),
+  marker TEXT CHECK (marker IS NULL OR (typeof(marker) = 'text' AND length(CAST(marker AS BLOB)) BETWEEN 0 AND 1024)),
+  created_at_us INTEGER CHECK (created_at_us IS NULL OR (typeof(created_at_us) = 'integer' AND created_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, generation_id, record_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, generation_id, dataset_kind) REFERENCES master_dataset_manifests (store_id, organization_id, group_id, entitlement_epoch, generation_id, dataset_kind) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE master_data_source_records (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK (length(organization_id) BETWEEN 1 AND 128 AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..')),
+  group_id TEXT NOT NULL CHECK (length(group_id) BETWEEN 1 AND 128 AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..')),
+  entitlement_epoch TEXT NOT NULL CHECK (length(entitlement_epoch) BETWEEN 1 AND 128 AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..')),
+  generation_id TEXT NOT NULL CHECK (length(generation_id) BETWEEN 1 AND 128 AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..')),
+  dataset_kind TEXT NOT NULL CHECK (dataset_kind = 'dataSources'),
+  record_id TEXT NOT NULL CHECK (length(record_id) BETWEEN 1 AND 128 AND record_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND record_id NOT IN ('.', '..')),
+  name TEXT NOT NULL CHECK ((typeof(name) = 'text' AND length(CAST(name AS BLOB)) BETWEEN 1 AND 1024 AND length(trim(name)) > 0)),
+  code TEXT NOT NULL CHECK ((typeof(code) = 'text' AND length(CAST(code AS BLOB)) BETWEEN 1 AND 1024 AND length(trim(code)) > 0)),
+  source_type TEXT NOT NULL CHECK ((typeof(source_type) = 'text' AND length(CAST(source_type AS BLOB)) BETWEEN 1 AND 1024 AND length(trim(source_type)) > 0)),
+  created_at_us INTEGER CHECK (created_at_us IS NULL OR (typeof(created_at_us) = 'integer' AND created_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, generation_id, record_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, generation_id, dataset_kind) REFERENCES master_dataset_manifests (store_id, organization_id, group_id, entitlement_epoch, generation_id, dataset_kind) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+-- FK ensures exact bundle identity only. Completeness and CAS are enforced
+-- by the future publication owner; direct SQL is fixture test infrastructure.
+CREATE TABLE active_master_bundles (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK (length(organization_id) BETWEEN 1 AND 128 AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..')),
+  group_id TEXT NOT NULL CHECK (length(group_id) BETWEEN 1 AND 128 AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..')),
+  entitlement_epoch TEXT NOT NULL CHECK (length(entitlement_epoch) BETWEEN 1 AND 128 AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..')),
+  generation_id TEXT NOT NULL CHECK (length(generation_id) BETWEEN 1 AND 128 AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..')),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, generation_id) REFERENCES master_bundle_generations (store_id, organization_id, group_id, entitlement_epoch, generation_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);

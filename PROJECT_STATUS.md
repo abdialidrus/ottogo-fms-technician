@@ -271,3 +271,6 @@ Reconciled six Batch 02 GET contracts, existing staging/legacy store and candida
 
 ## Checkpoint 055B — M10.4B master bundle domain/ports authored
 Sealed minimal rows, exact fixture partition/generation, completeObserved manifest validation, immutable four-member bundle and typed synthetic source/store contracts; provisional text/logical byte bounds. 16 new cases NOT TESTED. No schema, actual masterRead, API, store implementation or DI. See docs/MASTER_DATA_BUNDLE_CONTRACTS.md. Next M10.4C isolated candidate Drift schema. M10.2/M10.3 NOT ACCEPTED.
+
+## Checkpoint 055C — M10.4C scoped master fixture schema authored
+Nine-table feature-local Drift schema, fixed synthetic-memory owner, composite manifest/payload/pointer keys and candidate typed constraints. 11 Dart + 2 CLI regression sources NOT TESTED; 27 intended new M10.4 Dart cases total. Both new schema/generated output protected; actual generation pending. FK is not completeness/authorization. No operational store or changes to M10.2 schema. See docs/MASTER_DATA_SCHEMA_FOUNDATION.md. Next M10.4D fake bounded staged refresh.
