@@ -189,3 +189,6 @@ Read docs/DOCUMENTS_DEMO_HANDOVER.md and DOCUMENTS_DEMO_PDF.md. Isolated DemoUnk
 
 ## Checkpoint 052C — DOC-04B.3 authored, M10.2 next
 Read docs/DOCUMENTS_DEMO_ACCEPTANCE.md, docs/OFFLINE_ARCHITECTURE_PLAN.md and docs/ENGINEERING_STANDARD_ADOPTION.md. Demo planned source preparation complete, local acceptance OPEN. 11 additional widget cases NOT TESTED; actual route/lifecycle/semantics/native/PDF checks and unknown-outcome UI remain gaps. Start M10.2 engine compatibility/licensing, encryption and key lifecycle ADR before operational DB wiring. No plaintext fallback, demo migration, real data, dispatch, tests/analyzer/build/codegen/CI/live API. Preserve all prior scope gates.
+
+## Checkpoint 053A — M10.2A authored, M10.2B next
+Read docs/ADR-002_ENCRYPTED_STORAGE.md and OFFLINE_ARCHITECTURE_PLAN.md. Conditional engine selection supersedes initial SQLCipher candidate preference. Author isolated Drift/native guarded opening infrastructure and synthetic test sources only; exact package resolution/profile and native proof pending local verification, no fake generated files or operational wiring. Key lifecycle follows M10.2C. Preserve all demo/authorization/dispatch gates; no live API, CI, build, tests or deployment.

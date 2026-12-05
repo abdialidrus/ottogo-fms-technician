@@ -223,3 +223,6 @@ Isolated pure Dart demo observation model and six synthetic tests authored for r
 
 ## Checkpoint 052C — DOC-04B.3 demo acceptance preparation authored
 Targeted boundary/lifecycle review, snapshot-keyed editor ownership, route dependency countdown reset, canvas semantics and test-scroll correction; 11 new widget cases authored, NOT TESTED. See docs/DOCUMENTS_DEMO_ACCEPTANCE.md. DOC-04B planned source preparation complete; runtime acceptance OPEN, unknown-outcome UI not implemented. Next M10.2 encrypted storage research/ADR, no operational activation.
+
+## Checkpoint 053A — M10.2A encrypted engine ADR authored
+ADR-002 selects Drift NativeDatabase + sqlite3 3.x native assets + SQLite3MultipleCiphers (ChaCha20-Poly1305 non-legacy candidate), conditional on exact resolved format/native/licensing/negative tests. Key lifecycle, provisioning/quarantine, scope and file protection gates documented. No dependencies, DB/source or runtime changes. NOT TESTED. Next M10.2B isolated foundation; no operational data or plaintext fallback.
