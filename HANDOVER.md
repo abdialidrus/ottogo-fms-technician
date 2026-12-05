@@ -204,3 +204,6 @@ Read docs/STORAGE_ISOLATION.md, ADR-002_ENCRYPTED_STORAGE.md and SECURE_KEY_LIFE
 
 ## Checkpoint 053E — M10.2E authored, M10.2F next
 Read docs/STORAGE_SCHEMA_FOUNDATION.md, STORAGE_ISOLATION.md and ADR-002_ENCRYPTED_STORAGE.md. Candidate v1 DDL and raw sentinel verifier authored, synthetic-memory-only Drift schema fixture; generator output absent intentionally. 11 new tests NOT TESTED. Next transaction/epoch publication guard, rollback/recovery and native negative test sources; real secure catalog/vault/file adapters and actual migration/solver/native proof remain open. No operational activation, persisted plaintext, real data, tests/analyzer/build/codegen/CI/live API.
+
+## Checkpoint 053F — M10.2F authored, M10.2G next
+Read docs/STORAGE_TRANSACTION_RECOVERY.md, STORAGE_SCHEMA_FOUNDATION.md and ADR-002_ENCRYPTED_STORAGE.md. 15 new synthetic tests NOT TESTED; commit/revocation race distinguished from rollback and review latch. Native fixture preflight not operational opener; process death/secure adapters/generated schema/native proof still open. Next targeted static review, unresolved gaps and local acceptance checklist; do not mark operational storage accepted or wire real data. No tests/analyzer/build/codegen/CI/API/deployment.

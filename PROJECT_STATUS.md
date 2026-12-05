@@ -238,3 +238,6 @@ Canonical account binding, opaque secure ID generation, bidirectional catalog/se
 
 ## Checkpoint 053E — M10.2E candidate schema/migration foundation authored
 Drift SQL DDL for singleton store identity, explicit workspace partitions, dataset generations and active pointer with restrictive composite FKs; raw exact sentinel/user_version guard, synthetic-memory-only generated DB source, reject unsupported migration, drift_dev candidate pin. 11 test sources NOT TESTED; no actual generation, schema snapshot, migration, operational file opener or DI. See docs/STORAGE_SCHEMA_FOUNDATION.md. Next M10.2F transaction/integrity/recovery tests.
+
+## Checkpoint 053F — M10.2F transaction/recovery rehearsal authored
+Synthetic metadata publication transaction with expected-pointer guard, scoped admission, immediate ticket invalidation, committed-hidden vs requires-review outcomes and latch; 8 Drift + 7 native fixture test sources NOT TESTED. No real DB/lease or persistent reconciliation, no actual crash recovery proof. See docs/STORAGE_TRANSACTION_RECOVERY.md. Next M10.2G architecture/acceptance review.
