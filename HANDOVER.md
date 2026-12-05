@@ -195,3 +195,6 @@ Read docs/ADR-002_ENCRYPTED_STORAGE.md and OFFLINE_ARCHITECTURE_PLAN.md. Conditi
 
 ## Checkpoint 053B — M10.2B authored, M10.2C next
 Read docs/ENCRYPTED_STORAGE_FOUNDATION.md and ADR-002_ENCRYPTED_STORAGE.md. Candidate pins/hook and raw connection guard authored, five synthetic tests NOT TESTED; not an operational file opener or scope verifier. Next pure Dart key lifecycle and explicit provisioning/open-existing contracts, fake catalog/vault tests, platform protection review. No auto-repair, plaintext fallback, real data, migration, DI, tests/analyzer/build/codegen/CI/API. Exact solver/native/profile evidence pending local verification.
+
+## Checkpoint 053C — M10.2C authored, M10.2D next
+Read docs/SECURE_KEY_LIFECYCLE.md and ADR-002_ENCRYPTED_STORAGE.md. Closed verification is not authorized open; ports only, no native adapter. 14 synthetic tests NOT TESTED. Next canonical environment/origin/account binding, opaque store ID generation, workspace/epoch admission and sentinel contracts; no real auth lease or operational wiring. Preserve markers and unsent data, no automatic key recreation/reset, no plaintext fallback. No tests/analyzer/build/codegen/CI/live API/deployment.

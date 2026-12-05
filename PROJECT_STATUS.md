@@ -229,3 +229,6 @@ ADR-002 selects Drift NativeDatabase + sqlite3 3.x native assets + SQLite3Multip
 
 ## Checkpoint 053B — M10.2B native storage guard authored
 Candidate drift 2.35.3/sqlite3 3.9.1 pins and sqlite3mc hook, explicit ChaCha20-Poly1305 profile/readback, sanitized keyed raw schema/salt verification and candidate connection settings. Five synthetic test sources including keyed Drift read-only adoption, malformed/wrong/missing key or path cases, NOT TESTED. No file opener/catalog/operational wiring, actual resolution or generated schema. See docs/ENCRYPTED_STORAGE_FOUNDATION.md. Next M10.2C key lifecycle.
+
+## Checkpoint 053C — M10.2C key lifecycle contracts authored
+Pure Dart typed key/catalog/artifact ports, secure RNG source and closed-store lifecycle; durable marker before key creation, readback, no-create existing verification, blocked/quarantine dispositions and single-instance admission. 14 fake-adapter test cases authored, NOT TESTED. No real vault/catalog/filesystem/operational open/DI. Platform review and remaining gates documented in docs/SECURE_KEY_LIFECYCLE.md. Next M10.2D account/workspace isolation.
