@@ -56,17 +56,19 @@ class LockedApp extends StatelessWidget {
 }
 
 class TechnicianApp extends StatelessWidget {
-  const TechnicianApp({super.key});
+  const TechnicianApp({super.key, this.documentsBuilder});
+  final WidgetBuilder? documentsBuilder;
   @override
   Widget build(BuildContext context) => RoutedApp(
     title: 'FMS Technician', localizedTitle: (strings) => strings.appTitle,
     theme: AppTheme.light, darkTheme: AppTheme.dark,
-    home: const TechnicianShell(),
+    home: TechnicianShell(documentsBuilder: documentsBuilder),
   );
 }
 
 class TechnicianShell extends StatefulWidget {
-  const TechnicianShell({super.key});
+  const TechnicianShell({super.key, this.documentsBuilder});
+  final WidgetBuilder? documentsBuilder;
   @override
   State<TechnicianShell> createState() => _TechnicianShellState();
 }
@@ -74,6 +76,18 @@ class TechnicianShell extends StatefulWidget {
 class _TechnicianShellState extends State<TechnicianShell> {
   int tab = 0;
   bool _scanActive = false;
+  bool _documentsActive = false;
+
+  Future<void> _openDocuments() async {
+    final builder = widget.documentsBuilder;
+    if (builder == null || _documentsActive || _scanActive) return;
+    setState(() => _documentsActive = true);
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
+    } finally {
+      if (mounted) setState(() => _documentsActive = false);
+    }
+  }
 
   Future<void> _open(WorkSession session) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(
@@ -198,6 +212,14 @@ class _TechnicianShellState extends State<TechnicianShell> {
             onTap: !state.canOpen ? null : () => _start(kind))),
       ]),
       const SizedBox(height: 16),
+      if (widget.documentsBuilder != null) ...[
+        AppSectionHeader(title: strings.documentsTitle),
+        Card(child: ListTile(leading: const Icon(Icons.description_outlined),
+          title: Text(strings.documentsTitle), subtitle: Text(strings.documentsDashboard),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _documentsActive || _scanActive ? null : _openDocuments)),
+        const SizedBox(height: 16),
+      ],
       AppSectionHeader(title: strings.resumeWork),
       if (drafts.isEmpty) AppEmptyState(title: strings.noDrafts, message: strings.createLocalSession, icon: Icons.inbox_outlined),
       for (final session in drafts.take(5)) _tile(session, !state.canOpen, strings),

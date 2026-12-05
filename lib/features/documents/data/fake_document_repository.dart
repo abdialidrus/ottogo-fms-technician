@@ -40,7 +40,9 @@ final class FakeDocumentRepository implements DocumentRepository {
         id: 'DEMO-FAP-00$i', number: 'DEMO-FAP-00$i', revision: 'demo-fap-r1',
         client: 'DEMO CLIENT $i', site: 'DEMO SITE $i',
         service: 'FMS + GPS',
-        unitLabels: ['DEMO-UNIT-00$i'],
+        unitLabels: _documents.where((d) => _parents[d.id] == 'DEMO-FAP-00$i')
+          .expand((d) => d.vehicles)
+          .map((row) => row.values[TechnicalField.unit]!),
       ),
   });
 

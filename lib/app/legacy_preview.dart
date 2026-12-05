@@ -21,6 +21,10 @@ import '../features/inventory/data/repositories/legacy_demo_inventory_reader.dar
 import '../features/inventory/domain/usecases/load_demo_inventory.dart';
 import '../features/inventory/presentation/cubit/inventory_cubit.dart';
 
+import '../features/documents/data/fake_document_repository.dart';
+import '../features/documents/domain/document_usecases.dart';
+import '../features/documents/presentation/documents_page.dart';
+
 import 'config/bootstrap_policy.dart';
 
 /// Explicit, unflavored debug-only migration preview. No production route.
@@ -61,6 +65,7 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
         label: 'GPS contoh', updatedAt: DateTime.utc(2026, 12, 4)));
     }
     final workRepository = LegacyDemoWorkRepository(repository);
+    final documents = FakeDocumentRepository();
     runApp(BlocProvider(
       create: (_) {
         final bloc = DemoWorkBloc(
@@ -78,7 +83,9 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
           unawaited(cubit.refresh());
           return cubit;
         },
-        child: const TechnicianApp(),
+        child: TechnicianApp(documentsBuilder: (_) => DocumentsPage(
+          list: ListBast(documents), detail: GetBastDetail(documents),
+        )),
       ),
     ));
   } catch (_) {

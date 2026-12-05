@@ -1270,5 +1270,202 @@
         "type": "String"
       }
     }
+  },
+  "documentsTitle": "FAP & BAST documents",
+  "@documentsTitle": {
+    "description": "Synthetic document presentation: documentsTitle."
+  },
+  "documentsDashboard": "View sample documents and signing status",
+  "@documentsDashboard": {
+    "description": "Synthetic document presentation: documentsDashboard."
+  },
+  "documentsDemoNotice": "DEMO — synthetic documents, not official records. Do not enter client data or real signatures.",
+  "@documentsDemoNotice": {
+    "description": "Synthetic document presentation: documentsDemoNotice."
+  },
+  "documentsActive": "Active",
+  "@documentsActive": {
+    "description": "Synthetic document presentation: documentsActive."
+  },
+  "documentsCompleted": "Completed (simulation)",
+  "@documentsCompleted": {
+    "description": "Synthetic document presentation: documentsCompleted."
+  },
+  "documentsReview": "Review required",
+  "@documentsReview": {
+    "description": "Synthetic document presentation: documentsReview."
+  },
+  "documentsSearch": "Search BAST number, client, or site",
+  "@documentsSearch": {
+    "description": "Synthetic document presentation: documentsSearch."
+  },
+  "documentsEmpty": "No matching documents",
+  "@documentsEmpty": {
+    "description": "Synthetic document presentation: documentsEmpty."
+  },
+  "documentsLoadFailed": "Sample documents could not be loaded",
+  "@documentsLoadFailed": {
+    "description": "Synthetic document presentation: documentsLoadFailed."
+  },
+  "documentsLoadMessage": "No data is displayed from a failed read. Refresh to try again.",
+  "@documentsLoadMessage": {
+    "description": "Synthetic document presentation: documentsLoadMessage."
+  },
+  "documentsLoading": "Loading sample documents…",
+  "@documentsLoading": {
+    "description": "Synthetic document presentation: documentsLoading."
+  },
+  "documentsDraftStatus": "DRAFT · Demo",
+  "@documentsDraftStatus": {
+    "description": "Synthetic document presentation: documentsDraftStatus."
+  },
+  "documentsFinalStatus": "FINAL · Simulation",
+  "@documentsFinalStatus": {
+    "description": "Synthetic document presentation: documentsFinalStatus."
+  },
+  "documentsDetail": "BAST details",
+  "@documentsDetail": {
+    "description": "Synthetic document presentation: documentsDetail."
+  },
+  "documentsClient": "Client",
+  "@documentsClient": {
+    "description": "Synthetic document presentation: documentsClient."
+  },
+  "documentsSite": "Site",
+  "@documentsSite": {
+    "description": "Synthetic document presentation: documentsSite."
+  },
+  "documentsService": "Service",
+  "@documentsService": {
+    "description": "Synthetic document presentation: documentsService."
+  },
+  "documentsRevision": "Sample revision",
+  "@documentsRevision": {
+    "description": "Synthetic document presentation: documentsRevision."
+  },
+  "documentsVehicles": "Vehicle list",
+  "@documentsVehicles": {
+    "description": "Synthetic document presentation: documentsVehicles."
+  },
+  "documentsUnit": "Unit number",
+  "@documentsUnit": {
+    "description": "Synthetic document presentation: documentsUnit."
+  },
+  "documentsEngine": "Engine number",
+  "@documentsEngine": {
+    "description": "Synthetic document presentation: documentsEngine."
+  },
+  "documentsChassis": "Chassis number",
+  "@documentsChassis": {
+    "description": "Synthetic document presentation: documentsChassis."
+  },
+  "documentsMeter": "HM/KM (sample)",
+  "@documentsMeter": {
+    "description": "Synthetic document presentation: documentsMeter."
+  },
+  "documentsMissing": "Not recorded",
+  "@documentsMissing": {
+    "description": "Synthetic document presentation: documentsMissing."
+  },
+  "documentsCandidate": "Empty candidate field; editing is not enabled yet.",
+  "@documentsCandidate": {
+    "description": "Synthetic document presentation: documentsCandidate."
+  },
+  "documentsSigners": "Signing status",
+  "@documentsSigners": {
+    "description": "Synthetic document presentation: documentsSigners."
+  },
+  "documentsPic": "Client PIC",
+  "@documentsPic": {
+    "description": "Synthetic document presentation: documentsPic."
+  },
+  "documentsTechnician": "Technician / company",
+  "@documentsTechnician": {
+    "description": "Synthetic document presentation: documentsTechnician."
+  },
+  "documentsExtra": "Additional signer",
+  "@documentsExtra": {
+    "description": "Synthetic document presentation: documentsExtra."
+  },
+  "documentsRequired": "Required for review",
+  "@documentsRequired": {
+    "description": "Synthetic document presentation: documentsRequired."
+  },
+  "documentsOptional": "Optional",
+  "@documentsOptional": {
+    "description": "Synthetic document presentation: documentsOptional."
+  },
+  "documentsRecorded": "Recorded (simulation)",
+  "@documentsRecorded": {
+    "description": "Synthetic document presentation: documentsRecorded."
+  },
+  "documentsNotSigned": "Not recorded",
+  "@documentsNotSigned": {
+    "description": "Synthetic document presentation: documentsNotSigned."
+  },
+  "documentsHandover": "Handover",
+  "@documentsHandover": {
+    "description": "Synthetic document presentation: documentsHandover."
+  },
+  "documentsHandedOver": "Handover recorded (simulation)",
+  "@documentsHandedOver": {
+    "description": "Synthetic document presentation: documentsHandedOver."
+  },
+  "documentsNotHandedOver": "Handover not recorded",
+  "@documentsNotHandedOver": {
+    "description": "Synthetic document presentation: documentsNotHandedOver."
+  },
+  "documentsReadOnly": "Read-only document. No changes can be made.",
+  "@documentsReadOnly": {
+    "description": "Synthetic document presentation: documentsReadOnly."
+  },
+  "documentsDraftReadOnly": "DRAFT preview. Field completion, signing and finalization are not enabled yet.",
+  "@documentsDraftReadOnly": {
+    "description": "Synthetic document presentation: documentsDraftReadOnly."
+  },
+  "documentsPartial": "The sample FINAL document does not meet all signing and handover indicators. Review required.",
+  "@documentsPartial": {
+    "description": "Synthetic document presentation: documentsPartial."
+  },
+  "documentsTechnicalFap": "Technical FAP",
+  "@documentsTechnicalFap": {
+    "description": "Synthetic document presentation: documentsTechnicalFap."
+  },
+  "documentsFapUnavailable": "The related technical FAP is unavailable or not permitted.",
+  "@documentsFapUnavailable": {
+    "description": "Synthetic document presentation: documentsFapUnavailable."
+  },
+  "documentsTechnicalOnly": "Technical information only. No contract or financial data.",
+  "@documentsTechnicalOnly": {
+    "description": "Synthetic document presentation: documentsTechnicalOnly."
+  },
+  "documentsPdf": "PDF document",
+  "@documentsPdf": {
+    "description": "Synthetic document presentation: documentsPdf."
+  },
+  "documentsPdfPending": "PDFs are not available in this demo yet. No file has been downloaded or stored offline.",
+  "@documentsPdfPending": {
+    "description": "Synthetic document presentation: documentsPdfPending."
+  },
+  "documentsUnitCount": "{count, plural, one{1 unit} other{{count} units}}",
+  "@documentsUnitCount": {
+    "description": "Synthetic document presentation: documentsUnitCount.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsFilterCount": "{label} ({count})",
+  "@documentsFilterCount": {
+    "description": "Synthetic document presentation: documentsFilterCount.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
   }
 }

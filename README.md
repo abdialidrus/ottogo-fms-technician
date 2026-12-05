@@ -119,3 +119,5 @@ Checkpoint 046 (ESA-09.4C): localized work editor, fuel workspace/panel/chart, t
 Checkpoint 047 (ESA-10A): mandatory local verification source and nine fixture test methods authored; no execution. See docs/LOCAL_VERIFICATION.md. Next ESA-10B native validator, then DOC-03A.
 
 Checkpoint 048 (ESA-10B): development native build validator and 19 additional tooling fixture methods authored, NOT TESTED. See docs/NATIVE_BUILD_VALIDATION.md. ESA source authoring complete; local provisioning and acceptance OPEN. Next DOC-03A mock Documents.
+
+Checkpoint 049 (DOC-03A): synthetic read-only FAP/BAST domain, fake repository, demo dashboard/list/detail and localization authored; 16 tests written, NOT TESTED. See docs/DOCUMENTS_MOCK_FOUNDATION.md. PDF/signatures/operational integration pending. Next DOC-03B.

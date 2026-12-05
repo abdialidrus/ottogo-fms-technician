@@ -1270,5 +1270,202 @@
         "type": "String"
       }
     }
+  },
+  "documentsTitle": "Dokumen FAP & BAST",
+  "@documentsTitle": {
+    "description": "Synthetic document presentation: documentsTitle."
+  },
+  "documentsDashboard": "Lihat dokumen dan pengesahan contoh",
+  "@documentsDashboard": {
+    "description": "Synthetic document presentation: documentsDashboard."
+  },
+  "documentsDemoNotice": "DEMO — dokumen sintetis, bukan dokumen resmi. Jangan masukkan data klien atau tanda tangan asli.",
+  "@documentsDemoNotice": {
+    "description": "Synthetic document presentation: documentsDemoNotice."
+  },
+  "documentsActive": "Aktif",
+  "@documentsActive": {
+    "description": "Synthetic document presentation: documentsActive."
+  },
+  "documentsCompleted": "Selesai (simulasi)",
+  "@documentsCompleted": {
+    "description": "Synthetic document presentation: documentsCompleted."
+  },
+  "documentsReview": "Perlu review",
+  "@documentsReview": {
+    "description": "Synthetic document presentation: documentsReview."
+  },
+  "documentsSearch": "Cari nomor BAST, klien, atau site",
+  "@documentsSearch": {
+    "description": "Synthetic document presentation: documentsSearch."
+  },
+  "documentsEmpty": "Tidak ada dokumen yang cocok",
+  "@documentsEmpty": {
+    "description": "Synthetic document presentation: documentsEmpty."
+  },
+  "documentsLoadFailed": "Dokumen contoh tidak dapat dimuat",
+  "@documentsLoadFailed": {
+    "description": "Synthetic document presentation: documentsLoadFailed."
+  },
+  "documentsLoadMessage": "Tidak ada data yang ditampilkan dari pembacaan yang gagal. Muat ulang untuk mencoba kembali.",
+  "@documentsLoadMessage": {
+    "description": "Synthetic document presentation: documentsLoadMessage."
+  },
+  "documentsLoading": "Memuat dokumen contoh…",
+  "@documentsLoading": {
+    "description": "Synthetic document presentation: documentsLoading."
+  },
+  "documentsDraftStatus": "DRAFT · Demo",
+  "@documentsDraftStatus": {
+    "description": "Synthetic document presentation: documentsDraftStatus."
+  },
+  "documentsFinalStatus": "FINAL · Simulasi",
+  "@documentsFinalStatus": {
+    "description": "Synthetic document presentation: documentsFinalStatus."
+  },
+  "documentsDetail": "Detail BAST",
+  "@documentsDetail": {
+    "description": "Synthetic document presentation: documentsDetail."
+  },
+  "documentsClient": "Klien",
+  "@documentsClient": {
+    "description": "Synthetic document presentation: documentsClient."
+  },
+  "documentsSite": "Lokasi",
+  "@documentsSite": {
+    "description": "Synthetic document presentation: documentsSite."
+  },
+  "documentsService": "Layanan",
+  "@documentsService": {
+    "description": "Synthetic document presentation: documentsService."
+  },
+  "documentsRevision": "Revisi contoh",
+  "@documentsRevision": {
+    "description": "Synthetic document presentation: documentsRevision."
+  },
+  "documentsVehicles": "Daftar unit",
+  "@documentsVehicles": {
+    "description": "Synthetic document presentation: documentsVehicles."
+  },
+  "documentsUnit": "No. unit",
+  "@documentsUnit": {
+    "description": "Synthetic document presentation: documentsUnit."
+  },
+  "documentsEngine": "No. mesin",
+  "@documentsEngine": {
+    "description": "Synthetic document presentation: documentsEngine."
+  },
+  "documentsChassis": "No. rangka",
+  "@documentsChassis": {
+    "description": "Synthetic document presentation: documentsChassis."
+  },
+  "documentsMeter": "HM/KM (contoh)",
+  "@documentsMeter": {
+    "description": "Synthetic document presentation: documentsMeter."
+  },
+  "documentsMissing": "Belum diisi",
+  "@documentsMissing": {
+    "description": "Synthetic document presentation: documentsMissing."
+  },
+  "documentsCandidate": "Field kosong kandidat pengisian; belum dapat diedit.",
+  "@documentsCandidate": {
+    "description": "Synthetic document presentation: documentsCandidate."
+  },
+  "documentsSigners": "Pengesahan",
+  "@documentsSigners": {
+    "description": "Synthetic document presentation: documentsSigners."
+  },
+  "documentsPic": "PIC klien",
+  "@documentsPic": {
+    "description": "Synthetic document presentation: documentsPic."
+  },
+  "documentsTechnician": "Teknisi / perusahaan",
+  "@documentsTechnician": {
+    "description": "Synthetic document presentation: documentsTechnician."
+  },
+  "documentsExtra": "Penandatangan tambahan",
+  "@documentsExtra": {
+    "description": "Synthetic document presentation: documentsExtra."
+  },
+  "documentsRequired": "Wajib untuk review",
+  "@documentsRequired": {
+    "description": "Synthetic document presentation: documentsRequired."
+  },
+  "documentsOptional": "Opsional",
+  "@documentsOptional": {
+    "description": "Synthetic document presentation: documentsOptional."
+  },
+  "documentsRecorded": "Tercatat (simulasi)",
+  "@documentsRecorded": {
+    "description": "Synthetic document presentation: documentsRecorded."
+  },
+  "documentsNotSigned": "Belum tercatat",
+  "@documentsNotSigned": {
+    "description": "Synthetic document presentation: documentsNotSigned."
+  },
+  "documentsHandover": "Serah terima",
+  "@documentsHandover": {
+    "description": "Synthetic document presentation: documentsHandover."
+  },
+  "documentsHandedOver": "Serah terima tercatat (simulasi)",
+  "@documentsHandedOver": {
+    "description": "Synthetic document presentation: documentsHandedOver."
+  },
+  "documentsNotHandedOver": "Serah terima belum tercatat",
+  "@documentsNotHandedOver": {
+    "description": "Synthetic document presentation: documentsNotHandedOver."
+  },
+  "documentsReadOnly": "Dokumen read-only. Tidak ada perubahan yang dapat dilakukan.",
+  "@documentsReadOnly": {
+    "description": "Synthetic document presentation: documentsReadOnly."
+  },
+  "documentsDraftReadOnly": "Preview DRAFT. Pengisian field, tanda tangan dan finalisasi belum diaktifkan.",
+  "@documentsDraftReadOnly": {
+    "description": "Synthetic document presentation: documentsDraftReadOnly."
+  },
+  "documentsPartial": "Dokumen FINAL contoh belum memenuhi seluruh indikator pengesahan dan serah terima. Perlu review.",
+  "@documentsPartial": {
+    "description": "Synthetic document presentation: documentsPartial."
+  },
+  "documentsTechnicalFap": "FAP teknis",
+  "@documentsTechnicalFap": {
+    "description": "Synthetic document presentation: documentsTechnicalFap."
+  },
+  "documentsFapUnavailable": "FAP teknis terkait tidak tersedia atau tidak diizinkan.",
+  "@documentsFapUnavailable": {
+    "description": "Synthetic document presentation: documentsFapUnavailable."
+  },
+  "documentsTechnicalOnly": "Hanya informasi teknis. Tidak memuat data kontrak atau finansial.",
+  "@documentsTechnicalOnly": {
+    "description": "Synthetic document presentation: documentsTechnicalOnly."
+  },
+  "documentsPdf": "Dokumen PDF",
+  "@documentsPdf": {
+    "description": "Synthetic document presentation: documentsPdf."
+  },
+  "documentsPdfPending": "PDF belum tersedia pada demo ini. Belum ada file yang diunduh atau disimpan offline.",
+  "@documentsPdfPending": {
+    "description": "Synthetic document presentation: documentsPdfPending."
+  },
+  "documentsUnitCount": "{count} unit",
+  "@documentsUnitCount": {
+    "description": "Synthetic document presentation: documentsUnitCount.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsFilterCount": "{label} ({count})",
+  "@documentsFilterCount": {
+    "description": "Synthetic document presentation: documentsFilterCount.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
   }
 }
