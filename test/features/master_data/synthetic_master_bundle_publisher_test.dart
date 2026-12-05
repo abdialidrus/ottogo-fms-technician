@@ -78,8 +78,11 @@ final class _Fixture {
   _Fixture({
     Future<void> Function()? beforePointer,
     Future<void> Function()? afterCommit,
+    Future<void> Function()? beforeReadReturn,
+    Duration? maximumAge = const Duration(minutes: 5),
   }) : publisher = SyntheticMasterBundlePublisher(
     beforePointerForTest: beforePointer, afterCommitForTest: afterCommit,
+    beforeReadReturnForTest: beforeReadReturn, fixtureMaximumAge: maximumAge,
   ) {
     ticket = publisher.activate(scope)!;
     addTearDown(publisher.drainAndClose);
@@ -100,6 +103,8 @@ final class _Fixture {
   }
 
   Future<MasterPublicationAudit> audit() => publisher.auditForTest(scope);
+  Future<Result<MasterCacheReceipt?>> read() => publisher.readActive(ticket, scope);
+  Future<MasterCacheReceipt> receipt() async => (await read() as Ok<MasterCacheReceipt?>).value!;
 }
 
 void main() {
@@ -311,5 +316,167 @@ void main() {
     expect(await closing, MasterFixtureCloseOutcome.closed);
     expect(f.publisher.activate(f.scope), isNull);
     await expectLater(f.audit(), throwsStateError);
+  });
+
+  test('absent pointer differs from complete observed empty', () async {
+    final f = _Fixture();
+    expect((await f.read() as Ok<MasterCacheReceipt?>).value, isNull);
+    f.source.empty = true;
+    expect(await f.publish('g1'), MasterBundlePublicationOutcome.committedCurrent);
+    final receipt = await f.receipt();
+    expect(receipt.isEmpty, isTrue);
+    expect(receipt.coverage, MasterCoverage.completeObserved);
+    final projection = f.publisher.project(f.ticket, receipt, now: anchor);
+    expect(projection.status, MasterProjectionStatus.freshCandidate);
+    expect(projection.bundle!.datasets.length, 4);
+  });
+
+  test('typed roundtrip reconstructs all four payload kinds and nullable fields', () async {
+    final f = _Fixture();
+    await f.publish('g1');
+    final receipt = await f.receipt();
+    expect(receipt.isEmpty, isFalse);
+    expect(receipt.observedThrough, anchor);
+    final bundle = f.publisher.project(f.ticket, receipt, now: anchor).bundle!;
+    final org = bundle.datasets[MasterDatasetKind.organizations]!.rows.single as MasterOrganizationRow;
+    final model = bundle.datasets[MasterDatasetKind.vehicleModels]!.rows.single as MasterVehicleModelRow;
+    final type = bundle.datasets[MasterDatasetKind.vehicleTypes]!.rows.single as MasterVehicleTypeRow;
+    final source = bundle.datasets[MasterDatasetKind.dataSources]!.rows.single as MasterDataSourceRow;
+    expect(org.active, isFalse);
+    expect(model.tankCapacityL, -1.25);
+    expect(model.defaultLowPercent, isNull);
+    expect(model.defaultReserveL, 0);
+    expect(model.createdAt, anchor);
+    expect(type.marker, '');
+    expect(type.createdAt, isNull);
+    expect(source.type, 'fixture-other');
+  });
+
+  test('freshness expires at exact explicit age and never returns stale payload', () async {
+    final f = _Fixture();
+    await f.publish('g1');
+    final receipt = await f.receipt();
+    final before = f.publisher.project(f.ticket, receipt,
+        now: anchor.add(const Duration(minutes: 5, microseconds: -1)));
+    expect(before.status, MasterProjectionStatus.freshCandidate);
+    final at = f.publisher.project(f.ticket, receipt,
+        now: anchor.add(const Duration(minutes: 5)));
+    expect(at.status, MasterProjectionStatus.stale);
+    expect(at.bundle, isNull);
+  });
+
+  test('no policy or nonpositive policy means unknown freshness', () async {
+    for (final age in <Duration?>[null, Duration.zero, const Duration(seconds: -1)]) {
+      final f = _Fixture(maximumAge: age);
+      await f.publish('g1');
+      final receipt = await f.receipt();
+      final projection = f.publisher.project(f.ticket, receipt, now: anchor);
+      expect(projection.status, MasterProjectionStatus.unknownFreshness);
+      expect(projection.bundle, isNull);
+    }
+  });
+
+  test('clock rollback latches uncertainty even after new read and activation', () async {
+    final f = _Fixture();
+    await f.publish('g1');
+    final receipt = await f.receipt();
+    expect(f.publisher.project(f.ticket, receipt,
+        now: anchor.add(const Duration(seconds: 2))).status,
+        MasterProjectionStatus.freshCandidate);
+    expect(f.publisher.project(f.ticket, receipt, now: anchor).status,
+        MasterProjectionStatus.unknownFreshness);
+    f.ticket = f.publisher.activate(f.scope)!;
+    final next = await f.receipt();
+    expect(f.publisher.project(f.ticket, next,
+        now: anchor.add(const Duration(seconds: 3))).bundle, isNull);
+  });
+
+  test('future observation, missing and local clock are fail closed', () async {
+    for (final now in [null, anchor.toLocal(), anchor.subtract(const Duration(microseconds: 1))]) {
+      final f = _Fixture();
+      await f.publish('g1');
+      final receipt = await f.receipt();
+      expect(f.publisher.project(f.ticket, receipt, now: now).status,
+          MasterProjectionStatus.unknownFreshness);
+      expect(f.publisher.project(f.ticket, receipt, now: anchor).bundle, isNull);
+    }
+  });
+
+  test('receipt is owner bound and superseded by reread, refresh and revoke', () async {
+    final f = _Fixture();
+    final other = _Fixture();
+    await f.publish('g1');
+    await other.publish('g1');
+    final first = await f.receipt();
+    expect(other.publisher.project(other.ticket, first, now: anchor).status,
+        MasterProjectionStatus.denied);
+    final second = await f.receipt();
+    expect(f.publisher.project(f.ticket, first, now: anchor).bundle, isNull);
+    await f.publish('g2', previous: 'g1');
+    expect(f.publisher.project(f.ticket, second, now: anchor).bundle, isNull);
+    final third = await f.receipt();
+    expect(third.identity.generationId, 'g2');
+    f.publisher.revoke();
+    expect(f.publisher.project(f.ticket, third, now: anchor).bundle, isNull);
+    expect((await f.read() as Err<MasterCacheReceipt?>).failure, const AuthorizationFailure());
+  });
+
+  test('failed refresh retains prior generation but invalidates old receipt', () async {
+    final f = _Fixture();
+    await f.publish('g1');
+    final receipt = await f.receipt();
+    f.source.onFetch = (_) => const Result.error(NetworkFailure());
+    final result = await f.publisher.refreshAndPublish(
+      f.ticket, generation(f.scope, 'g2'), expectedPrevious: generation(f.scope, 'g1'),
+      source: f.source, clock: () => anchor,
+    );
+    expect(result, isA<Err<MasterBundlePublicationOutcome>>());
+    expect(f.publisher.project(f.ticket, receipt, now: anchor).bundle, isNull);
+    final retained = await f.receipt();
+    expect(retained.identity.generationId, 'g1');
+    expect(f.publisher.project(f.ticket, retained,
+        now: anchor.add(const Duration(minutes: 6))).bundle, isNull);
+  });
+
+  test('new epoch never falls back to old generation and stale ticket cannot read', () async {
+    final f = _Fixture();
+    await f.publish('g1');
+    final receipt = await f.receipt();
+    final other = partition(epoch: 'epoch-b');
+    final ticket = f.publisher.activate(other)!;
+    expect((await f.publisher.readActive(ticket, other) as Ok<MasterCacheReceipt?>).value, isNull);
+    expect((await f.read() as Err<MasterCacheReceipt?>).failure, const AuthorizationFailure());
+    expect(f.publisher.project(ticket, receipt, now: anchor).bundle, isNull);
+  });
+
+  test('read settlement blocks refresh and drain discards late receipt', () async {
+    final reached = Completer<void>();
+    final release = Completer<void>();
+    final f = _Fixture(beforeReadReturn: () async {
+      reached.complete();
+      await release.future;
+    });
+    await f.publish('g1');
+    final pending = f.read();
+    await reached.future;
+    expect(await f.publish('g2', previous: 'g1'), MasterBundlePublicationOutcome.busy);
+    expect(f.publisher.activate(f.scope), isNull);
+    final closing = f.publisher.drainAndClose();
+    var closed = false;
+    unawaited(closing.then((_) { closed = true; }));
+    expect(closed, isFalse);
+    release.complete();
+    expect((await pending as Err<MasterCacheReceipt?>).failure, const CancelledFailure());
+    expect(await closing, MasterFixtureCloseOutcome.closed);
+  });
+
+  test('read failure blocks future admission and cannot masquerade as absence', () async {
+    final f = _Fixture(beforeReadReturn: () async => throw StateError('fixture read fault'));
+    await f.publish('g1');
+    expect((await f.read() as Err<MasterCacheReceipt?>).failure, const StorageFailure());
+    expect(f.publisher.reviewRequired, isTrue);
+    expect(f.publisher.activate(f.scope), isNull);
+    expect((await f.read() as Err<MasterCacheReceipt?>).failure, const StorageFailure());
+    expect((await f.audit()).activeGeneration, 'g1');
   });
 }

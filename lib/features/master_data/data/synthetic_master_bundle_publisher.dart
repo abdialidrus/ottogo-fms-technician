@@ -8,8 +8,10 @@ import '../../../core/storage/domain/workspace_admission.dart';
 import '../domain/master_bundle.dart';
 import '../domain/master_bundle_ports.dart';
 import '../domain/master_bundle_rows.dart';
+import '../domain/master_freshness.dart';
 import '../domain/synthetic_master_staged_refresh.dart';
 import 'master_bundle_database.dart';
+import 'master_bundle_record_decoder.dart';
 
 /// Metadata-only diagnostic for fabricated fixture tests. Not a read model,
 /// authority, reconciliation result or permission to show cached payload.
@@ -30,6 +32,31 @@ final class MasterPublicationAudit {
   String toString() => 'MasterPublicationAudit(redacted)';
 }
 
+/// Owner-bound, one-read receipt; no public payload getter or constructor.
+final class MasterCacheReceipt {
+  MasterCacheReceipt._(this._bundle);
+  final MasterBundle _bundle;
+  MasterBundleIdentity get identity => _bundle.identity;
+  DateTime get observedFrom => _bundle.observedFrom;
+  DateTime get observedThrough => _bundle.observedThrough;
+  bool get isEmpty => _bundle.datasets.values.every((d) => d.rows.isEmpty);
+  MasterCoverage get coverage => MasterCoverage.completeObserved;
+  @override
+  String toString() => 'MasterCacheReceipt(redacted)';
+}
+
+enum MasterProjectionStatus { denied, unknownFreshness, stale, freshCandidate }
+
+/// Synthetic cooperative projection only. A retained bundle cannot be
+/// retroactively erased; recheck before every later presentation.
+final class MasterCacheProjection {
+  const MasterCacheProjection._(this.status, [this.bundle]);
+  final MasterProjectionStatus status;
+  final MasterBundle? bundle;
+  @override
+  String toString() => 'MasterCacheProjection(redacted)';
+}
+
 enum MasterFixtureCloseOutcome { closed, closedRequiresReview, closeUnconfirmed }
 
 final class _Revoked implements Exception {
@@ -45,13 +72,22 @@ final class SyntheticMasterBundlePublisher {
   SyntheticMasterBundlePublisher({
     Future<void> Function()? beforePointerForTest,
     Future<void> Function()? afterCommitForTest,
+    Future<void> Function()? beforeReadReturnForTest,
+    Duration? fixtureMaximumAge,
   }) : _beforePointer = beforePointerForTest,
        _afterCommit = afterCommitForTest,
+       _beforeReadReturn = beforeReadReturnForTest,
+       _fixtureMaximumAge = fixtureMaximumAge,
        _db = MasterBundleDatabase.syntheticMemory();
 
   final MasterBundleDatabase _db;
   final Future<void> Function()? _beforePointer;
   final Future<void> Function()? _afterCommit;
+  final Future<void> Function()? _beforeReadReturn;
+  final Duration? _fixtureMaximumAge;
+  MasterCacheReceipt? _receipt;
+  DateTime? _clockHighWater;
+  bool _clockUncertain = false;
   final _admission = WorkspaceAdmission();
   Completer<void>? _pending;
   SyntheticMasterStagedRefresh? _refresh;
@@ -67,6 +103,7 @@ final class SyntheticMasterBundlePublisher {
         partition.binding != MasterBundleDatabase.fixtureBinding) {
       return null;
     }
+    _receipt = null;
     _partition = partition;
     return _admission.activate(partition.workspace);
   }
@@ -77,6 +114,7 @@ final class SyntheticMasterBundlePublisher {
 
   /// Hide synchronously, then signal cooperative stage cancellation.
   void revoke() {
+    _receipt = null;
     _admission.invalidate();
     _partition = null;
     _refresh?.revoke();
@@ -134,6 +172,7 @@ final class SyntheticMasterBundlePublisher {
     if (expectedPrevious == identity) {
       return const Result.ok(MasterBundlePublicationOutcome.previousMismatch);
     }
+    _receipt = null;
     final settled = Completer<void>();
     _pending = settled;
     var transactionStarted = false;
@@ -322,6 +361,145 @@ final class SyntheticMasterBundlePublisher {
         throw StateError('Master fixture payload count mismatch.');
       }
     }
+  }
+
+
+  /// Reads exactly one pinned pointer and all four manifests/payloads in
+  /// one serialized transaction. Ok(null) is genuine absence, never denial
+  /// or malformed/incomplete data. No previous-generation fallback.
+  Future<Result<MasterCacheReceipt?>> readActive(
+    WorkspaceTicket ticket, MasterBundlePartition partition,
+  ) async {
+    if (_reviewRequired) return const Result.error(StorageFailure());
+    if (!_current(ticket, partition)) {
+      return const Result.error(AuthorizationFailure());
+    }
+    if (_pending != null) return const Result.error(InvalidOperationFailure());
+    _receipt = null;
+    final settled = Completer<void>();
+    _pending = settled;
+    try {
+      final bundle = await _db.transaction(() async {
+        _requireCurrent(ticket, partition);
+        final pointer = await _pointer(partition);
+        _requireCurrent(ticket, partition);
+        if (pointer == null) {
+          // In this owner a generation cannot be committed without a pointer.
+          if (await _count('master_bundle_generations', _scopePredicate,
+              _scopeKey(partition)) != 0) {
+            throw StateError('Missing master fixture pointer.');
+          }
+          _requireCurrent(ticket, partition);
+          return null;
+        }
+        final identity = MasterBundleIdentity(
+          partition: partition, generationId: pointer,
+        );
+        final gen = [..._scopeKey(partition), pointer];
+        if (await _count('master_bundle_generations', _generationPredicate, gen) != 1) {
+          throw StateError('Missing master fixture generation.');
+        }
+        _requireCurrent(ticket, partition);
+        final manifestRows = await _db.customSelect(
+          'SELECT * FROM master_dataset_manifests WHERE $_generationPredicate LIMIT 5',
+          variables: gen.map(Variable<String>.new).toList(),
+        ).get();
+        _requireCurrent(ticket, partition);
+        if (manifestRows.length != MasterDatasetKind.values.length) {
+          throw StateError('Incomplete master fixture manifests.');
+        }
+        final observations = <MasterDatasetObservation>[];
+        var bytes = 0;
+        for (final kind in MasterDatasetKind.values) {
+          final raw = manifestRows.singleWhere((row) => row.data['dataset_kind'] == kind.name);
+          final manifest = MasterBundleRecordDecoder.manifest(raw.data, identity, kind);
+          final table = _payloadTable(kind);
+          final count = await _count(table, _generationPredicate, gen);
+          _requireCurrent(ticket, partition);
+          if (count != manifest.recordCount) {
+            throw StateError('Master fixture payload count mismatch.');
+          }
+          final rows = <MasterBundleRow>[];
+          // Local query batches, not a new server pagination contract.
+          while (rows.length < count) {
+            final remaining = count - rows.length;
+            final size = remaining < 50 ? remaining : 50;
+            final batch = await _db.customSelect(
+              'SELECT * FROM $table WHERE $_generationPredicate '
+              'ORDER BY record_id LIMIT ? OFFSET ?',
+              variables: [...gen.map(Variable<String>.new),
+                Variable<int>(size), Variable<int>(rows.length)],
+            ).get();
+            _requireCurrent(ticket, partition);
+            if (batch.length != size) {
+              throw StateError('Master fixture read count mismatch.');
+            }
+            for (final raw in batch) {
+              final row = MasterBundleRecordDecoder.payload(raw.data, identity, kind);
+              bytes += row.logicalBytes;
+              if (bytes > MasterBundleLimits.maxLogicalPayloadBytes) {
+                throw StateError('Master fixture read budget exceeded.');
+              }
+              rows.add(row);
+            }
+          }
+          observations.add(MasterDatasetObservation(manifest: manifest, rows: rows));
+        }
+        final reconstructed = MasterBundle(identity: identity, datasets: observations);
+        _requireCurrent(ticket, partition);
+        return reconstructed;
+      });
+      await _beforeReadReturn?.call();
+      _requireCurrent(ticket, partition);
+      if (bundle == null) return const Result.ok(null);
+      final receipt = MasterCacheReceipt._(bundle);
+      _receipt = receipt;
+      return Result.ok(receipt);
+    } on _Revoked {
+      return const Result.error(CancelledFailure());
+    } on Object {
+      // Even a simultaneous revoke must not mask an actual storage fault.
+      _reviewRequired = true;
+      revoke();
+      return const Result.error(StorageFailure());
+    } finally {
+      _pending = null;
+      settled.complete();
+    }
+  }
+
+  /// Synchronous projection check. Only the latest receipt from this owner
+  /// can be used, under the exact current ticket. A new read, refresh,
+  /// activation or revoke clears it. No payload for stale/unknown freshness.
+  MasterCacheProjection project(
+    WorkspaceTicket ticket, MasterCacheReceipt receipt, {required DateTime? now},
+  ) {
+    if (_pending != null || !identical(receipt, _receipt) ||
+        !_current(ticket, receipt.identity.partition)) {
+      return const MasterCacheProjection._(MasterProjectionStatus.denied);
+    }
+    if (now == null || !now.isUtc ||
+        now.isBefore(receipt.observedThrough) ||
+        (_clockHighWater != null && now.isBefore(_clockHighWater!))) {
+      // Conservative sticky uncertainty for this memory owner. Do not
+      // silently upgrade freshness by submitting a different clock sample.
+      _clockUncertain = true;
+    }
+    if (_clockUncertain) {
+      return const MasterCacheProjection._(MasterProjectionStatus.unknownFreshness);
+    }
+    _clockHighWater = now;
+    final freshness = MasterFreshnessPolicy.evaluate(
+      receipt._bundle, now: now, fixtureMaximumAge: _fixtureMaximumAge,
+    );
+    return switch (freshness) {
+      MasterFreshness.unknown =>
+        const MasterCacheProjection._(MasterProjectionStatus.unknownFreshness),
+      MasterFreshness.stale =>
+        const MasterCacheProjection._(MasterProjectionStatus.stale),
+      MasterFreshness.freshCandidate =>
+        MasterCacheProjection._(MasterProjectionStatus.freshCandidate, receipt._bundle),
+    };
   }
 
   /// Explicitly test-only metadata inspection even after revocation/review.

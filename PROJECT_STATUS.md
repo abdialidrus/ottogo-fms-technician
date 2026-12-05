@@ -280,3 +280,6 @@ Unique page request context, exact partition/ticket, bounded traversal and logic
 
 ## Checkpoint 055E — M10.4E atomic synthetic bundle publication authored
 Private memory DB owner stages internally, exact partition/ticket and previous CAS, typed manifests/payload, count verification and pointer last; revoke/drain, hidden commit and sticky review. 14 new Dart cases NOT TESTED; 60 intended M10.4 Dart + 2 CLI. No payload read, real store or grant. See docs/MASTER_DATA_ATOMIC_PUBLICATION.md. Next M10.4F scoped read/freshness/recovery. M10.2/M10.3 NOT ACCEPTED.
+
+## Checkpoint 055F — M10.4F scoped read/freshness/recovery authored
+Same private memory owner reconstructs exact active bundle, strict decoder/count/budget, distinguishes absence/empty, owner-bound receipt and explicit fixture freshness, stale/unknown hide, sticky read review and drain. 16 new Dart cases NOT TESTED; 76 intended M10.4 Dart + 2 CLI. See docs/MASTER_DATA_READ_RECOVERY.md. Next M10.4G security/regression. M10.2/M10.3 NOT ACCEPTED; no real store/grant.
