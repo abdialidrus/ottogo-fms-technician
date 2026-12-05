@@ -298,3 +298,6 @@ Exact paired fixture binding and kind/generation, immutable vehicle/GPS rows and
 
 ## Checkpoint 056C — M10.5C scoped inventory fixture schema authored
 Ten-table independent Drift memory schema, fixed A binding, vehicle/GPS manifests and composite per-kind pointers, typed payload/group rows and exact GPS unassigned active-flag FK. 11 Dart +2 CLI regression sources NOT TESTED; 28 intended M10.5 Dart total. Required/protected inventory schema/generated output; actual generation absent. See docs/INVENTORY_SCHEMA_FOUNDATION.md. Next M10.5D fabricated staging. M10.2–M10.4 NOT ACCEPTED.
+
+## Checkpoint 056D — M10.5D bounded inventory staging authored
+Typed fabricated sources; independent nested vehicle and GPS terminal traversal, raw group validation/minimization, bounded unassigned intersection, request echo, shared stage clock, revoke and stale result guards. 21 new Dart cases NOT TESTED; 49 intended M10.5 Dart +2 CLI. See docs/INVENTORY_STAGED_REFRESH.md. Next M10.5E atomic publication. M10.2–M10.4 NOT ACCEPTED.

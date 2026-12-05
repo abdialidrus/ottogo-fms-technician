@@ -264,3 +264,6 @@ Read docs/INVENTORY_CANDIDATE_CONTRACTS.md, INVENTORY_STORAGE_ARCHITECTURE.md an
 
 ## Checkpoint 056C — M10.5C authored, M10.5D next
 Read docs/INVENTORY_SCHEMA_FOUNDATION.md, INVENTORY_CANDIDATE_CONTRACTS.md, INVENTORY_STORAGE_ARCHITECTURE.md and prior acceptance reviews. Ten-table fixed A memory schema, independent kind pointers, group ordinal and GPS evidence FK. 11 Dart +2 CLI new cases NOT TESTED; 28 intended M10.5 Dart. E owns completeness/CAS; kind-specific absence, shared workspace is not corruption. D bounded fabricated staging only. Actual generated inventory_candidate_database.g.dart required but absent; no fake outputs. No operational grant/API/data/DI/mutation; all VI-A and prior gates open. No tests/analyzer/build/codegen/CI/deployment.
+
+## Checkpoint 056D — M10.5D authored, M10.5E next
+Read docs/INVENTORY_STAGED_REFRESH.md, INVENTORY_SCHEMA_FOUNDATION.md, INVENTORY_CANDIDATE_CONTRACTS.md and prior reviews. 21 new cases NOT TESTED; 49 intended M10.5 Dart +2 CLI. GPS unverified, terminal then bounded unassigned intersection, reject cross-org raw group evidence provisionally. E private owner, per-kind CAS/absence and prior/new reconstruction, shared owner clock and fault revoke/drain. No real grant/API/data/DI/mutation or generated placeholders. VI-A and prior gates open. No tests/analyzer/build/codegen/CI/deployment.
