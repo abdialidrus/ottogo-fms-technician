@@ -232,3 +232,6 @@ Candidate drift 2.35.3/sqlite3 3.9.1 pins and sqlite3mc hook, explicit ChaCha20-
 
 ## Checkpoint 053C — M10.2C key lifecycle contracts authored
 Pure Dart typed key/catalog/artifact ports, secure RNG source and closed-store lifecycle; durable marker before key creation, readback, no-create existing verification, blocked/quarantine dispositions and single-instance admission. 14 fake-adapter test cases authored, NOT TESTED. No real vault/catalog/filesystem/operational open/DI. Platform review and remaining gates documented in docs/SECURE_KEY_LIFECYCLE.md. Next M10.2D account/workspace isolation.
+
+## Checkpoint 053D — M10.2D isolation contracts authored
+Canonical account binding, opaque secure ID generation, bidirectional catalog/sentinel verification, explicit workspace/epoch tickets and stale read rejection. Corrected pre-existing malformed ApiConfig duplicate parser tail; no contract change. 10 synthetic test sources NOT TESTED. No actual catalog/sentinel/DB/session adapter or atomic write enforcement. See docs/STORAGE_ISOLATION.md. Next M10.2E schema/migration foundation.

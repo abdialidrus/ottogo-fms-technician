@@ -198,3 +198,6 @@ Read docs/ENCRYPTED_STORAGE_FOUNDATION.md and ADR-002_ENCRYPTED_STORAGE.md. Cand
 
 ## Checkpoint 053C — M10.2C authored, M10.2D next
 Read docs/SECURE_KEY_LIFECYCLE.md and ADR-002_ENCRYPTED_STORAGE.md. Closed verification is not authorized open; ports only, no native adapter. 14 synthetic tests NOT TESTED. Next canonical environment/origin/account binding, opaque store ID generation, workspace/epoch admission and sentinel contracts; no real auth lease or operational wiring. Preserve markers and unsent data, no automatic key recreation/reset, no plaintext fallback. No tests/analyzer/build/codegen/CI/live API/deployment.
+
+## Checkpoint 053D — M10.2D authored, M10.2E next
+Read docs/STORAGE_ISOLATION.md, ADR-002_ENCRYPTED_STORAGE.md and SECURE_KEY_LIFECYCLE.md. Isolation contracts and ApiConfig syntax repair committed; 10 synthetic test cases NOT TESTED. Next minimal Drift versioned sentinel/scoped schema and migration source, generator compatibility review; no fabricated outputs. Persistent unique catalog reservation, real native adapters and transaction/epoch serialization remain open; no operational activation, real data, plaintext fallback, tests/analyzer/build/codegen/CI/API.
