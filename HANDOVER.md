@@ -240,3 +240,6 @@ Read docs/MASTER_DATA_BUNDLE_CONTRACTS.md, MASTER_DATA_STORAGE_ARCHITECTURE.md, 
 
 ## Checkpoint 055C — M10.4C authored, M10.4D next
 Read docs/MASTER_DATA_SCHEMA_FOUNDATION.md, MASTER_DATA_BUNDLE_CONTRACTS.md, MASTER_DATA_STORAGE_ARCHITECTURE.md, LOCAL_VERIFICATION.md and acceptance reviews. Isolated fixed synthetic-memory master schema, 11 Dart + 2 CLI new tests NOT TESTED. Actual master_bundle_database.g.dart required but absent; do not fabricate. D bounded fake page traversal only, no actual API or grant. E owns atomic completeness/CAS; F validates reads. M10.2/M10.3 NOT ACCEPTED and all MD-A/ESA/DOC blockers open. No tests/analyzer/build/codegen/CI/API/deployment.
+
+## Checkpoint 055D — M10.4D authored, M10.4E next
+Read docs/MASTER_DATA_STAGED_REFRESH.md, MASTER_DATA_SCHEMA_FOUNDATION.md, MASTER_DATA_BUNDLE_CONTRACTS.md and acceptance reviews. 19 new cases NOT TESTED; 46 intended M10.4 Dart cases + 2 CLI. Stage is synthetic, exact request/ticket only, no trusted provenance or publication grant; explicit revoke needed for cooperative signal. E isolated memory DB atomic full bundle transaction, CAS/count verification, pointer last, revoke/drain and hidden/unknown outcomes. No real masterRead/API/data/store/DI or generated placeholders. All MD-A/G/SG/ESA/DOC blockers remain. No tests/analyzer/build/codegen/CI/deployment.

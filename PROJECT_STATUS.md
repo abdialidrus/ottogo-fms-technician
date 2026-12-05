@@ -274,3 +274,6 @@ Sealed minimal rows, exact fixture partition/generation, completeObserved manife
 
 ## Checkpoint 055C — M10.4C scoped master fixture schema authored
 Nine-table feature-local Drift schema, fixed synthetic-memory owner, composite manifest/payload/pointer keys and candidate typed constraints. 11 Dart + 2 CLI regression sources NOT TESTED; 27 intended new M10.4 Dart cases total. Both new schema/generated output protected; actual generation pending. FK is not completeness/authorization. No operational store or changes to M10.2 schema. See docs/MASTER_DATA_SCHEMA_FOUNDATION.md. Next M10.4D fake bounded staged refresh.
+
+## Checkpoint 055D — M10.4D bounded synthetic staged refresh authored
+Unique page request context, exact partition/ticket, bounded traversal and logical byte accumulation, independent manifest evidence, cooperative revoke and stale result rejection. 19 new Dart cases NOT TESTED; 46 intended M10.4 Dart total + 2 CLI. No persistence/real transport/authorization; M10.2/M10.3 NOT ACCEPTED. See docs/MASTER_DATA_STAGED_REFRESH.md. Next M10.4E atomic publication fixture.
