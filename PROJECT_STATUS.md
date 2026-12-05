@@ -244,3 +244,6 @@ Synthetic metadata publication transaction with expected-pointer guard, scoped a
 
 ## Checkpoint 053G — M10.2 architecture review authored; acceptance OPEN
 A–G candidate source/design reviewed; runtime and implementation NOT ACCEPTED. Corrected missing Drift DDL/generated quality-gate protection and strict integer sentinel checks; 1 Dart + 2 CLI regression sources NOT TESTED (56 intended storage cases overall). Persistent catalog/vault/private opener, actual encrypted schema/migration, durable reconciliation and real session authorization still blocking. See docs/STORAGE_ACCEPTANCE_REVIEW.md. Next M10.3A session contracts only; M10.2 follow-up and actual local proof mandatory before operational use.
+
+## Checkpoint 054A — M10.3A session domain contracts authored
+Pure Dart session vocabulary, opaque attempt identity, conservative online identity candidate check, typed profile/resource fault policy, entitlement and resource revoke/drain ports, offline admission disabled. 12 test sources NOT TESTED; no coordinator, authorization grant, real session/credential, storage, DI or dispatch. See docs/SESSION_ARCHITECTURE.md. Next M10.3B synthetic session coordinator. M10.2 NOT ACCEPTED and G-03–08 remain open.

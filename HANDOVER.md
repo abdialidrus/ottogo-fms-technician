@@ -210,3 +210,6 @@ Read docs/STORAGE_TRANSACTION_RECOVERY.md, STORAGE_SCHEMA_FOUNDATION.md and ADR-
 
 ## Checkpoint 053G — M10.2 reviewed, M10.3A next (source only)
 Read docs/STORAGE_ACCEPTANCE_REVIEW.md, OFFLINE_ARCHITECTURE_PLAN.md and ADR-002_ENCRYPTED_STORAGE.md. M10.2 A–G candidate authoring complete, NOT ACCEPTED; 56 intended storage test sources plus two new CLI methods NOT TESTED. Drift DDL/generated guard and integer sentinel corrected. Start session architecture/admission/invalidation contracts only; no real lease, credentials, storage, DI or dispatch. Complete M10.2 implementation/acceptance follow-up G-03–08 before real persistence. Preserve prior ESA/DOC open gates. No tests/analyzer/build/codegen/CI/API/deployment.
+
+## Checkpoint 054A — M10.3A authored, M10.3B next
+Read docs/SESSION_ARCHITECTURE.md, AUTH_CONTRACT.md, STORAGE_ACCEPTANCE_REVIEW.md. Identity match is candidate only; no actual entitlement mapping or offline admission. 12 new test sources NOT TESTED. Next synthetic coordinator/state machine with private current attempt, stale completion rejection, synchronous revoke/hide and serialized close/drain with review/cleanup blocks. No operational grant, credential restore, real storage/DI, dispatch, tests/analyzer/build/codegen/CI/live API/deployment. Preserve M10.2 G-03–08 and ESA/DOC acceptance gates.

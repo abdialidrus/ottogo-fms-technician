@@ -94,3 +94,6 @@ ADR-002 (ADR-002_ENCRYPTED_STORAGE.md) selects Drift NativeDatabase + SQLite3Mul
 
 ## Checkpoint 053G — M10.2 acceptance boundary
 A–G candidate authoring reviewed; M10.2 remains NOT ACCEPTED / OPEN (STORAGE_ACCEPTANCE_REVIEW.md). M10.3A session contract authoring can proceed without operational activation. Persistent catalog/vault/private opener, encrypted schema/migrations, durable review and native/local evidence must be completed before real persistence; session/lease and operation-specific API gates remain mandatory. No tests or production readiness claim.
+
+## Checkpoint 054A — session architecture contracts
+M10.3A source authored (SESSION_ARCHITECTURE.md): candidate-only fresh identity consistency, distinct profile/scoped failures, revoke/drain contracts and offline admission disabled. M10.3B synthetic coordinator next; actual authorization, native storage and lease policy gates remain open. No operational activation or runtime verification.
