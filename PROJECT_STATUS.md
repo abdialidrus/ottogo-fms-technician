@@ -211,3 +211,6 @@ Pinned pdf/pdfx source dependencies, two-page synthetic BAST/Technical FAP PDF g
 
 ## Checkpoint 051A — DOC-04A.1 synthetic handover domain authored
 Immutable demo draft, restricted fill and capture, monotonic review gate, local-only intent and Cubit; seven tests authored NOT TESTED. See docs/DOCUMENTS_DEMO_HANDOVER.md. Next DOC-04A.2 canvas and review UI/lifecycle integration. No real data, persistence, dispatch, tests, analyzer, build or API.
+
+## Checkpoint 051 — DOC-04A synthetic signing/handover UI authored
+Domain draft and Cubit, bounded test-stroke canvas, restricted synthetic fills, explicit simulated installation/handover, review and 10s monotonic local intent. 32 paired keys (385 total), 10 tests authored NOT TESTED. No real data/PNG/wet signature/storage/dispatch or status change. Next DOC-04B demo workflow verification and conflict scenarios. See docs/DOCUMENTS_DEMO_HANDOVER.md.

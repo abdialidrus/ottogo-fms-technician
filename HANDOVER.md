@@ -177,3 +177,6 @@ Read DOCUMENTS_DEMO_PDF.md and DOCUMENTS_PRODUCT_SCOPE.md. Demo-only PDF loader/
 
 ## Checkpoint 051A — DOC-04A.1 synthetic handover domain authored
 Immutable demo draft, restricted fill and capture, monotonic review gate, local-only intent and Cubit; seven tests authored NOT TESTED. See docs/DOCUMENTS_DEMO_HANDOVER.md. Next DOC-04A.2 canvas and review UI/lifecycle integration. No real data, persistence, dispatch, tests, analyzer, build or API.
+
+## Checkpoint 051 — DOC-04A authored, DOC-04B next
+Read DOCUMENTS_DEMO_HANDOVER.md and DOCUMENTS_PRODUCT_SCOPE.md. Demo-only handover editor and canvas, immutable draft and local-only one-use confirmation; 10 tests written NOT TESTED. No real signatures/data, PNG, wet-signature support, persisted intent, API, FINAL mutation or signed PDF. Next DOC-04B end-to-end widget countdown/lifecycle, stale and unknown-outcome demo scenarios, responsive/a11y and boundary review. Preserve real contract/storage/session/outbox gates. No tests/analyzer/build/codegen/CI/live API.

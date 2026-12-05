@@ -123,3 +123,5 @@ Checkpoint 048 (ESA-10B): development native build validator and 19 additional t
 Checkpoint 049 (DOC-03A): synthetic read-only FAP/BAST domain, fake repository, demo dashboard/list/detail and localization authored; 17 tests written, NOT TESTED. See docs/DOCUMENTS_MOCK_FOUNDATION.md. PDF/signatures/operational integration pending. Next DOC-03B.
 
 Checkpoint 050 (DOC-03B): synthetic PDF generation/viewer, route-memory cache and export simulation authored; 10 tests written, NOT TESTED. See docs/DOCUMENTS_DEMO_PDF.md. Next DOC-04A signature and handover demo.
+
+Checkpoint 051 (DOC-04A): synthetic signature canvas, restricted fields and local handover intent with monotonic 10-second review authored; 10 tests written, NOT TESTED. Next DOC-04B. See docs/DOCUMENTS_DEMO_HANDOVER.md.

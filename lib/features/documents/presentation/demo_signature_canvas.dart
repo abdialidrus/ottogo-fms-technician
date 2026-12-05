@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
@@ -53,7 +54,14 @@ class _CanvasDialogState extends State<_CanvasDialog> {
           AspectRatio(aspectRatio: 1.6, child: LayoutBuilder(
             builder: (context, constraints) {
               final size = Size(constraints.maxWidth, constraints.maxHeight);
-              return Semantics(label: strings.handoverCanvasTitle, child: Listener(
+              return Semantics(label: strings.handoverCanvasTitle, child: RawGestureDetector(
+                gestures: <Type, GestureRecognizerFactory>{
+                  EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+                    EagerGestureRecognizer.new, (_) {},
+                  ),
+                },
+                child: Listener(
+                key: const ValueKey('demo-stroke-pad'),
                 behavior: HitTestBehavior.opaque,
                 onPointerDown: (event) {
                   if (_pointer != null || _strokes.length >= 32 || _count >= 2048) return;
@@ -81,7 +89,7 @@ class _CanvasDialogState extends State<_CanvasDialog> {
                     border: Border.all(color: Colors.black54)),
                   child: CustomPaint(painter: _StrokePainter(sample)),
                 ),
-              ));
+              )));
             },
           )),
           TextButton(onPressed: _drawing || _strokes.isEmpty ? null : () {

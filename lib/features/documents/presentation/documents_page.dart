@@ -181,13 +181,13 @@ class _DocumentDetailPage extends StatelessWidget {
             AppErrorState(title: strings.documentsLoadFailed,
               message: strings.documentsLoadMessage, retryLabel: strings.retry,
               onRetry: cubit.refresh)
-          else ..._details(detail, strings, context),
+          else ..._details(detail, strings),
         ],
       ))),
     );
   }
 
-  List<Widget> _details(BastDetail detail, AppLocalizations strings, BuildContext context) {
+  List<Widget> _details(BastDetail detail, AppLocalizations strings) {
     final bast = detail.bast;
     final fap = detail.technicalFap;
     return [

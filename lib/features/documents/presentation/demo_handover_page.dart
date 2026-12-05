@@ -16,24 +16,27 @@ import 'cubit/demo_handover_cubit.dart';
 import 'demo_signature_canvas.dart';
 
 class DemoHandoverPage extends StatelessWidget {
-  const DemoHandoverPage({required this.detail, super.key});
+  const DemoHandoverPage({required this.detail, this.elapsedForTest, super.key});
+  /// Optional deterministic monotonic clock for synthetic widget fixtures only.
+  final Duration Function()? elapsedForTest;
   final BastDetail detail;
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => DemoHandoverCubit(detail),
-    child: const _HandoverEditor(),
+    child: _HandoverEditor(elapsedForTest: elapsedForTest),
   );
 }
 
 class _HandoverEditor extends StatefulWidget {
-  const _HandoverEditor();
+  const _HandoverEditor({this.elapsedForTest});
+  final Duration Function()? elapsedForTest;
   @override
   State<_HandoverEditor> createState() => _HandoverEditorState();
 }
 
 class _HandoverEditorState extends State<_HandoverEditor> with WidgetsBindingObserver {
   final _clock = Stopwatch()..start();
-  late final _gate = DemoReviewGate(() => _clock.elapsed);
+  late final _gate = DemoReviewGate(widget.elapsedForTest ?? () => _clock.elapsed);
   DemoHandoverDraft? _reviewed;
   Timer? _ticks;
   bool _capturing = false;
@@ -72,7 +75,7 @@ class _HandoverEditorState extends State<_HandoverEditor> with WidgetsBindingObs
 
   void _begin(DemoHandoverDraft draft) {
     if (!_foreground || !_current || _capturing || _reviewed != null) return;
-    if (!_gate.begin(draft)) return;
+    if (!identical(context.read<DemoHandoverCubit>().state.draft,draft) || !_gate.begin(draft)) return;
     setState(() => _reviewed = draft);
     _ticks = Timer.periodic(const Duration(milliseconds: 200), (_) {
       if (!mounted) return;

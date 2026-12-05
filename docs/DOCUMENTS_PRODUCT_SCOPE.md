@@ -46,3 +46,5 @@ DOC-01 scope baseline complete; Batch 11 API verification deferred (see DOCUMENT
 Checkpoint 049: DOC-03A read-only mock slice authored (see DOCUMENTS_MOCK_FOUNDATION.md). No PDF availability or persistence claim, no signature/finalization action, no operational API. Next DOC-03B; actual Batch 11 contract remains OPEN.
 
 Checkpoint 050: DOC-03B sample PDF generation/viewer and simulated memory cache/export authored; official backend PDF and durable encrypted assets remain gated. Next DOC-04A. See DOCUMENTS_DEMO_PDF.md.
+
+Checkpoint 051: DOC-04A synthetic draft, strokes, restricted fills and local timed handover intent authored; no official signature or status change, no persistence. HM/KM and wet signature gated. Next DOC-04B. See DOCUMENTS_DEMO_HANDOVER.md.
