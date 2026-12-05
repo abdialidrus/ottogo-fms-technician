@@ -277,3 +277,6 @@ Nine-table feature-local Drift schema, fixed synthetic-memory owner, composite m
 
 ## Checkpoint 055D — M10.4D bounded synthetic staged refresh authored
 Unique page request context, exact partition/ticket, bounded traversal and logical byte accumulation, independent manifest evidence, cooperative revoke and stale result rejection. 19 new Dart cases NOT TESTED; 46 intended M10.4 Dart total + 2 CLI. No persistence/real transport/authorization; M10.2/M10.3 NOT ACCEPTED. See docs/MASTER_DATA_STAGED_REFRESH.md. Next M10.4E atomic publication fixture.
+
+## Checkpoint 055E — M10.4E atomic synthetic bundle publication authored
+Private memory DB owner stages internally, exact partition/ticket and previous CAS, typed manifests/payload, count verification and pointer last; revoke/drain, hidden commit and sticky review. 14 new Dart cases NOT TESTED; 60 intended M10.4 Dart + 2 CLI. No payload read, real store or grant. See docs/MASTER_DATA_ATOMIC_PUBLICATION.md. Next M10.4F scoped read/freshness/recovery. M10.2/M10.3 NOT ACCEPTED.
