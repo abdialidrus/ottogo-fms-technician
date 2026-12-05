@@ -91,3 +91,6 @@ See DOCUMENTS_PRODUCT_SCOPE.md and DOCUMENTS_API_DISCOVERY.md. Scope approved, r
 
 ## Checkpoint 053A — encryption engine decision
 ADR-002 (ADR-002_ENCRYPTED_STORAGE.md) selects Drift NativeDatabase + SQLite3MultipleCiphers as conditional primary candidate, superseding earlier SQLCipher preference; format/profile and actual native verification remain open. All ownership, isolation, no-plaintext, lease and dispatch gates unchanged. M10.2B next; documentation only, NOT TESTED.
+
+## Checkpoint 053G — M10.2 acceptance boundary
+A–G candidate authoring reviewed; M10.2 remains NOT ACCEPTED / OPEN (STORAGE_ACCEPTANCE_REVIEW.md). M10.3A session contract authoring can proceed without operational activation. Persistent catalog/vault/private opener, encrypted schema/migrations, durable review and native/local evidence must be completed before real persistence; session/lease and operation-specific API gates remain mandatory. No tests or production readiness claim.

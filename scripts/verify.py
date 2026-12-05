@@ -17,6 +17,7 @@ PROTECTED = (
     ".fvmrc", "pubspec.yaml", "pubspec.lock", "analysis_options.yaml",
     "l10n.yaml", "lib/l10n/app_id.arb", "lib/l10n/app_en.arb",
     "lib/l10n/generated", "lib/app/di/injection.config.dart",
+    "lib/core/storage/data/candidate_schema.drift", "lib/core/storage/data/candidate_schema_database.g.dart",
 )
 REQUIRED = (
     ".fvmrc", "pubspec.yaml", "pubspec.lock", "analysis_options.yaml",
@@ -25,6 +26,7 @@ REQUIRED = (
     "lib/l10n/generated/app_localizations_id.dart",
     "lib/l10n/generated/app_localizations_en.dart",
     "lib/app/di/injection.config.dart",
+    "lib/core/storage/data/candidate_schema.drift", "lib/core/storage/data/candidate_schema_database.g.dart",
 )
 
 

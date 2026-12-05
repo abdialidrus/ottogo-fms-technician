@@ -171,6 +171,19 @@ void main() {
       expect(raw.select('PRAGMA user_version').single.values.single, 2);
     });
 
+    test('numeric values with noninteger storage class fail closed', () {
+      // The deliberately unconstrained raw table preserves REAL values.
+      raw.execute('UPDATE store_identity SET format_version = 1.0');
+      expect(raw.select('SELECT typeof(format_version) AS storage_type '
+          'FROM store_identity').single['storage_type'], 'real');
+      expect(verifier.verify(raw, binding), isA<Err<StoreSentinel>>());
+      raw.execute('UPDATE store_identity SET format_version = 1, '
+          'schema_version = 1.0');
+      expect(verifier.verify(raw, binding), isA<Err<StoreSentinel>>());
+      raw.execute('UPDATE store_identity SET schema_version = 1, singleton = 1.0');
+      expect(verifier.verify(raw, binding), isA<Err<StoreSentinel>>());
+    });
+
     test('duplicate, missing or unreadable sentinel is rejected without repair', () {
       raw.execute('INSERT INTO store_identity SELECT * FROM store_identity');
       expect(verifier.verify(raw, binding), isA<Err<StoreSentinel>>());

@@ -18,3 +18,6 @@ Nine fixture test methods authored for seed, LCOV, backup/recovery, protected dr
 Post-authoring review: recovery now activates only after the previous artifact has been successfully moved (or no prior file existed); a failed backup rename cannot cause recovery to move the original evidence. Failed commands also perform a diagnostic protected-state check without replacing the primary nonzero command exit. Ninth fixture method covers failed backup movement. NOT TESTED.
 
 Checkpoint 048: native validator and shared cooperative lock authored; 14 native fixture methods and 5 real Bash/fake-FVM command-log fixture methods added. See NATIVE_BUILD_VALIDATION.md. All fixture and application tests NOT TESTED; actual provisioning remains required.
+
+## Checkpoint 053G — Drift generation protection
+Protected and required inputs now include lib/core/storage/data/candidate_schema.drift and candidate_schema_database.g.dart. The latter must be actually generated, reviewed and committed before verify.sh or the shared native validator; no placeholders. Two additional CLI fixture sources assert missing output blocks before SDK and changed output blocks after build_runner before format. NOT TESTED. See STORAGE_ACCEPTANCE_REVIEW.md.

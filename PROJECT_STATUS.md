@@ -241,3 +241,6 @@ Drift SQL DDL for singleton store identity, explicit workspace partitions, datas
 
 ## Checkpoint 053F — M10.2F transaction/recovery rehearsal authored
 Synthetic metadata publication transaction with expected-pointer guard, scoped admission, immediate ticket invalidation, committed-hidden vs requires-review outcomes and latch; 8 Drift + 7 native fixture test sources NOT TESTED. No real DB/lease or persistent reconciliation, no actual crash recovery proof. See docs/STORAGE_TRANSACTION_RECOVERY.md. Next M10.2G architecture/acceptance review.
+
+## Checkpoint 053G — M10.2 architecture review authored; acceptance OPEN
+A–G candidate source/design reviewed; runtime and implementation NOT ACCEPTED. Corrected missing Drift DDL/generated quality-gate protection and strict integer sentinel checks; 1 Dart + 2 CLI regression sources NOT TESTED (56 intended storage cases overall). Persistent catalog/vault/private opener, actual encrypted schema/migration, durable reconciliation and real session authorization still blocking. See docs/STORAGE_ACCEPTANCE_REVIEW.md. Next M10.3A session contracts only; M10.2 follow-up and actual local proof mandatory before operational use.
