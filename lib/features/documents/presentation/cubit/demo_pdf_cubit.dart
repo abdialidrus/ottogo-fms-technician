@@ -33,7 +33,7 @@ final class DemoPdfCubit extends Cubit<DemoPdfState> {
           final revision = kind == DemoPdfKind.bast ? _detail.bast.revision : fap?.revision;
           if (value.kind != kind || value.number != number || value.revision != revision ||
               value.byteCount < 1 || value.byteCount > 512 * 1024) {
-            emit(DemoPdfState(cached: state.cached, failure: const InvalidResponseFailure()));
+            emit(DemoPdfState(failure: const InvalidResponseFailure()));
             return;
           }
           emit(DemoPdfState(cached: {...state.cached, kind: value}));

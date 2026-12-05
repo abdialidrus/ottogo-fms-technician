@@ -1467,5 +1467,89 @@
         "type": "String"
       }
     }
+  },
+  "demoPdfSave": "Simpan contoh di memori",
+  "@demoPdfSave": {
+    "description": "Demo PDF presentation: demoPdfSave"
+  },
+  "demoPdfSaving": "Menyiapkan PDF contoh…",
+  "@demoPdfSaving": {
+    "description": "Demo PDF presentation: demoPdfSaving"
+  },
+  "demoPdfCached": "PDF tersedia selama halaman detail ini aktif.",
+  "@demoPdfCached": {
+    "description": "Demo PDF presentation: demoPdfCached"
+  },
+  "demoPdfUncached": "PDF contoh belum disimpan di memori.",
+  "@demoPdfUncached": {
+    "description": "Demo PDF presentation: demoPdfUncached"
+  },
+  "demoPdfCacheNotice": "Simulasi cache offline: tidak ada file permanen. Cache hilang saat detail ditutup atau dimuat ulang.",
+  "@demoPdfCacheNotice": {
+    "description": "Demo PDF presentation: demoPdfCacheNotice"
+  },
+  "demoPdfPreview": "Lihat PDF contoh",
+  "@demoPdfPreview": {
+    "description": "Demo PDF presentation: demoPdfPreview"
+  },
+  "demoPdfExport": "Simulasi export",
+  "@demoPdfExport": {
+    "description": "Demo PDF presentation: demoPdfExport"
+  },
+  "demoPdfExportConfirm": "Simulasikan export PDF?",
+  "@demoPdfExportConfirm": {
+    "description": "Demo PDF presentation: demoPdfExportConfirm"
+  },
+  "demoPdfExportBody": "Ini hanya simulasi. Tidak ada file yang ditulis atau dibagikan ke luar aplikasi.",
+  "@demoPdfExportBody": {
+    "description": "Demo PDF presentation: demoPdfExportBody"
+  },
+  "demoPdfExported": "Simulasi export selesai. Tidak ada file yang dibuat.",
+  "@demoPdfExported": {
+    "description": "Demo PDF presentation: demoPdfExported"
+  },
+  "demoPdfClear": "Kosongkan cache contoh",
+  "@demoPdfClear": {
+    "description": "Demo PDF presentation: demoPdfClear"
+  },
+  "demoPdfFailed": "PDF contoh tidak dapat disiapkan atau ditampilkan.",
+  "@demoPdfFailed": {
+    "description": "Demo PDF presentation: demoPdfFailed"
+  },
+  "demoPdfBast": "PDF BAST contoh",
+  "@demoPdfBast": {
+    "description": "Demo PDF presentation: demoPdfBast"
+  },
+  "demoPdfFap": "PDF FAP teknis contoh",
+  "@demoPdfFap": {
+    "description": "Demo PDF presentation: demoPdfFap"
+  },
+  "demoPdfZoom": "Cubit layar untuk memperbesar. Isi teknis juga tersedia pada detail dokumen.",
+  "@demoPdfZoom": {
+    "description": "Demo PDF presentation: demoPdfZoom"
+  },
+  "demoPdfPrevious": "Halaman sebelumnya",
+  "@demoPdfPrevious": {
+    "description": "Demo PDF presentation: demoPdfPrevious"
+  },
+  "demoPdfNext": "Halaman berikutnya",
+  "@demoPdfNext": {
+    "description": "Demo PDF presentation: demoPdfNext"
+  },
+  "demoPdfPage": "Halaman {page} dari {total}",
+  "@demoPdfPage": {
+    "description": "Demo PDF presentation: demoPdfPage",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "demoPdfRenderLoading": "Memuat halaman PDF…",
+  "@demoPdfRenderLoading": {
+    "description": "Demo PDF presentation: demoPdfRenderLoading"
   }
 }

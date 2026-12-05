@@ -15,6 +15,8 @@ import '../../../l10n/app_formats.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../presentation/adaptive_layout.dart';
 import '../domain/document_models.dart';
+import '../domain/demo_pdf.dart';
+import 'demo_pdf_panel.dart';
 import '../domain/document_usecases.dart';
 import 'cubit/document_detail_cubit.dart';
 import 'cubit/document_list_cubit.dart';
@@ -28,7 +30,10 @@ String _category(BastCategory category, AppLocalizations strings) => switch (cat
 /// Only the explicit demo composition supplies these use cases.
 /// No fallback or repository construction inside presentation.
 class DocumentsPage extends StatelessWidget {
-  const DocumentsPage({required this.list, required this.detail, super.key});
+  const DocumentsPage({required this.list, required this.detail,
+    this.loadPdf, this.pdfRenderer, super.key}) : assert((loadPdf == null) == (pdfRenderer == null));
+  final LoadDemoPdf? loadPdf;
+  final DemoPdfRenderer? pdfRenderer;
   final ListBast list;
   final GetBastDetail detail;
 
@@ -39,12 +44,14 @@ class DocumentsPage extends StatelessWidget {
       unawaited(cubit.refresh());
       return cubit;
     },
-    child: _DocumentListPage(detail: detail),
+    child: _DocumentListPage(detail: detail, loadPdf: loadPdf, pdfRenderer: pdfRenderer),
   );
 }
 
 class _DocumentListPage extends StatefulWidget {
-  const _DocumentListPage({required this.detail});
+  const _DocumentListPage({required this.detail, this.loadPdf, this.pdfRenderer});
+  final LoadDemoPdf? loadPdf;
+  final DemoPdfRenderer? pdfRenderer;
   final GetBastDetail detail;
 
   @override
@@ -65,7 +72,7 @@ class _DocumentListPageState extends State<_DocumentListPage> {
             unawaited(cubit.refresh());
             return cubit;
           },
-          child: const _DocumentDetailPage(),
+          child: _DocumentDetailPage(loadPdf: widget.loadPdf, pdfRenderer: widget.pdfRenderer),
         ),
       ));
     } finally {
@@ -141,7 +148,9 @@ class _DocumentListPageState extends State<_DocumentListPage> {
 }
 
 class _DocumentDetailPage extends StatelessWidget {
-  const _DocumentDetailPage();
+  const _DocumentDetailPage({this.loadPdf, this.pdfRenderer});
+  final LoadDemoPdf? loadPdf;
+  final DemoPdfRenderer? pdfRenderer;
 
   @override
   Widget build(BuildContext context) {
@@ -236,7 +245,9 @@ class _DocumentDetailPage extends StatelessWidget {
       ],
       const SizedBox(height: AppTokens.spaceLg),
       AppSectionHeader(title: strings.documentsPdf),
-      AppMessage(message: strings.documentsPdfPending, tone: AppTone.info, icon: Icons.picture_as_pdf_outlined),
+      if (loadPdf != null && pdfRenderer != null)
+        DemoPdfPanel(key: ObjectKey(detail), detail: detail, load: loadPdf!, renderer: pdfRenderer!)
+      else AppMessage(message: strings.documentsPdfPending, tone: AppTone.info, icon: Icons.picture_as_pdf_outlined),
     ];
   }
 }

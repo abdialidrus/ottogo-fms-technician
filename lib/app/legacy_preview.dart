@@ -22,6 +22,9 @@ import '../features/inventory/domain/usecases/load_demo_inventory.dart';
 import '../features/inventory/presentation/cubit/inventory_cubit.dart';
 
 import '../features/documents/data/fake_document_repository.dart';
+import '../features/documents/data/synthetic_pdf_repository.dart';
+import '../features/documents/data/native_demo_pdf_renderer.dart';
+import '../features/documents/domain/demo_pdf.dart';
 import '../features/documents/domain/document_usecases.dart';
 import '../features/documents/presentation/documents_page.dart';
 
@@ -85,6 +88,8 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
         },
         child: TechnicianApp(documentsBuilder: (_) => DocumentsPage(
           list: ListBast(documents), detail: GetBastDetail(documents),
+          loadPdf: LoadDemoPdf(SyntheticPdfRepository(GetBastDetail(documents))),
+          pdfRenderer: const NativeDemoPdfRenderer(),
         )),
       ),
     ));

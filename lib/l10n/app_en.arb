@@ -1467,5 +1467,89 @@
         "type": "String"
       }
     }
+  },
+  "demoPdfSave": "Save sample in memory",
+  "@demoPdfSave": {
+    "description": "Demo PDF presentation: demoPdfSave"
+  },
+  "demoPdfSaving": "Preparing sample PDF…",
+  "@demoPdfSaving": {
+    "description": "Demo PDF presentation: demoPdfSaving"
+  },
+  "demoPdfCached": "PDF available while this detail page remains open.",
+  "@demoPdfCached": {
+    "description": "Demo PDF presentation: demoPdfCached"
+  },
+  "demoPdfUncached": "Sample PDF not yet saved in memory.",
+  "@demoPdfUncached": {
+    "description": "Demo PDF presentation: demoPdfUncached"
+  },
+  "demoPdfCacheNotice": "Offline cache simulation: no permanent file. Cache is lost when detail is closed or refreshed.",
+  "@demoPdfCacheNotice": {
+    "description": "Demo PDF presentation: demoPdfCacheNotice"
+  },
+  "demoPdfPreview": "View sample PDF",
+  "@demoPdfPreview": {
+    "description": "Demo PDF presentation: demoPdfPreview"
+  },
+  "demoPdfExport": "Simulate export",
+  "@demoPdfExport": {
+    "description": "Demo PDF presentation: demoPdfExport"
+  },
+  "demoPdfExportConfirm": "Simulate PDF export?",
+  "@demoPdfExportConfirm": {
+    "description": "Demo PDF presentation: demoPdfExportConfirm"
+  },
+  "demoPdfExportBody": "This is a simulation only. No file is written or shared outside the app.",
+  "@demoPdfExportBody": {
+    "description": "Demo PDF presentation: demoPdfExportBody"
+  },
+  "demoPdfExported": "Export simulation complete. No file was created.",
+  "@demoPdfExported": {
+    "description": "Demo PDF presentation: demoPdfExported"
+  },
+  "demoPdfClear": "Clear sample cache",
+  "@demoPdfClear": {
+    "description": "Demo PDF presentation: demoPdfClear"
+  },
+  "demoPdfFailed": "Sample PDF could not be prepared or displayed.",
+  "@demoPdfFailed": {
+    "description": "Demo PDF presentation: demoPdfFailed"
+  },
+  "demoPdfBast": "Sample BAST PDF",
+  "@demoPdfBast": {
+    "description": "Demo PDF presentation: demoPdfBast"
+  },
+  "demoPdfFap": "Sample technical FAP PDF",
+  "@demoPdfFap": {
+    "description": "Demo PDF presentation: demoPdfFap"
+  },
+  "demoPdfZoom": "Pinch to zoom. Technical content is also available in document details.",
+  "@demoPdfZoom": {
+    "description": "Demo PDF presentation: demoPdfZoom"
+  },
+  "demoPdfPrevious": "Previous page",
+  "@demoPdfPrevious": {
+    "description": "Demo PDF presentation: demoPdfPrevious"
+  },
+  "demoPdfNext": "Next page",
+  "@demoPdfNext": {
+    "description": "Demo PDF presentation: demoPdfNext"
+  },
+  "demoPdfPage": "Page {page} of {total}",
+  "@demoPdfPage": {
+    "description": "Demo PDF presentation: demoPdfPage",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "demoPdfRenderLoading": "Loading PDF page…",
+  "@demoPdfRenderLoading": {
+    "description": "Demo PDF presentation: demoPdfRenderLoading"
   }
 }
