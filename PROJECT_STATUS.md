@@ -289,3 +289,6 @@ Four scoped corrections: current admission faults revoke/block, shared staging/p
 
 ## Checkpoint 055H — M10.4 reviewed / NOT ACCEPTED
 A–H candidate design/source authored. Shared reconstruction now validates prior and candidate generations before pointer switch; unexpected current staging error revokes admission before rethrow. Four new Dart regression sources; 91 candidate declarations +14 existing master-data tests (105 intended total), 2 prior CLI, all NOT TESTED. See docs/MASTER_DATA_ACCEPTANCE_REVIEW.md. M10.2/M10.3/M10.4 operational gates OPEN. Next M10.5A vehicle/GPS contract and architecture reconciliation only.
+
+## Checkpoint 056A — M10.5A inventory architecture authored
+Reconciled 5 vehicle + 3 GPS GET contracts and existing source. Proposed independent exact-scope generations, vehicle completeObserved vs GPS explicitly unverified, bounded traversal (4000 vehicle at limit20; GPS 1990 with empty terminal), minimal payload and typed local identifier/QR resolution; no assignment inference. VI-A01–08 open. Docs only NOT TESTED; M10.2–M10.4 NOT ACCEPTED. See docs/INVENTORY_STORAGE_ARCHITECTURE.md. Next M10.5B synthetic domain/ports.

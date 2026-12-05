@@ -255,3 +255,6 @@ Read docs/MASTER_DATA_SECURITY_REVIEW.md, MASTER_DATA_READ_RECOVERY.md, MASTER_D
 
 ## Checkpoint 055H — M10.4 reviewed, M10.5A next (design only)
 Read docs/MASTER_DATA_ACCEPTANCE_REVIEW.md, OFFLINE_ARCHITECTURE_PLAN.md, VEHICLE_CONTRACT.md, GPS_DEVICE_CONTRACT.md and VEHICLE_GPS_MIGRATION.md. M10.4 8/8 candidate design/source, NOT ACCEPTED; shared prior/candidate/read reconstruction and current programming-fault revoke. 91 candidate +14 preexisting test declarations NOT TESTED, 2 CLI. No actual generated/lockfile/native outputs. M10.5A vehicle cache + explicitly incomplete GPS candidate design; no real persistence/API/authorization/DI/mutation. All MD-A/MG/G/SG/ESA/DOC operational blockers OPEN. No tests/analyzer/build/codegen/CI/deployment.
+
+## Checkpoint 056A — M10.5A authored, M10.5B next
+Read docs/INVENTORY_STORAGE_ARCHITECTURE.md, VEHICLE_CONTRACT.md, GPS_DEVICE_CONTRACT.md, VEHICLE_GPS_MIGRATION.md and prior acceptance reviews. Separate scoped vehicle/GPS generations; GPS unverified even empty terminal, unassigned intersection only; exact typed identifier namespaces; no operational grants/data, no demo migration, no mutation. B immutable candidate models/ports, preserve legacy contracts. VI-A01–08 and all prior operational gates open. No tests/analyzer/build/codegen/CI/API/deployment.

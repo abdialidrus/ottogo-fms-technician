@@ -106,3 +106,6 @@ M10.4A documents one atomic scoped master bundle (four datasets, one pointer, ma
 
 ## Checkpoint 055H — master data acceptance boundary
 M10.4 A–H candidate source/design authored and reviewed, NOT ACCEPTED. See MASTER_DATA_ACCEPTANCE_REVIEW.md. Actual encrypted master persistence remains blocked by M10.2/M10.3 plus master-specific policy/implementation/evidence. Next M10.5A vehicle and GPS candidate contract/design only; GPS coverage explicitly unverified, no inferred assignment eligibility or new endpoints. No real data or operational activation. Dedicated remediation and local acceptance required before real storage.
+
+## Checkpoint 056A — inventory candidate architecture
+M10.5A reconciles eight approved vehicle/GPS read contracts and proposes independent generation pointers, explicit vehicle completeObserved vs GPS unverified evidence, bounded staging and typed local QR/identifier resolution. See INVENTORY_STORAGE_ARCHITECTURE.md. B–H synthetic source only; actual persistence depends on M10.2–M10.4 implementation and acceptance. No inferred availability/assignment, new API, mutation or operational activation.
