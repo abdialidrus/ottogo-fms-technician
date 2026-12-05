@@ -171,3 +171,6 @@ Read docs/NATIVE_BUILD_VALIDATION.md, LOCAL_VERIFICATION.md and DOCUMENTS_PRODUC
 
 ## Checkpoint 049 — DOC-03A authored, DOC-03B next
 Read DOCUMENTS_MOCK_FOUNDATION.md, DOCUMENTS_PRODUCT_SCOPE.md and DOCUMENTS_API_DISCOVERY.md. Demo-only dashboard builder injects FakeDocumentRepository via read use cases; list/detail/technical FAP and scope fixtures exist. 17 tests authored, NOT TESTED. PDF explicitly unavailable; next DOC-03B synthetic PDF asset/view/cache/export UX after actual package compatibility/licensing review. No real document, data, signature, token, API, operational store/outbox, or finalization. Generated DI/l10n/lockfile/native and acceptance prerequisites unchanged. No test/analyzer/build/codegen/CI/live API.
+
+## Checkpoint 050 — DOC-03B authored, DOC-04A next
+Read DOCUMENTS_DEMO_PDF.md and DOCUMENTS_PRODUCT_SCOPE.md. Demo-only PDF loader/renderer, snapshot-owned memory cache and simulated export; two pinned deps require real resolution/licenses/native review. 10 tests authored, NOT TESTED. No actual PDF output verified, no real file export/cache, API or signature. Next DOC-04A synthetic strokes, restricted missing-field edits, local handover intent and 10s monotonic confirmation; no real data, finalization or dispatch. No tests/analyzer/build/codegen/dependency resolution/CI/live API.

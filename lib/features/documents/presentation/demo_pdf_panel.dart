@@ -40,7 +40,10 @@ class _PdfActions extends StatefulWidget {
   State<_PdfActions> createState() => _PdfActionsState();
 }
 
-class _PdfActionsState extends State<_PdfActions> {
+class _PdfActionsState extends State<_PdfActions>
+    with AutomaticKeepAliveClientMixin<_PdfActions> {
+  @override
+  bool get wantKeepAlive => true;
   bool _opening = false;
 
   Future<void> _preview(DemoPdf pdf) async {
@@ -80,6 +83,7 @@ class _PdfActionsState extends State<_PdfActions> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
+    super.build(context);
     final cubit = context.watch<DemoPdfCubit>();
     final state = cubit.state;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

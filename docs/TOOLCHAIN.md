@@ -67,3 +67,5 @@ Checkpoint 042: added SDK flutter_localizations and intl ^0.20.2, flutter.genera
 Checkpoint 047: mandatory local verifier authored (scripts/verify.sh). Requires reviewed committed real lockfile and generated sources; see LOCAL_VERIFICATION.md. No local execution. ESA-10B native validator next.
 
 Checkpoint 048: scripts/verify-builds.sh authored, requires reviewed scripts/native-build-identities.json (example placeholders rejected) and native setup; see NATIVE_BUILD_VALIDATION.md. No native generation/build or real dependency resolution.
+
+Checkpoint 050: pdf 3.13.1 and pdfx 2.11.1 exact candidate constraints consumed by synthetic PDF code. Review real lockfile, licenses/transitive dependencies and native toolchain compatibility locally. No package resolution or native execution.

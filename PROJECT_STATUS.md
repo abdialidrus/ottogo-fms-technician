@@ -205,3 +205,6 @@ Development-only Android debug APK/iOS simulator metadata validation, reviewed n
 
 ## Checkpoint 049 — DOC-03A mock Documents foundation authored
 Read-only typed document models/ports/use cases, independently scoped fake repository, seven visible synthetic BASTs + one excluded, route-owned Cubits, demo dashboard entry/list/detail/technical FAP, paired ID/EN strings. 17 test cases authored, NOT TESTED. No API/real data/signatures/assets/edits/finalization/DB changes/dependencies. Next DOC-03B demo PDF viewer, then DOC-04A. See docs/DOCUMENTS_MOCK_FOUNDATION.md.
+
+## Checkpoint 050 — DOC-03B demo PDF viewer authored
+Pinned pdf/pdfx source dependencies, two-page synthetic BAST/Technical FAP PDF generation from authorized fixtures, bounded native page renderer, memory cache and export simulation, zoom/page navigation, 19 paired keys (353 total), 10 tests authored NOT TESTED. No actual PDF rendered, no durable cache/export/backend/signature. Dependency/native validation pending. Next DOC-04A. See docs/DOCUMENTS_DEMO_PDF.md.
