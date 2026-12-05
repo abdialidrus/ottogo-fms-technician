@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ottogo_fms_technician/features/master_data/data/master_bundle_database.dart';
 import 'package:ottogo_fms_technician/features/master_data/data/master_fixture_integrity.dart';
+import 'package:ottogo_fms_technician/features/master_data/data/master_fixture_bundle_reader.dart';
+import 'package:ottogo_fms_technician/features/master_data/domain/master_bundle_rows.dart';
 import 'package:ottogo_fms_technician/features/master_data/domain/master_bundle.dart';
 import 'package:ottogo_fms_technician/core/storage/domain/storage_identity.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -268,5 +270,53 @@ void main() {
     await db.customStatement('DELETE FROM master_fixture_identity');
     await expectLater(MasterFixtureIntegrity.requireBinding(db, selected), throwsStateError);
     expect(await db.customSelect('SELECT * FROM master_fixture_identity').get(), isEmpty);
+  });
+
+  test('shared reconstruction refuses generation with incomplete manifest set', () async {
+    final key = generation(scope());
+    final id = MasterBundleIdentity(partition: fixturePartition(), generationId: 'g1');
+    await partition(db, scope());
+    await bundle(db, key);
+    await manifest(db, key, 'organizations');
+    await activate(db, key);
+    await expectLater(db.transaction(() async {
+      await MasterFixtureIntegrity.requireBinding(db, id.partition);
+      return MasterFixtureBundleReader.reconstruct(db, id, guard: () {});
+    }), throwsStateError);
+    expect(await db.customSelect('SELECT * FROM active_master_bundles').get(), hasLength(1));
+  });
+
+  test('shared reconstruction rejects incorrect persisted payload count', () async {
+    final key = generation(scope());
+    final id = MasterBundleIdentity(partition: fixturePartition(), generationId: 'g1');
+    await partition(db, scope());
+    await bundle(db, key);
+    for (final kind in MasterDatasetKind.values) {
+      await manifest(db, key, kind.name,
+          total: kind == MasterDatasetKind.organizations ? 1 : 0);
+    }
+    await expectLater(db.transaction(() =>
+        MasterFixtureBundleReader.reconstruct(db, id, guard: () {})), throwsStateError);
+    expect(await db.customSelect('SELECT * FROM master_dataset_manifests').get(), hasLength(4));
+  });
+
+  test('shared reconstruction honors guard during query traversal', () async {
+    final key = generation(scope());
+    final id = MasterBundleIdentity(partition: fixturePartition(), generationId: 'g1');
+    await partition(db, scope());
+    await bundle(db, key);
+    for (final kind in MasterDatasetKind.values) {
+      await manifest(db, key, kind.name);
+    }
+    var calls = 0;
+    await expectLater(db.transaction(() =>
+        MasterFixtureBundleReader.reconstruct(db, id, guard: () {
+          if (++calls == 3) throw StateError('fixture guard revoked');
+        })), throwsStateError);
+    expect(calls, 3);
+    final result = await db.transaction(() =>
+        MasterFixtureBundleReader.reconstruct(db, id, guard: () {}));
+    expect(result.datasets.length, 4);
+    expect(result.datasets.values.every((d) => d.rows.isEmpty), isTrue);
   });
 }

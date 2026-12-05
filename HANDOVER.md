@@ -252,3 +252,6 @@ Read docs/MASTER_DATA_READ_RECOVERY.md, MASTER_DATA_ATOMIC_PUBLICATION.md, MASTE
 
 ## Checkpoint 055G — M10.4G authored, M10.4H next
 Read docs/MASTER_DATA_SECURITY_REVIEW.md, MASTER_DATA_READ_RECOVERY.md, MASTER_DATA_ATOMIC_PUBLICATION.md and acceptance reviews. Four candidate findings corrected, 11 new Dart tests NOT TESTED; 87 intended M10.4 Dart +2 CLI. Sticky admission fault distinct from review, shared clock, lossless scalars, exact absence/binding/FK guards. H static review/local checklist, no operational activation; MG-05/06, MD-A01–08, G-03–08, SG-03–08, ESA/DOC gates OPEN. No tests/analyzer/build/codegen/CI/API/deployment or fake generated outputs.
+
+## Checkpoint 055H — M10.4 reviewed, M10.5A next (design only)
+Read docs/MASTER_DATA_ACCEPTANCE_REVIEW.md, OFFLINE_ARCHITECTURE_PLAN.md, VEHICLE_CONTRACT.md, GPS_DEVICE_CONTRACT.md and VEHICLE_GPS_MIGRATION.md. M10.4 8/8 candidate design/source, NOT ACCEPTED; shared prior/candidate/read reconstruction and current programming-fault revoke. 91 candidate +14 preexisting test declarations NOT TESTED, 2 CLI. No actual generated/lockfile/native outputs. M10.5A vehicle cache + explicitly incomplete GPS candidate design; no real persistence/API/authorization/DI/mutation. All MD-A/MG/G/SG/ESA/DOC operational blockers OPEN. No tests/analyzer/build/codegen/CI/deployment.

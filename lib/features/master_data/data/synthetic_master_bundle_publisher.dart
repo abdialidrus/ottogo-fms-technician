@@ -11,7 +11,7 @@ import '../domain/master_bundle_rows.dart';
 import '../domain/master_freshness.dart';
 import '../domain/synthetic_master_staged_refresh.dart';
 import 'master_bundle_database.dart';
-import 'master_bundle_record_decoder.dart';
+import 'master_fixture_bundle_reader.dart';
 import 'master_fixture_integrity.dart';
 
 /// Metadata-only diagnostic for fabricated fixture tests. Not a read model,
@@ -207,6 +207,7 @@ final class SyntheticMasterBundlePublisher {
       }
       final bundle = (staged as Ok<MasterBundle>).value;
       if (bundle.identity != identity) {
+        _blockAdmission();
         return const Result.error(InvalidResponseFailure());
       }
       transactionStarted = true;
@@ -218,6 +219,15 @@ final class SyntheticMasterBundlePublisher {
         _requireCurrent(ticket, identity.partition);
         if (previous == null) {
           await MasterFixtureIntegrity.requireAbsent(_db, identity.partition);
+          _requireCurrent(ticket, identity.partition);
+        }
+        if (previous != null) {
+          await MasterFixtureBundleReader.reconstruct(
+            _db, MasterBundleIdentity(
+              partition: identity.partition, generationId: previous,
+            ),
+            guard: () => _requireCurrent(ticket, identity.partition),
+          );
           _requireCurrent(ticket, identity.partition);
         }
         if (previous != expectedPrevious?.generationId ||
@@ -257,6 +267,11 @@ final class SyntheticMasterBundlePublisher {
           }
         }
         await _verifyCounts(ticket, bundle);
+        await MasterFixtureBundleReader.reconstruct(
+          _db, identity,
+          guard: () => _requireCurrent(ticket, identity.partition),
+        );
+        _requireCurrent(ticket, identity.partition);
         await _beforePointer?.call();
         _requireCurrent(ticket, identity.partition);
         if (expectedPrevious == null) {
@@ -298,6 +313,9 @@ final class SyntheticMasterBundlePublisher {
         if (!_current(ticket, identity.partition)) {
           return const Result.ok(MasterBundlePublicationOutcome.denied);
         }
+        // Preserve the programming error but do not permit a fresh read
+        // under authority after an unclassified current adapter failure.
+        _blockAdmission();
         rethrow;
       }
       // Do not infer rollback from an exception, even for a deliberate
@@ -448,62 +466,10 @@ final class SyntheticMasterBundlePublisher {
           _requireCurrent(ticket, partition);
           return null;
         }
-        final identity = MasterBundleIdentity(
-          partition: partition, generationId: pointer,
+        return MasterFixtureBundleReader.reconstruct(
+          _db, MasterBundleIdentity(partition: partition, generationId: pointer),
+          guard: () => _requireCurrent(ticket, partition),
         );
-        final gen = [..._scopeKey(partition), pointer];
-        if (await _count('master_bundle_generations', _generationPredicate, gen) != 1) {
-          throw StateError('Missing master fixture generation.');
-        }
-        _requireCurrent(ticket, partition);
-        final manifestRows = await _db.customSelect(
-          'SELECT * FROM master_dataset_manifests WHERE $_generationPredicate LIMIT 5',
-          variables: gen.map(Variable<String>.new).toList(),
-        ).get();
-        _requireCurrent(ticket, partition);
-        if (manifestRows.length != MasterDatasetKind.values.length) {
-          throw StateError('Incomplete master fixture manifests.');
-        }
-        final observations = <MasterDatasetObservation>[];
-        var bytes = 0;
-        for (final kind in MasterDatasetKind.values) {
-          final raw = manifestRows.singleWhere((row) => row.data['dataset_kind'] == kind.name);
-          final manifest = MasterBundleRecordDecoder.manifest(raw.data, identity, kind);
-          final table = _payloadTable(kind);
-          final count = await _count(table, _generationPredicate, gen);
-          _requireCurrent(ticket, partition);
-          if (count != manifest.recordCount) {
-            throw StateError('Master fixture payload count mismatch.');
-          }
-          final rows = <MasterBundleRow>[];
-          // Local query batches, not a new server pagination contract.
-          while (rows.length < count) {
-            final remaining = count - rows.length;
-            final size = remaining < 50 ? remaining : 50;
-            final batch = await _db.customSelect(
-              'SELECT * FROM $table WHERE $_generationPredicate '
-              'ORDER BY record_id LIMIT ? OFFSET ?',
-              variables: [...gen.map(Variable<String>.new),
-                Variable<int>(size), Variable<int>(rows.length)],
-            ).get();
-            _requireCurrent(ticket, partition);
-            if (batch.length != size) {
-              throw StateError('Master fixture read count mismatch.');
-            }
-            for (final raw in batch) {
-              final row = MasterBundleRecordDecoder.payload(raw.data, identity, kind);
-              bytes += row.logicalBytes;
-              if (bytes > MasterBundleLimits.maxLogicalPayloadBytes) {
-                throw StateError('Master fixture read budget exceeded.');
-              }
-              rows.add(row);
-            }
-          }
-          observations.add(MasterDatasetObservation(manifest: manifest, rows: rows));
-        }
-        final reconstructed = MasterBundle(identity: identity, datasets: observations);
-        _requireCurrent(ticket, partition);
-        return reconstructed;
       });
       await _beforeReadReturn?.call();
       _requireCurrent(ticket, partition);

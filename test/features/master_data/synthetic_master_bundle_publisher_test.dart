@@ -569,4 +569,17 @@ void main() {
     f.ticket = f.publisher.activate(f.scope)!;
     expect(await f.publish('g1'), MasterBundlePublicationOutcome.committedCurrent);
   });
+
+  test('unexpected current staging error remains observable and blocks cache admission', () async {
+    final f = _Fixture();
+    await f.publish('g1');
+    final receipt = await f.receipt();
+    f.source.onFetch = (_) => throw StateError('fabricated adapter bug');
+    await expectLater(f.publish('g2', previous: 'g1'), throwsStateError);
+    expect(f.publisher.admissionFaulted, isTrue);
+    expect(f.publisher.reviewRequired, isFalse);
+    expect(f.publisher.activate(f.scope), isNull);
+    expect(f.publisher.project(f.ticket, receipt, now: anchor).bundle, isNull);
+    expect((await f.audit()).activeGeneration, 'g1');
+  });
 }
