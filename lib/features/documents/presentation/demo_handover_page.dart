@@ -22,6 +22,7 @@ class DemoHandoverPage extends StatelessWidget {
   final BastDetail detail;
   @override
   Widget build(BuildContext context) => BlocProvider(
+    key: ObjectKey(detail),
     create: (_) => DemoHandoverCubit(detail),
     child: _HandoverEditor(elapsedForTest: elapsedForTest),
   );
@@ -49,6 +50,15 @@ class _HandoverEditorState extends State<_HandoverEditor> with WidgetsBindingObs
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Subscribe to route-current changes in addition to the countdown tick.
+    if (ModalRoute.isCurrentOf(context) != true && _reviewed != null) {
+      _resetReview();
+    }
   }
 
   void _resetReview() {
@@ -201,7 +211,7 @@ class _HandoverEditorState extends State<_HandoverEditor> with WidgetsBindingObs
             else ...[
               Text(strings.handoverWait(seconds)),
               AppActionButton(label: strings.handoverConfirm, loadingLabel: strings.handoverConfirm,
-                onPressed: remaining == Duration.zero && identical(reviewed,draft) ? _confirm : null),
+                onPressed: _foreground && _current && remaining == Duration.zero && identical(reviewed,draft) ? _confirm : null),
               TextButton(onPressed: () => setState(_resetReview), child: Text(strings.handoverCancelReview)),
             ],
           ],

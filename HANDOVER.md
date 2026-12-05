@@ -186,3 +186,6 @@ Read docs/DOCUMENTS_DEMO_HANDOVER.md and DOCUMENTS_PRODUCT_SCOPE.md. Four new wi
 
 ## Checkpoint 052B — DOC-04B.2 authored, DOC-04B.3 next
 Read docs/DOCUMENTS_DEMO_HANDOVER.md and DOCUMENTS_DEMO_PDF.md. Isolated DemoUnknownOutcome rehearsal observes reads only; unchanged revision or FINAL observation is not proof of applied intent. Six test sources NOT TESTED. No UI integration or retry/dispatch. Next DOC-04B.3 wider portrait/theme/semantics coverage, lifecycle review, demo-only composition and PDF boundary review; explicitly report remaining gaps before M10.2. No actual tests/analyzer/build/codegen/CI/live API.
+
+## Checkpoint 052C — DOC-04B.3 authored, M10.2 next
+Read docs/DOCUMENTS_DEMO_ACCEPTANCE.md, docs/OFFLINE_ARCHITECTURE_PLAN.md and docs/ENGINEERING_STANDARD_ADOPTION.md. Demo planned source preparation complete, local acceptance OPEN. 11 additional widget cases NOT TESTED; actual route/lifecycle/semantics/native/PDF checks and unknown-outcome UI remain gaps. Start M10.2 engine compatibility/licensing, encryption and key lifecycle ADR before operational DB wiring. No plaintext fallback, demo migration, real data, dispatch, tests/analyzer/build/codegen/CI/live API. Preserve all prior scope gates.

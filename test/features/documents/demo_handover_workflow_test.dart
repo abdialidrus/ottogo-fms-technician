@@ -51,12 +51,16 @@ Future<BastDetail> fixture(FakeDocumentRepository repo) async =>
 Finder action(String label) => find.widgetWithText(FilledButton, label);
 
 Future<void> reveal(WidgetTester tester, Finder finder) async {
-  await tester.scrollUntilVisible(
-    finder,
-    160,
-    scrollable: find.byType(Scrollable).first,
-    maxScrolls: 60,
-  );
+  final scrollable = find.byType(Scrollable).first;
+  if (finder.evaluate().isEmpty) {
+    final position = tester.state<ScrollableState>(scrollable).position;
+    position.jumpTo(position.minScrollExtent);
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      finder, 160, scrollable: scrollable, maxScrolls: 60,
+    );
+  }
+  await tester.ensureVisible(finder);
   await tester.pump();
 }
 
@@ -93,6 +97,117 @@ Future<void> completeSample(WidgetTester tester) async {
 }
 
 void main() {
+  for (final (locale, size, dark) in [
+    (const Locale('id'), const Size(768, 1024), false),
+    (const Locale('en'), const Size(1024, 1366), true),
+    (const Locale('en'), const Size(390, 844), false),
+  ]) {
+    testWidgets('portrait canvas labels and disabled save: ${locale.languageCode} $size',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      await openEditor(
+        tester, await fixture(FakeDocumentRepository()),
+        () => Duration.zero, locale: locale, size: size, dark: dark,
+        scale: 1.5,
+      );
+      final s = strings(tester);
+      await tapVisible(tester, action(s.handoverCapture));
+      expect(find.bySemanticsLabel(s.handoverCanvasTitle), findsWidgets);
+      expect(tester.widget<FilledButton>(action(s.handoverSaveCapture)).onPressed,
+          isNull);
+      await tester.tap(find.widgetWithText(TextButton, s.cancel));
+      await tester.pumpAndSettle();
+      expect(editorCubit(tester).state.draft.captures, isEmpty);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  testWidgets('capture is discarded after background and resume',
+      (tester) async {
+    await openEditor(tester, await fixture(FakeDocumentRepository()),
+        () => Duration.zero);
+    final s = strings(tester);
+    await tapVisible(tester, action(s.handoverCapture));
+    final pad = find.byKey(const ValueKey('demo-stroke-pad'));
+    final center = tester.getCenter(pad);
+    final gesture = await tester.startGesture(center - const Offset(20, 10));
+    await gesture.moveBy(const Offset(40, 20));
+    await gesture.up();
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    await tester.tap(action(s.handoverSaveCapture));
+    await tester.pumpAndSettle();
+    expect(editorCubit(tester).state.draft.captures, isEmpty);
+    expect(editorCubit(tester).state.intent, isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('replacement detail disposes previous editor and starts fresh',
+      (tester) async {
+    final repo = FakeDocumentRepository();
+    final first = await fixture(repo);
+    final second = await fixture(repo);
+    expect(identical(first, second), isFalse);
+    final selected = ValueNotifier<BastDetail>(first);
+    addTearDown(selected.dispose);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: ValueListenableBuilder<BastDetail>(
+        valueListenable: selected,
+        builder: (_, detail, _) => DemoHandoverPage(detail: detail),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final old = editorCubit(tester);
+    old.acknowledge(installation: true, handover: false, note: true);
+    await tester.pump();
+    selected.value = second;
+    await tester.pumpAndSettle();
+    final current = editorCubit(tester);
+    expect(old.isClosed, isTrue);
+    expect(current, isNot(same(old)));
+    expect(current.state.draft.detail, same(second));
+    expect(current.state.draft.installation, isFalse);
+    expect(current.state.draft.captures, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('covered route resets review before confirmation',
+      (tester) async {
+    var now = Duration.zero;
+    await openEditor(tester, await fixture(FakeDocumentRepository()), () => now);
+    final s = strings(tester);
+    await completeSample(tester);
+    await tapVisible(tester, action(s.handoverReview));
+    final navigator = Navigator.of(tester.element(find.byType(Scaffold).first));
+    final cover = navigator.push<void>(PageRouteBuilder<void>(
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (_, _, _) => const Scaffold(body: Text('Cover')),
+    ));
+    await tester.pump();
+    await tester.pump();
+    navigator.pop();
+    await tester.pumpAndSettle();
+    await cover;
+    now = const Duration(seconds: 20);
+    await tester.pump(const Duration(milliseconds: 200));
+    await reveal(tester, action(s.handoverReview));
+    expect(editorCubit(tester).state.intent, isNull);
+    await tapVisible(tester, action(s.handoverReview));
+    await reveal(tester, action(s.handoverConfirm));
+    expect(tester.widget<FilledButton>(action(s.handoverConfirm)).onPressed,
+        isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('full sample flow requires 10 seconds and never changes BAST',
       (tester) async {
     final repo = FakeDocumentRepository();

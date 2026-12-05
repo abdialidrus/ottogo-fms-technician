@@ -54,7 +54,11 @@ class _CanvasDialogState extends State<_CanvasDialog> {
           AspectRatio(aspectRatio: 1.6, child: LayoutBuilder(
             builder: (context, constraints) {
               final size = Size(constraints.maxWidth, constraints.maxHeight);
-              return Semantics(label: strings.handoverCanvasTitle, child: RawGestureDetector(
+              return Semantics(
+                container: true,
+                label: strings.handoverCanvasTitle,
+                hint: strings.handoverCanvasNotice,
+                child: RawGestureDetector(
                 gestures: <Type, GestureRecognizerFactory>{
                   EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
                     EagerGestureRecognizer.new, (_) {},

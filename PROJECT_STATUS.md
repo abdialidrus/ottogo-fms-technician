@@ -220,3 +220,6 @@ Four widget test cases authored for actual synthetic handover editor/canvas, 9.9
 
 ## Checkpoint 052B — DOC-04B.2 conflict rehearsal authored
 Isolated pure Dart demo observation model and six synthetic tests authored for revision conflict, reopened FINAL, ambiguous outcome/read failures, read-only observation, independent parent scope and original sample PDF identity. No success or retry transition, no runtime wiring, no API or persistence. NOT TESTED. DOC-04B remains OPEN; next DOC-04B.3 responsive/semantics and boundary review.
+
+## Checkpoint 052C — DOC-04B.3 demo acceptance preparation authored
+Targeted boundary/lifecycle review, snapshot-keyed editor ownership, route dependency countdown reset, canvas semantics and test-scroll correction; 11 new widget cases authored, NOT TESTED. See docs/DOCUMENTS_DEMO_ACCEPTANCE.md. DOC-04B planned source preparation complete; runtime acceptance OPEN, unknown-outcome UI not implemented. Next M10.2 encrypted storage research/ADR, no operational activation.

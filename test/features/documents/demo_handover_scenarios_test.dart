@@ -81,7 +81,7 @@ void main() {
     expect(intent.reviewed.handover, isTrue);
   });
 
-  test('reopened FINAL requires fresh review and local capture', () async {
+  test('reopened FINAL requires fresh review without carrying local captures', () async {
     final repo = FakeDocumentRepository();
     final finalDetail = await readSample(repo, 'DEMO-BAST-006');
     expect(DemoHandoverDraft.start(finalDetail).editable, isFalse);
