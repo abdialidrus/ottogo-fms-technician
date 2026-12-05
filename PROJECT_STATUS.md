@@ -208,3 +208,6 @@ Read-only typed document models/ports/use cases, independently scoped fake repos
 
 ## Checkpoint 050 — DOC-03B demo PDF viewer authored
 Pinned pdf/pdfx source dependencies, two-page synthetic BAST/Technical FAP PDF generation from authorized fixtures, bounded native page renderer, memory cache and export simulation, zoom/page navigation, 19 paired keys (353 total), 10 tests authored NOT TESTED. No actual PDF rendered, no durable cache/export/backend/signature. Dependency/native validation pending. Next DOC-04A. See docs/DOCUMENTS_DEMO_PDF.md.
+
+## Checkpoint 051A — DOC-04A.1 synthetic handover domain authored
+Immutable demo draft, restricted fill and capture, monotonic review gate, local-only intent and Cubit; seven tests authored NOT TESTED. See docs/DOCUMENTS_DEMO_HANDOVER.md. Next DOC-04A.2 canvas and review UI/lifecycle integration. No real data, persistence, dispatch, tests, analyzer, build or API.

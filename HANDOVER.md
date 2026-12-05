@@ -174,3 +174,6 @@ Read DOCUMENTS_MOCK_FOUNDATION.md, DOCUMENTS_PRODUCT_SCOPE.md and DOCUMENTS_API_
 
 ## Checkpoint 050 — DOC-03B authored, DOC-04A next
 Read DOCUMENTS_DEMO_PDF.md and DOCUMENTS_PRODUCT_SCOPE.md. Demo-only PDF loader/renderer, snapshot-owned memory cache and simulated export; two pinned deps require real resolution/licenses/native review. 10 tests authored, NOT TESTED. No actual PDF output verified, no real file export/cache, API or signature. Next DOC-04A synthetic strokes, restricted missing-field edits, local handover intent and 10s monotonic confirmation; no real data, finalization or dispatch. No tests/analyzer/build/codegen/dependency resolution/CI/live API.
+
+## Checkpoint 051A — DOC-04A.1 synthetic handover domain authored
+Immutable demo draft, restricted fill and capture, monotonic review gate, local-only intent and Cubit; seven tests authored NOT TESTED. See docs/DOCUMENTS_DEMO_HANDOVER.md. Next DOC-04A.2 canvas and review UI/lifecycle integration. No real data, persistence, dispatch, tests, analyzer, build or API.
