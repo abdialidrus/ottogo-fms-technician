@@ -304,3 +304,6 @@ Typed fabricated sources; independent nested vehicle and GPS terminal traversal,
 
 ## Checkpoint 056E — M10.5E independent atomic publication authored
 Private synthetic owner, independent exact-kind CAS and absence, prior/new reconstruction, canonical typed readback comparison, pointer last, retained generations, shared clock/current fault revoke and drain/review/hidden commit. 17 new Dart declarations NOT TESTED; 66 intended M10.5 Dart +2 CLI. See docs/INVENTORY_ATOMIC_PUBLICATION.md. Next M10.5F scoped read/freshness/local search/QR. M10.2–M10.4 NOT ACCEPTED.
+
+## Checkpoint 056F — M10.5F scoped read/freshness/local resolution authored
+Same owner read and opaque latest receipt, explicit per-kind freshness/shared clock, bounded typed literal capture, all exact collisions, explicit single-use selection, revoke/drain/review. 15 new Dart declarations NOT TESTED; 81 intended M10.5 Dart +2 CLI. See docs/INVENTORY_LOCAL_RESOLUTION.md. Next M10.5G pinned pair evidence/security. M10.2–M10.4 NOT ACCEPTED.

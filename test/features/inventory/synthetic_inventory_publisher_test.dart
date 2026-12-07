@@ -10,6 +10,7 @@ import 'package:ottogo_fms_technician/features/inventory/domain/inventory_candid
 import 'package:ottogo_fms_technician/features/inventory/domain/inventory_candidate_ports.dart';
 import 'package:ottogo_fms_technician/features/inventory/domain/inventory_candidate_rows.dart';
 import 'package:ottogo_fms_technician/features/inventory/domain/inventory_stage_pages.dart';
+import 'package:ottogo_fms_technician/features/inventory/domain/inventory_local_resolution.dart';
 
 const vehicleKind = InventoryGenerationKind.vehicle;
 const gpsKind = InventoryGenerationKind.gps;
@@ -23,23 +24,23 @@ InventoryCandidatePartition scope({String epoch = 'epoch-a'}) {
 
 final anchor = DateTime.utc(2026, 1, 1, 0, 0, 0, 0, 123);
 
-InventoryVehicleRow vehicleRow() => InventoryVehicleRow(
-  id: 'v1', organizationId: 'org-a', groupIds: ['other', 'group-a'],
-  active: false, plateNumber: 'B 1234 XYZ', name: '', vin: '000V',
+InventoryVehicleRow vehicleRow({String id = 'v1', String? plate = 'B 1234 XYZ'}) => InventoryVehicleRow(
+  id: id, organizationId: 'org-a', groupIds: ['other', 'group-a'],
+  active: false, plateNumber: plate, name: '', vin: '000V',
   type: InventoryLabelReference(id: 'type-a'),
   model: InventoryLabelReference(id: 'model-a', label: ''),
   device: InventoryDeviceLink(id: 'd1', externalId: '000Ab'),
   gpsPlacement: 'fixture', fuelSource: 'fixture-other',
   createdAt: anchor, updatedAt: anchor,
-  meter: InventoryMeterReference(vehicleId: 'v1', hourMeter: -1.25,
+  meter: InventoryMeterReference(vehicleId: id, hourMeter: -1.25,
     hourMeterUpdatedAt: anchor, currentOdometerKm: 0, hourMeterBase: 1,
     deviceDistanceBaseKm: 1.5, odometerSource: '', updatedAt: anchor),
 );
 
-InventoryGpsObservation gpsRow() => InventoryGpsObservation(
-  id: 'd1', active: false,
+InventoryGpsObservation gpsRow({String id = 'd1', String? external = '000Ab'}) => InventoryGpsObservation(
+  id: id, active: false,
   groups: [InventoryGpsGroup(id: 'group-a', organizationId: 'org-a', active: true)],
-  externalId: '000Ab', dataSourceId: 'source-a', simNumber: '001234',
+  externalId: external, dataSourceId: 'source-a', simNumber: '001234',
   model: '', protocol: 'fixture', isPlugAndPlay: false, createdAt: anchor,
 );
 
@@ -50,6 +51,7 @@ final class _Source implements SyntheticInventoryPageSource {
   final signals = <InventoryStageCancellation>[];
   FutureOr<Result<InventoryVehiclePage>> Function(InventoryPageRequest)? onVehicle;
   FutureOr<Result<InventoryUnassignedResponse>> Function(InventoryUnassignedRequest)? onSummary;
+  FutureOr<Result<InventoryGpsPage>> Function(InventoryPageRequest)? onGps;
   bool empty = false;
 
   InventoryVehiclePage vehiclePage(InventoryPageRequest r) => InventoryVehiclePage(
@@ -71,6 +73,7 @@ final class _Source implements SyntheticInventoryPageSource {
   ) async {
     gpsRequests.add(request);
     signals.add(cancellation);
+    if (onGps != null) return await onGps!(request);
     return Result.ok(InventoryGpsPage(request: request,
       rows: empty || request.page != 1 ? [] : [gpsRow()]));
   }
@@ -88,10 +91,15 @@ final class _Source implements SyntheticInventoryPageSource {
 }
 
 final class _Fixture {
-  _Fixture({Future<void> Function()? beforePointer, Future<void> Function()? afterCommit}) {
+  _Fixture({Future<void> Function()? beforePointer, Future<void> Function()? afterCommit,
+    Future<void> Function()? beforeReadReturn,
+    Duration? vehicleAge = const Duration(minutes: 5),
+    Duration? gpsAge = const Duration(minutes: 5)}) {
     publisher = SyntheticInventoryPublisher(source: source,
       clock: () => clock?.call() ?? anchor.add(Duration(microseconds: ticks++)),
-      beforePointerForTest: beforePointer, afterCommitForTest: afterCommit);
+      beforePointerForTest: beforePointer, afterCommitForTest: afterCommit,
+      beforeReadReturnForTest: beforeReadReturn,
+      vehicleFixtureMaximumAge: vehicleAge, gpsFixtureMaximumAge: gpsAge);
     ticket = publisher.activate(partition)!;
     addTearDown(publisher.drainAndClose);
   }
@@ -113,6 +121,14 @@ final class _Fixture {
     (await run(kind, next, previous: previous) as Ok<InventoryPublicationOutcome>).value;
   Future<InventoryPublicationAudit> audit(InventoryGenerationKind kind) =>
     publisher.auditForTest(partition, kind);
+  Future<Result<InventoryCacheReceipt?>> read(InventoryGenerationKind kind) =>
+    publisher.readActive(ticket, partition, kind);
+  Future<InventoryCacheReceipt> receipt(InventoryGenerationKind kind) async =>
+    (await read(kind) as Ok<InventoryCacheReceipt?>).value!;
+  InventoryLookupResult lookup(InventoryCacheReceipt receipt, InventoryIdentifierKind kind,
+      Iterable<String?> values) => publisher.lookup(ticket, receipt, kind, values);
+  InventorySelection select(InventoryLookupResult result, String id) =>
+    publisher.select(ticket, result, id);
 }
 
 void main() {
@@ -306,5 +322,270 @@ void main() {
     expect(f.publisher.admissionFaulted, isTrue);
     expect(f.publisher.reviewRequired, isFalse);
     expect((await f.audit(vehicleKind)).activeGeneration, 'g1');
+  });
+
+  test('confirmed absence differs from observed empty for both inventory kinds', () async {
+    final f = _Fixture();
+    expect((await f.read(vehicleKind) as Ok<InventoryCacheReceipt?>).value, isNull);
+    f.source.empty = true;
+    await f.publish(vehicleKind, 'g1');
+    final vehicle = await f.receipt(vehicleKind);
+    expect(vehicle.isEmpty, isTrue);
+    expect(vehicle.coverage, InventoryCoverage.completeObserved);
+    expect(f.lookup(vehicle, InventoryIdentifierKind.vehicleId, ['v1']).status,
+        InventoryLookupStatus.noObservedMatch);
+    expect((await f.read(gpsKind) as Ok<InventoryCacheReceipt?>).value, isNull);
+    await f.publish(gpsKind, 'g1');
+    final gps = await f.receipt(gpsKind);
+    expect(gps.isEmpty, isTrue);
+    final result = f.lookup(gps, InventoryIdentifierKind.deviceId, ['d1']);
+    expect(result.coverage, InventoryCoverage.unverified);
+    expect(result.status, InventoryLookupStatus.noObservedMatch);
+  });
+
+  test('plate trim and uppercase only with explicit exact record selection', () async {
+    final f = _Fixture();
+    await f.publish(vehicleKind, 'g1');
+    final receipt = await f.receipt(vehicleKind);
+    expect(f.lookup(receipt, InventoryIdentifierKind.plateNumber, ['B 1234']).status,
+        InventoryLookupStatus.noObservedMatch);
+    expect(f.lookup(receipt, InventoryIdentifierKind.plateNumber, ['B1234XYZ']).status,
+        InventoryLookupStatus.noObservedMatch);
+    final result = f.lookup(receipt, InventoryIdentifierKind.plateNumber,
+        [' b 1234 xyz ', 'B 1234 XYZ']);
+    expect(result.status, InventoryLookupStatus.uniqueCandidate);
+    expect(result.matches.single.identifier, 'B 1234 XYZ');
+    expect(result.matches.single.active, isFalse);
+    expect(result.identity, receipt.identity);
+    expect(() => result.matches.clear(), throwsUnsupportedError);
+    final selection = f.select(result, 'v1');
+    expect(selection.status, InventorySelectionStatus.selectedCandidate);
+    expect(selection.match!.active, isFalse);
+    expect(f.select(result, 'v1').status, InventorySelectionStatus.denied);
+  });
+
+  test('GPS external ID preserves case and leading zeros, no cross-namespace matching', () async {
+    final f = _Fixture();
+    await f.publish(gpsKind, 'g1');
+    final receipt = await f.receipt(gpsKind);
+    expect(f.lookup(receipt, InventoryIdentifierKind.externalId, ['000AB']).status,
+        InventoryLookupStatus.noObservedMatch);
+    expect(f.lookup(receipt, InventoryIdentifierKind.externalId, ['Ab']).status,
+        InventoryLookupStatus.noObservedMatch);
+    expect(f.lookup(receipt, InventoryIdentifierKind.deviceId, ['000Ab']).status,
+        InventoryLookupStatus.noObservedMatch);
+    expect(f.lookup(receipt, InventoryIdentifierKind.vehicleId, ['d1']).status,
+        InventoryLookupStatus.denied);
+    expect(f.lookup(receipt, InventoryIdentifierKind.externalId, [' 000Ab ']).status,
+        InventoryLookupStatus.uniqueCandidate);
+    expect(f.lookup(receipt, InventoryIdentifierKind.deviceId, ['D1']).status,
+        InventoryLookupStatus.noObservedMatch);
+    expect(f.lookup(receipt, InventoryIdentifierKind.deviceId, [' d1 ']).status,
+        InventoryLookupStatus.invalidInput);
+    expect(f.lookup(receipt, InventoryIdentifierKind.deviceId, ['d1']).status,
+        InventoryLookupStatus.uniqueCandidate);
+  });
+
+  test('duplicate normalized plates return all exact candidates and never select first', () async {
+    final f = _Fixture();
+    f.source.onVehicle = (r) => Result.ok(InventoryVehiclePage(request: r,
+      page: r.page, limit: r.limit, total: 2, rows: [
+        vehicleRow(id: 'v2', plate: 'b 1234 xyz'),
+        vehicleRow(id: 'v1'),
+      ]));
+    await f.publish(vehicleKind, 'g1');
+    final receipt = await f.receipt(vehicleKind);
+    final result = f.lookup(receipt, InventoryIdentifierKind.plateNumber, ['B 1234 XYZ']);
+    expect(result.status, InventoryLookupStatus.ambiguousCandidates);
+    expect(result.matches.map((r) => r.recordId), ['v1', 'v2']);
+    expect(f.select(result, 'other').status, InventorySelectionStatus.invalidSelection);
+    final again = f.lookup(receipt, InventoryIdentifierKind.plateNumber, ['B 1234 XYZ']);
+    expect(f.select(again, 'v2').match!.recordId, 'v2');
+  });
+
+  test('GPS alternate collisions remain ambiguous with unverified coverage', () async {
+    final f = _Fixture();
+    f.source.onGps = (r) => Result.ok(InventoryGpsPage(request: r,
+      rows: r.page == 1 ? [gpsRow(), gpsRow(id: 'd2')] : []));
+    await f.publish(gpsKind, 'g1');
+    final receipt = await f.receipt(gpsKind);
+    final result = f.lookup(receipt, InventoryIdentifierKind.externalId, ['000Ab']);
+    expect(result.coverage, InventoryCoverage.unverified);
+    expect(result.status, InventoryLookupStatus.ambiguousCandidates);
+    expect(result.matches.map((r) => r.recordId), ['d1', 'd2']);
+    expect(f.select(result, 'd2').status, InventorySelectionStatus.selectedCandidate);
+  });
+
+  test('capture policy rejects structured, malformed, oversized and multiple capture', () async {
+    final f = _Fixture();
+    await f.publish(gpsKind, 'g1');
+    final receipt = await f.receipt(gpsKind);
+    for (final raw in ['https://fixture.invalid/d1', 'otg:d1', '//fixture.invalid/d1',
+        '{"id":"d1"}', '[1]', '000Ab\n', String.fromCharCode(0xd800), 'x' * 1025]) {
+      final result = f.lookup(receipt, InventoryIdentifierKind.externalId, ['000Ab', raw]);
+      expect(result.status, InventoryLookupStatus.invalidInput);
+      expect(result.matches, isEmpty);
+    }
+    expect(f.lookup(receipt, InventoryIdentifierKind.externalId, List.filled(17, '000Ab')).status,
+        InventoryLookupStatus.invalidInput);
+    expect(f.lookup(receipt, InventoryIdentifierKind.externalId, [null, '']).status,
+        InventoryLookupStatus.emptyCapture);
+    expect(f.lookup(receipt, InventoryIdentifierKind.externalId, ['000Ab', '000AB']).status,
+        InventoryLookupStatus.ambiguousCapture);
+    expect(f.lookup(receipt, InventoryIdentifierKind.externalId, ['000Ab', ' 000Ab ']).status,
+        InventoryLookupStatus.uniqueCandidate);
+    expect(f.source.gpsRequests, hasLength(2));
+  });
+
+  test('freshness is explicit per kind and stale at oldest-observation boundary', () async {
+    final f = _Fixture(vehicleAge: const Duration(seconds: 5), gpsAge: null);
+    await f.publish(vehicleKind, 'g1');
+    await f.publish(gpsKind, 'g1');
+    final gps = await f.receipt(gpsKind);
+    final unknown = f.lookup(gps, InventoryIdentifierKind.deviceId, ['d1']);
+    expect(unknown.status, InventoryLookupStatus.unknownFreshness);
+    expect(unknown.matches, isEmpty);
+    final v = await f.receipt(vehicleKind);
+    f.clock = () => v.observedFrom.add(const Duration(seconds: 5, microseconds: -1));
+    expect(f.lookup(v, InventoryIdentifierKind.vehicleId, ['v1']).status,
+        InventoryLookupStatus.uniqueCandidate);
+    f.clock = () => v.observedFrom.add(const Duration(seconds: 5));
+    final stale = f.lookup(v, InventoryIdentifierKind.vehicleId, ['v1']);
+    expect(stale.status, InventoryLookupStatus.stale);
+    expect(stale.matches, isEmpty);
+  });
+
+  test('selection rechecks age rather than trusting prior fresh match', () async {
+    final f = _Fixture(vehicleAge: const Duration(seconds: 5));
+    await f.publish(vehicleKind, 'g1');
+    final v = await f.receipt(vehicleKind);
+    final result = f.lookup(v, InventoryIdentifierKind.vehicleId, ['v1']);
+    f.clock = () => v.observedFrom.add(const Duration(seconds: 5));
+    final selection = f.select(result, 'v1');
+    expect(selection.status, InventorySelectionStatus.stale);
+    expect(selection.match, isNull);
+  });
+
+  test('clock rollback at lookup or selection latches uncertainty across reads', () async {
+    final f = _Fixture();
+    await f.publish(gpsKind, 'g1');
+    final g = await f.receipt(gpsKind);
+    final match = f.lookup(g, InventoryIdentifierKind.deviceId, ['d1']);
+    f.clock = () => anchor;
+    expect(f.select(match, 'd1').status, InventorySelectionStatus.unknownFreshness);
+    f.clock = () => anchor.add(const Duration(seconds: 1));
+    final next = await f.receipt(gpsKind);
+    expect(f.lookup(next, InventoryIdentifierKind.deviceId, ['d1']).status,
+        InventoryLookupStatus.unknownFreshness);
+    expect((await f.run(vehicleKind, 'g1') as Err<InventoryPublicationOutcome>).failure,
+        const SecurityFailure());
+    expect(f.publisher.admissionFaulted, isTrue);
+  });
+
+  test('latest lookup and receipt cannot cross owner, reread, kind or admission', () async {
+    final f = _Fixture();
+    final other = _Fixture();
+    await f.publish(vehicleKind, 'g1');
+    await other.publish(vehicleKind, 'g1');
+    final first = await f.receipt(vehicleKind);
+    await other.receipt(vehicleKind);
+    expect(other.lookup(first, InventoryIdentifierKind.vehicleId, ['v1']).status,
+        InventoryLookupStatus.denied);
+    final result = f.lookup(first, InventoryIdentifierKind.vehicleId, ['v1']);
+    final newer = f.lookup(first, InventoryIdentifierKind.vehicleId, ['v1']);
+    expect(f.select(result, 'v1').status, InventorySelectionStatus.denied);
+    await f.read(gpsKind);
+    expect(f.select(newer, 'v1').status, InventorySelectionStatus.denied);
+    expect(f.lookup(first, InventoryIdentifierKind.vehicleId, ['v1']).status,
+        InventoryLookupStatus.denied);
+    final second = await f.receipt(vehicleKind);
+    f.ticket = f.publisher.activate(f.partition)!;
+    expect(f.lookup(second, InventoryIdentifierKind.vehicleId, ['v1']).status,
+        InventoryLookupStatus.denied);
+  });
+
+  test('failed refresh invalidates receipt but retained generation can be read anew', () async {
+    final f = _Fixture();
+    await f.publish(vehicleKind, 'g1');
+    final v = await f.receipt(vehicleKind);
+    final result = f.lookup(v, InventoryIdentifierKind.vehicleId, ['v1']);
+    f.source.onSummary = (_) => const Result.error(NetworkFailure());
+    expect(await f.run(gpsKind, 'g1'), isA<Err<InventoryPublicationOutcome>>());
+    expect(f.select(result, 'v1').status, InventorySelectionStatus.denied);
+    final retained = await f.receipt(vehicleKind);
+    expect(retained.identity.generationId, 'g1');
+    expect(f.lookup(retained, InventoryIdentifierKind.vehicleId, ['v1']).status,
+        InventoryLookupStatus.uniqueCandidate);
+  });
+
+  test('epoch change never falls back and previous receipt remains denied', () async {
+    final f = _Fixture();
+    await f.publish(vehicleKind, 'g1');
+    final v = await f.receipt(vehicleKind);
+    final other = scope(epoch: 'epoch-b');
+    final replacement = f.publisher.activate(other)!;
+    expect((await f.publisher.readActive(replacement, other, vehicleKind)
+        as Ok<InventoryCacheReceipt?>).value, isNull);
+    expect((await f.read(vehicleKind) as Err<InventoryCacheReceipt?>).failure,
+        const AuthorizationFailure());
+    expect(f.publisher.lookup(replacement, v, InventoryIdentifierKind.vehicleId, ['v1']).status,
+        InventoryLookupStatus.denied);
+  });
+
+  test('pending read excludes refresh and terminal drain discards late receipt', () async {
+    final entered = Completer<void>();
+    final release = Completer<void>();
+    final f = _Fixture(beforeReadReturn: () async {
+      entered.complete();
+      await release.future;
+    });
+    await f.publish(vehicleKind, 'g1');
+    final pending = f.read(vehicleKind);
+    await entered.future;
+    expect(await f.publish(gpsKind, 'g1'), InventoryPublicationOutcome.busy);
+    expect(f.publisher.activate(f.partition), isNull);
+    final closing = f.publisher.drainAndClose();
+    var closed = false;
+    unawaited(closing.then((_) { closed = true; }));
+    expect(closed, isFalse);
+    release.complete();
+    expect((await pending as Err<InventoryCacheReceipt?>).failure, const CancelledFailure());
+    expect(await closing, InventoryFixtureCloseOutcome.closed);
+  });
+
+  test('read-return fault requires review and never appears as no-cache', () async {
+    final f = _Fixture(beforeReadReturn: () async => throw StateError('fixture read fault'));
+    await f.publish(gpsKind, 'g1');
+    expect((await f.read(gpsKind) as Err<InventoryCacheReceipt?>).failure, const StorageFailure());
+    expect(f.publisher.reviewRequired, isTrue);
+    expect(f.publisher.activate(f.partition), isNull);
+    expect((await f.read(vehicleKind) as Err<InventoryCacheReceipt?>).failure, const StorageFailure());
+    expect((await f.audit(gpsKind)).activeGeneration, 'g1');
+  });
+
+  test('reentrant capture and clock callbacks cannot publish or retain revoked result', () async {
+    final f = _Fixture();
+    await f.publish(vehicleKind, 'g1');
+    final receipt = await f.receipt(vehicleKind);
+    Iterable<String?> captures() sync* {
+      expect(f.publisher.activate(f.partition), isNull);
+      f.publisher.revoke();
+      yield 'v1';
+    }
+    expect(f.lookup(receipt, InventoryIdentifierKind.vehicleId, captures()).status,
+        InventoryLookupStatus.denied);
+    f.ticket = f.publisher.activate(f.partition)!;
+    final next = await f.receipt(vehicleKind);
+    f.clock = () {
+      expect(f.publisher.activate(f.partition), isNull);
+      f.publisher.revoke();
+      return anchor.add(const Duration(days: 1));
+    };
+    expect(f.lookup(next, InventoryIdentifierKind.vehicleId, ['v1']).status,
+        InventoryLookupStatus.denied);
+    f.clock = null;
+    f.ticket = f.publisher.activate(f.partition)!;
+    expect(f.lookup(await f.receipt(vehicleKind), InventoryIdentifierKind.vehicleId, ['v1']).status,
+        InventoryLookupStatus.uniqueCandidate);
   });
 }

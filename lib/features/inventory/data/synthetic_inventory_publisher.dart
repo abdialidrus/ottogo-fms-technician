@@ -5,6 +5,7 @@ import '../../../core/domain/result/result.dart';
 import '../../../core/storage/domain/workspace_admission.dart';
 import '../domain/inventory_candidate_generation.dart';
 import '../domain/inventory_candidate_ports.dart';
+import '../domain/inventory_local_resolution.dart';
 import '../domain/inventory_stage_pages.dart';
 import '../domain/synthetic_inventory_staged_refresh.dart';
 import 'inventory_candidate_database.dart';
@@ -25,6 +26,61 @@ final class InventoryPublicationAudit {
   String toString() => 'InventoryPublicationAudit(redacted)';
 }
 
+/// Latest-read metadata only. No public generation/payload accessor.
+final class InventoryCacheReceipt {
+  InventoryCacheReceipt._(this._generation);
+  final InventoryCandidateGeneration _generation;
+  InventoryGenerationIdentity get identity => _generation.identity;
+  InventoryCoverage get coverage => _generation.coverage;
+  DateTime get observedFrom => _generation.observedFrom;
+  DateTime get observedThrough => _generation.observedThrough;
+  bool get isEmpty => switch (_generation) {
+    InventoryVehicleGeneration v => v.rows.isEmpty,
+    InventoryGpsGeneration g => g.rows.isEmpty,
+  };
+  @override
+  String toString() => 'InventoryCacheReceipt(redacted)';
+}
+
+enum InventoryLookupStatus {
+  denied, unknownFreshness, stale, invalidInput, emptyCapture,
+  ambiguousCapture, noObservedMatch, uniqueCandidate, ambiguousCandidates,
+}
+
+final class InventoryObservedMatch {
+  const InventoryObservedMatch._(this.identity, this.recordId, this.active, this.identifier);
+  final InventoryGenerationIdentity identity;
+  final String recordId;
+  final bool active;
+  final String identifier;
+  @override
+  String toString() => 'InventoryObservedMatch(redacted)';
+}
+
+/// Only current lookup object from this owner can be selected; retaining
+/// a previously exposed match cannot be retroactively undone.
+final class InventoryLookupResult {
+  InventoryLookupResult._(this.status, {this.identity, this.coverage,
+    List<InventoryObservedMatch> matches = const []})
+      : matches = List.unmodifiable(matches);
+  final InventoryLookupStatus status;
+  final InventoryGenerationIdentity? identity;
+  final InventoryCoverage? coverage;
+  final List<InventoryObservedMatch> matches;
+  @override
+  String toString() => 'InventoryLookupResult(redacted)';
+}
+
+enum InventorySelectionStatus { denied, unknownFreshness, stale, invalidSelection, selectedCandidate }
+
+final class InventorySelection {
+  const InventorySelection._(this.status, [this.match]);
+  final InventorySelectionStatus status;
+  final InventoryObservedMatch? match;
+  @override
+  String toString() => 'InventorySelection(redacted)';
+}
+
 final class _Revoked implements Exception {
   const _Revoked();
 }
@@ -43,13 +99,21 @@ final class SyntheticInventoryPublisher implements SyntheticInventoryPublication
     required DateTime Function() clock,
     Future<void> Function()? beforePointerForTest,
     Future<void> Function()? afterCommitForTest,
+    Future<void> Function()? beforeReadReturnForTest,
+    Duration? vehicleFixtureMaximumAge,
+    Duration? gpsFixtureMaximumAge,
   }) : _source = source, _clock = clock,
        _beforePointer = beforePointerForTest, _afterCommit = afterCommitForTest,
+       _beforeReadReturn = beforeReadReturnForTest,
+       _vehicleMaximumAge = vehicleFixtureMaximumAge, _gpsMaximumAge = gpsFixtureMaximumAge,
        _db = InventoryCandidateDatabase.syntheticMemory();
 
   final SyntheticInventoryPageSource _source;
   final DateTime Function() _clock;
-  final Future<void> Function()? _beforePointer, _afterCommit;
+  final Future<void> Function()? _beforePointer, _afterCommit, _beforeReadReturn;
+  final Duration? _vehicleMaximumAge, _gpsMaximumAge;
+  InventoryCacheReceipt? _receipt;
+  InventoryLookupResult? _lookup;
   final InventoryCandidateDatabase _db;
   final _admission = WorkspaceAdmission();
   InventoryCandidatePartition? _partition;
@@ -68,6 +132,7 @@ final class SyntheticInventoryPublisher implements SyntheticInventoryPublication
   WorkspaceTicket? activate(InventoryCandidatePartition partition) {
     if (_pending != null || _closing || _reviewRequired || _admissionFaulted ||
         partition.binding != InventoryCandidateDatabase.fixtureBinding) return null;
+    _invalidateRead();
     _partition = partition;
     return _admission.activate(partition.workspace);
   }
@@ -80,7 +145,13 @@ final class SyntheticInventoryPublisher implements SyntheticInventoryPublication
     if (!_current(ticket, partition)) throw const _Revoked();
   }
 
+  void _invalidateRead() {
+    _receipt = null;
+    _lookup = null;
+  }
+
   void revoke() {
+    _invalidateRead();
     _admission.invalidate();
     _partition = null;
     _refresh?.revoke();
@@ -122,6 +193,7 @@ final class SyntheticInventoryPublisher implements SyntheticInventoryPublication
       return const Result.ok(InventoryPublicationOutcome.denied);
     }
     if (_pending != null) return const Result.ok(InventoryPublicationOutcome.busy);
+    _invalidateRead();
     final settled = Completer<void>();
     _pending = settled;
     var transactionStarted = false;
@@ -194,6 +266,178 @@ final class SyntheticInventoryPublisher implements SyntheticInventoryPublication
       return const Result.ok(InventoryPublicationOutcome.requiresReview);
     } finally {
       _refresh = null;
+      _pending = null;
+      settled.complete();
+    }
+  }
+
+  /// Same private owner; confirmed absent pointer is Ok(null), not a
+  /// denied/invalid/empty generation. Read transaction pins one exact kind.
+  Future<Result<InventoryCacheReceipt?>> readActive(
+    WorkspaceTicket ticket, InventoryCandidatePartition partition, InventoryGenerationKind kind,
+  ) async {
+    if (_reviewRequired) return const Result.error(StorageFailure());
+    if (!_current(ticket, partition)) return const Result.error(AuthorizationFailure());
+    if (_pending != null) return const Result.error(InvalidOperationFailure());
+    _invalidateRead();
+    final settled = Completer<void>();
+    _pending = settled;
+    void guard() => _guard(ticket, partition);
+    try {
+      final generation = await _db.transaction(() async {
+        guard();
+        await InventoryFixtureStorage.requireBinding(_db, partition, guard);
+        final pointer = await InventoryFixtureStorage.pointer(_db, partition, kind, guard);
+        if (pointer == null) {
+          await InventoryFixtureStorage.requireAbsent(_db, partition, kind, guard);
+          guard();
+          return null;
+        }
+        final value = await InventoryFixtureStorage.reconstruct(_db,
+          InventoryGenerationIdentity(partition: partition, kind: kind, generationId: pointer), guard);
+        guard();
+        return value;
+      });
+      guard();
+      await _beforeReadReturn?.call();
+      guard();
+      if (generation == null) return const Result.ok(null);
+      final receipt = InventoryCacheReceipt._(generation);
+      _receipt = receipt;
+      return Result.ok(receipt);
+    } on _Revoked {
+      return const Result.error(CancelledFailure());
+    } on Object {
+      // Do not mask a storage/integrity fault with concurrent revocation.
+      _reviewRequired = true;
+      revoke();
+      return const Result.error(StorageFailure());
+    } finally {
+      _pending = null;
+      settled.complete();
+    }
+  }
+
+  InventoryFreshness _freshness(WorkspaceTicket ticket, InventoryCacheReceipt receipt) {
+    final now = _observe(ticket, receipt.identity.partition);
+    if (now.isBefore(receipt.observedThrough)) {
+      _clockUncertain = true;
+      throw const _ClockUncertain();
+    }
+    return InventoryFreshnessPolicy.evaluate(receipt._generation, now: now,
+      fixtureMaximumAge: receipt.identity.kind == InventoryGenerationKind.vehicle
+          ? _vehicleMaximumAge : _gpsMaximumAge);
+  }
+
+  bool _usable(WorkspaceTicket ticket, InventoryCacheReceipt receipt) =>
+      identical(receipt, _receipt) && _current(ticket, receipt.identity.partition);
+
+  /// Caller chooses a namespace. No route parsing, network lookup, fuzzy
+  /// matching or device action. One latest receipt/result per owner.
+  InventoryLookupResult lookup(
+    WorkspaceTicket ticket, InventoryCacheReceipt receipt,
+    InventoryIdentifierKind kind, Iterable<String?> captures,
+  ) {
+    if (_pending != null || !_usable(ticket, receipt) ||
+        kind.inventoryKind != receipt.identity.kind) {
+      return InventoryLookupResult._(InventoryLookupStatus.denied);
+    }
+    _lookup = null;
+    final settled = Completer<void>();
+    _pending = settled; // Also guards reentrant clock/iterable callbacks.
+    try {
+      final capture = InventoryIdentifierPolicy.capture(kind, captures);
+      _guard(ticket, receipt.identity.partition);
+      final freshness = _freshness(ticket, receipt);
+      if (freshness != InventoryFreshness.freshCandidate) {
+        return InventoryLookupResult._(freshness == InventoryFreshness.stale
+            ? InventoryLookupStatus.stale : InventoryLookupStatus.unknownFreshness);
+      }
+      if (capture.status != InventoryCaptureStatus.single) {
+        return InventoryLookupResult._(switch (capture.status) {
+          InventoryCaptureStatus.empty => InventoryLookupStatus.emptyCapture,
+          InventoryCaptureStatus.invalid => InventoryLookupStatus.invalidInput,
+          InventoryCaptureStatus.ambiguous => InventoryLookupStatus.ambiguousCapture,
+          InventoryCaptureStatus.single => throw StateError('Invalid capture state.'),
+        });
+      }
+      final matches = <InventoryObservedMatch>[];
+      void add(String id, bool active, String? observed) {
+        if (observed != null &&
+            InventoryIdentifierPolicy.matches(kind, observed, capture.value!)) {
+          matches.add(InventoryObservedMatch._(receipt.identity, id, active, observed));
+        }
+      }
+      switch (receipt._generation) {
+        case InventoryVehicleGeneration v:
+          for (final row in v.rows) {
+            add(row.id, row.active, kind == InventoryIdentifierKind.vehicleId ? row.id : row.plateNumber);
+          }
+        case InventoryGpsGeneration g:
+          for (final row in g.rows) {
+            add(row.id, row.active, kind == InventoryIdentifierKind.deviceId ? row.id : row.externalId);
+          }
+      }
+      _guard(ticket, receipt.identity.partition);
+      final result = InventoryLookupResult._(switch (matches.length) {
+        0 => InventoryLookupStatus.noObservedMatch,
+        1 => InventoryLookupStatus.uniqueCandidate,
+        _ => InventoryLookupStatus.ambiguousCandidates,
+      }, identity: receipt.identity, coverage: receipt.coverage, matches: matches);
+      _lookup = result;
+      return result;
+    } on _Revoked {
+      return InventoryLookupResult._(InventoryLookupStatus.denied);
+    } on _ClockUncertain {
+      return InventoryLookupResult._(InventoryLookupStatus.unknownFreshness);
+    } on Object {
+      if (!_current(ticket, receipt.identity.partition)) {
+        return InventoryLookupResult._(InventoryLookupStatus.denied);
+      }
+      _blockAdmission();
+      rethrow;
+    } finally {
+      _pending = null;
+      settled.complete();
+    }
+  }
+
+  /// Explicit exact record selection, including unique results. Recheck
+  /// freshness and latest receipt/result. No implicit first match or grant.
+  InventorySelection select(
+    WorkspaceTicket ticket, InventoryLookupResult result, String recordId,
+  ) {
+    final receipt = _receipt;
+    if (_pending != null || receipt == null || !_usable(ticket, receipt) ||
+        !identical(result, _lookup)) {
+      return const InventorySelection._(InventorySelectionStatus.denied);
+    }
+    _lookup = null; // Single-use selection; another selection needs lookup.
+    final settled = Completer<void>();
+    _pending = settled;
+    try {
+      final freshness = _freshness(ticket, receipt);
+      if (freshness != InventoryFreshness.freshCandidate) {
+        return InventorySelection._(freshness == InventoryFreshness.stale
+            ? InventorySelectionStatus.stale : InventorySelectionStatus.unknownFreshness);
+      }
+      final matches = result.matches.where((m) => m.recordId == recordId);
+      if (matches.length != 1) {
+        return const InventorySelection._(InventorySelectionStatus.invalidSelection);
+      }
+      _guard(ticket, receipt.identity.partition);
+      return InventorySelection._(InventorySelectionStatus.selectedCandidate, matches.single);
+    } on _Revoked {
+      return const InventorySelection._(InventorySelectionStatus.denied);
+    } on _ClockUncertain {
+      return const InventorySelection._(InventorySelectionStatus.unknownFreshness);
+    } on Object {
+      if (!_current(ticket, receipt.identity.partition)) {
+        return const InventorySelection._(InventorySelectionStatus.denied);
+      }
+      _blockAdmission();
+      rethrow;
+    } finally {
       _pending = null;
       settled.complete();
     }
