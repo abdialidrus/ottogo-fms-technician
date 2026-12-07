@@ -69,7 +69,12 @@ final class SyntheticInventoryStagedRefresh implements SyntheticInventoryStageSo
     _guard(identity);
     final result = await fetch();
     _guard(identity);
-    if (result is Err<T>) throw _Abort(result.failure);
+    if (result is Err<T>) {
+      // Observe failed completion too. A clock fault supersedes the source
+      // failure; never renew the retained generation's observation interval.
+      _observe(identity);
+      throw _Abort(result.failure);
+    }
     return (result as Ok<T>).value;
   }
 
@@ -88,6 +93,10 @@ final class SyntheticInventoryStagedRefresh implements SyntheticInventoryStageSo
       _guard(identity);
       return Result.ok(generation);
     } on _Abort catch (abort) {
+      if (!_current(identity)) {
+        cancel();
+        return const Result.error(CancelledFailure());
+      }
       return Result.error(abort.failure);
     } on ArgumentError {
       if (!_current(identity)) {

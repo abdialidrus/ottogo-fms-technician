@@ -24,3 +24,6 @@ IG-06 static trace: existing SyntheticEntitlementPolicy admits only vehicleRead/
 
 ## Verification
 14 new publisher test declarations: absence/empty, link+membership conflict, explicit link vs alternate ID, unassigned only, missing GPS with link, multiple links/external mismatch, dual freshness, shared sample/rollback, owner/receipt invalidation, drain, review precedence, reentrant clock, epoch isolation, namespace/selection bounds. 95 intended M10.5 Dart declarations (81 prior +14), 10 preexisting inventory tests and 2 prior CLI cases. NOT TESTED; no test/analyzer/formatter/compiler/codegen/dependency resolution/native/build/CI/live API/deployment. No generated placeholders. No actual physical corruption or backend concurrency tests. Next M10.5H architecture/acceptance review and local checklist, no operational activation.
+
+## Checkpoint 056H follow-up
+IH-01 now checks clock at typed failed source completion and rechecks stale abort; IH-02 includes independent observation intervals and coverage in assignment evidence; IH-03 policy isolation regression. See INVENTORY_ACCEPTANCE_REVIEW.md. Typed failed completion samples never refresh old cache. IG-04–06 otherwise OPEN; no actual provenance, trusted clock, durable recovery or authorization established. NOT TESTED.

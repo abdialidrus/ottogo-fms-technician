@@ -392,4 +392,46 @@ void main() {
     f.source.onVehicle = null;
     expect(await f.g(), isA<Ok<InventoryCandidateGeneration>>());
   });
+
+  test('typed failure advances high water without producing a generation', () async {
+    final f = _Fixture();
+    f.clock = () => f.anchor.add(const Duration(seconds: 1));
+    f.source.onVehicle = (_) {
+      f.clock = () => f.anchor.add(const Duration(seconds: 3));
+      return const Result.error(NetworkFailure());
+    };
+    expect(failure(await f.v()), const NetworkFailure());
+    f.clock = () => f.anchor.add(const Duration(seconds: 2));
+    expect(failure(await f.g()), const SecurityFailure());
+    expect(f.source.gpsRequests, isEmpty);
+  });
+
+  test('rollback at typed failed completion supersedes failure', () async {
+    final f = _Fixture();
+    f.clock = () => f.anchor.add(const Duration(seconds: 1));
+    f.source.onVehicle = (_) {
+      f.clock = () => f.anchor;
+      return const Result.error(NetworkFailure());
+    };
+    expect(failure(await f.v()), const SecurityFailure());
+    f.clock = () => f.anchor.add(const Duration(seconds: 2));
+    expect(failure(await f.g()), const SecurityFailure());
+    expect(f.source.gpsRequests, isEmpty);
+  });
+
+  test('revoked typed failed completion does not invoke clock again', () async {
+    final f = _Fixture();
+    final gate = Completer<Result<InventoryVehiclePage>>();
+    f.source.onVehicle = (_) => gate.future;
+    final pending = f.v();
+    f.refresh.revoke();
+    var calls = 0;
+    f.clock = () {
+      calls++;
+      return f.anchor;
+    };
+    gate.complete(const Result.error(AuthorizationFailure()));
+    expect(failure(await pending), const CancelledFailure());
+    expect(calls, 0);
+  });
 }

@@ -640,6 +640,12 @@ void main() {
     expect(e.unassignedObserved, isTrue);
     expect(e.vehicleIdentity, pair.vehicleIdentity);
     expect(e.gpsIdentity, pair.gpsIdentity);
+    expect(e.vehicleInterval.from, pair.vehicleInterval!.from);
+    expect(e.vehicleInterval.through, pair.vehicleInterval!.through);
+    expect(e.gpsListInterval.from, pair.gpsListInterval!.from);
+    expect(e.gpsUnassignedInterval.through, pair.gpsUnassignedInterval!.through);
+    expect(e.vehicleCoverage, InventoryCoverage.completeObserved);
+    expect(e.gpsCoverage, InventoryCoverage.unverified);
     expect(() => e.linkedVehicleIds.clear(), throwsUnsupportedError);
     expect(() => e.conflicts.clear(), throwsUnsupportedError);
   });
@@ -828,5 +834,24 @@ void main() {
     final pair = await f.pair();
     expect(f.observe(pair, 'd1 ').status, InventoryAssignmentProjectionStatus.invalidInput);
     expect(f.observe(pair, 'x' * 129).evidence, isNull);
+  });
+
+  test('failed GPS completion rollback blocks admission and retains prior pointers', () async {
+    final f = _Fixture();
+    await f.publishBoth();
+    final pair = await f.pair();
+    f.clock = () => anchor.add(const Duration(seconds: 2));
+    f.source.onSummary = (_) {
+      f.clock = () => anchor.add(const Duration(seconds: 1));
+      return const Result.error(NetworkFailure());
+    };
+    expect((await f.run(gpsKind, 'g2', previous: 'g-gen')
+        as Err<InventoryPublicationOutcome>).failure, const SecurityFailure());
+    expect(f.publisher.admissionFaulted, isTrue);
+    expect(f.publisher.reviewRequired, isFalse);
+    expect(f.observe(pair, 'd1').evidence, isNull);
+    expect((await f.audit(vehicleKind)).activeGeneration, 'v-gen');
+    expect((await f.audit(gpsKind)).activeGeneration, 'g-gen');
+    expect(f.publisher.activate(f.partition), isNull);
   });
 }

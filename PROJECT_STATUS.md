@@ -310,3 +310,6 @@ Same owner read and opaque latest receipt, explicit per-kind freshness/shared cl
 
 ## Checkpoint 056G — M10.5G paired inventory evidence/security authored
 Same-owner paired read transaction, latest receipt lifecycle, dual freshness single clock sample, explicit linkage/unassigned/unknown/conflict with independent reasons, bounded selection and wrong-namespace invalidation. 14 added Dart cases NOT TESTED; 95 intended M10.5 Dart +10 preexisting inventory +2 CLI. See docs/INVENTORY_SECURITY_REVIEW.md. Next M10.5H acceptance review; M10.2–M10.4 NOT ACCEPTED.
+
+## Checkpoint 056H — M10.5 reviewed / NOT ACCEPTED
+A–H candidate design/source reviewed. Typed failed completion samples clock before forwarding failure; stale abort rechecked; assignment evidence carries both generation intervals/coverage. Five new Dart declarations including policy isolation; 100 candidate +10 existing inventory =110 intended, 2 prior CLI, all NOT TESTED. See docs/INVENTORY_ACCEPTANCE_REVIEW.md. All M10.2–M10.5 operational gates OPEN. Next M10.6A fuel calibration snapshot/draft contract and architecture reconciliation only.

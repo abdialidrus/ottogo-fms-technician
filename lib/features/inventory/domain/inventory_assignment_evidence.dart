@@ -15,6 +15,8 @@ enum InventoryAssignmentConflict {
 final class InventoryAssignmentEvidence {
   InventoryAssignmentEvidence._({
     required this.vehicleIdentity, required this.gpsIdentity,
+    required this.vehicleInterval, required this.gpsListInterval,
+    required this.gpsUnassignedInterval,
     required this.deviceId, required this.deviceActive,
     required this.unassignedObserved, required this.observation,
     required List<String> linkedVehicleIds,
@@ -23,6 +25,9 @@ final class InventoryAssignmentEvidence {
        conflicts = List.unmodifiable(conflicts);
 
   final InventoryGenerationIdentity vehicleIdentity, gpsIdentity;
+  final InventoryObservationInterval vehicleInterval, gpsListInterval, gpsUnassignedInterval;
+  InventoryCoverage get vehicleCoverage => InventoryCoverage.completeObserved;
+  InventoryCoverage get gpsCoverage => InventoryCoverage.unverified;
   final String deviceId;
   final bool? deviceActive;
   bool get deviceObserved => deviceActive != null;
@@ -52,6 +57,9 @@ final class InventoryAssignmentEvidence {
     ];
     return InventoryAssignmentEvidence._(
       vehicleIdentity: vehicles.identity, gpsIdentity: gps.identity,
+      vehicleInterval: vehicles.manifest.interval,
+      gpsListInterval: gps.manifest.listInterval,
+      gpsUnassignedInterval: gps.manifest.unassignedInterval,
       deviceId: target, deviceActive: device?.active,
       unassignedObserved: unassigned,
       linkedVehicleIds: linked.map((row) => row.id).toList()..sort(),

@@ -109,3 +109,6 @@ M10.4 A–H candidate source/design authored and reviewed, NOT ACCEPTED. See MAS
 
 ## Checkpoint 056A — inventory candidate architecture
 M10.5A reconciles eight approved vehicle/GPS read contracts and proposes independent generation pointers, explicit vehicle completeObserved vs GPS unverified evidence, bounded staging and typed local QR/identifier resolution. See INVENTORY_STORAGE_ARCHITECTURE.md. B–H synthetic source only; actual persistence depends on M10.2–M10.4 implementation and acceptance. No inferred availability/assignment, new API, mutation or operational activation.
+
+## Checkpoint 056H — inventory acceptance boundary
+M10.5 A–H candidate design/source authored and reviewed, NOT ACCEPTED. See INVENTORY_ACCEPTANCE_REVIEW.md. Real inventory requires M10.2–M10.4 operational remediation and inventory-specific acceptance. Next M10.6A calibration snapshot and local point draft/recovery architecture only; preserve immutable original/latest distinctions and approved Batch 07 contract, no operational activation/dispatch. All earlier blockers remain open.
