@@ -1,4 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ottogo_fms_technician/core/storage/domain/storage_identity.dart';
+import 'package:ottogo_fms_technician/features/inventory/data/inventory_fixture_codec.dart';
+import 'package:ottogo_fms_technician/features/inventory/data/inventory_fixture_storage.dart';
+import 'package:ottogo_fms_technician/features/inventory/domain/inventory_candidate_generation.dart';
 import 'package:ottogo_fms_technician/features/inventory/data/inventory_candidate_database.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -69,6 +73,13 @@ Future<void> evidence(InventoryCandidateDatabase db, List<String> key, {
   String id = 'd1', int active = 0,
 }) => insert(InventoryFixtureInsert('inventory_unassigned_evidence',
     '$keyColumns, record_id, active', [...key, id, active]), db);
+
+InventoryCandidatePartition fixturePartition() {
+  final binding = InventoryCandidateDatabase.fixtureBinding;
+  return InventoryCandidatePartition(binding: binding,
+    workspace: WorkspaceIdentity(owner: binding.owner, organizationId: 'org-a',
+      groupId: 'group-a', epoch: 'epoch-a'));
+}
 
 Matcher get rejected => throwsA(isA<SqliteException>());
 
@@ -253,5 +264,59 @@ void main() {
     expect(await db.customSelect('SELECT * FROM inventory_generations').get(), hasLength(2));
     expect(await db.customSelect('SELECT * FROM inventory_vehicle_records').get(), isEmpty);
     expect(await db.customSelect('SELECT * FROM inventory_vehicle_groups').get(), isEmpty);
+  });
+
+  test('kind-specific absence allows shared workspace but rejects orphaned kind root', () async {
+    final selected = fixturePartition();
+    await partition(db, scope());
+    await root(db, generation(scope()));
+    await db.transaction(() async {
+      await InventoryFixtureStorage.requireBinding(db, selected, () {});
+      await InventoryFixtureStorage.requireAbsent(db, selected, InventoryGenerationKind.gps, () {});
+      await expectLater(InventoryFixtureStorage.requireAbsent(
+        db, selected, InventoryGenerationKind.vehicle, () {}), throwsFormatException);
+    });
+  });
+
+  test('reconstruction refuses missing and noncontiguous vehicle group membership', () async {
+    final key = generation(scope());
+    final id = InventoryGenerationIdentity(partition: fixturePartition(),
+      kind: InventoryGenerationKind.vehicle, generationId: 'g1');
+    await partition(db, scope());
+    await root(db, key);
+    await vehicleManifest(db, key, total: 1);
+    await vehicle(db, key, name: 'A');
+    await expectLater(db.transaction(() => InventoryFixtureStorage.reconstruct(db, id, () {})),
+        throwsFormatException);
+    await group(db, key, position: 1);
+    await expectLater(db.transaction(() => InventoryFixtureStorage.reconstruct(db, id, () {})),
+        throwsFormatException);
+    await db.customStatement('UPDATE inventory_vehicle_groups SET position = 0');
+    final original = await db.transaction(() => InventoryFixtureStorage.reconstruct(db, id, () {}));
+    expect(original, isA<InventoryVehicleGeneration>());
+    await db.customStatement("UPDATE inventory_vehicle_records SET name = 'B'");
+    final changed = await db.transaction(() => InventoryFixtureStorage.reconstruct(db, id, () {}));
+    expect(changed.logicalBytes, original.logicalBytes);
+    expect(() => InventoryFixtureCodec.requireEquivalent(original, changed), throwsFormatException);
+  });
+
+  test('GPS reconstruction rejects missing manifest or mismatched evidence count', () async {
+    final key = generation(scope(), kind: 'gps');
+    final id = InventoryGenerationIdentity(partition: fixturePartition(),
+      kind: InventoryGenerationKind.gps, generationId: 'g1');
+    await partition(db, scope());
+    await root(db, key);
+    await expectLater(db.transaction(() => InventoryFixtureStorage.reconstruct(db, id, () {})),
+        throwsStateError);
+    await gpsManifest(db, key, count: 1, pages: 2, members: 1);
+    await gps(db, key);
+    await expectLater(db.transaction(() => InventoryFixtureStorage.reconstruct(db, id, () {})),
+        throwsFormatException);
+    await evidence(db, key);
+    final result = await db.transaction(() => InventoryFixtureStorage.reconstruct(db, id, () {}))
+        as InventoryGpsGeneration;
+    expect(result.manifest.completenessVerified, isFalse);
+    expect(result.rows.single.simNumber, '001234');
+    expect(result.unassigned.single.deviceId, 'd1');
   });
 }
