@@ -11,6 +11,7 @@ import 'package:ottogo_fms_technician/features/inventory/domain/inventory_candid
 import 'package:ottogo_fms_technician/features/inventory/domain/inventory_candidate_rows.dart';
 import 'package:ottogo_fms_technician/features/inventory/domain/inventory_stage_pages.dart';
 import 'package:ottogo_fms_technician/features/inventory/domain/inventory_local_resolution.dart';
+import 'package:ottogo_fms_technician/features/inventory/domain/inventory_assignment_evidence.dart';
 
 const vehicleKind = InventoryGenerationKind.vehicle;
 const gpsKind = InventoryGenerationKind.gps;
@@ -24,12 +25,13 @@ InventoryCandidatePartition scope({String epoch = 'epoch-a'}) {
 
 final anchor = DateTime.utc(2026, 1, 1, 0, 0, 0, 0, 123);
 
-InventoryVehicleRow vehicleRow({String id = 'v1', String? plate = 'B 1234 XYZ'}) => InventoryVehicleRow(
+InventoryVehicleRow vehicleRow({String id = 'v1', String? plate = 'B 1234 XYZ', String? deviceId = 'd1',
+  String? linkedExternal = '000Ab'}) => InventoryVehicleRow(
   id: id, organizationId: 'org-a', groupIds: ['other', 'group-a'],
   active: false, plateNumber: plate, name: '', vin: '000V',
   type: InventoryLabelReference(id: 'type-a'),
   model: InventoryLabelReference(id: 'model-a', label: ''),
-  device: InventoryDeviceLink(id: 'd1', externalId: '000Ab'),
+  device: deviceId == null ? null : InventoryDeviceLink(id: deviceId, externalId: linkedExternal),
   gpsPlacement: 'fixture', fuelSource: 'fixture-other',
   createdAt: anchor, updatedAt: anchor,
   meter: InventoryMeterReference(vehicleId: id, hourMeter: -1.25,
@@ -129,6 +131,14 @@ final class _Fixture {
       Iterable<String?> values) => publisher.lookup(ticket, receipt, kind, values);
   InventorySelection select(InventoryLookupResult result, String id) =>
     publisher.select(ticket, result, id);
+  Future<Result<InventoryPairReceipt>> readPair() => publisher.readPair(ticket, partition);
+  Future<InventoryPairReceipt> pair() async => (await readPair() as Ok<InventoryPairReceipt>).value;
+  InventoryAssignmentProjection observe(InventoryPairReceipt pair, String id) =>
+    publisher.observeAssignment(ticket, pair, id);
+  Future<void> publishBoth() async {
+    expect(await publish(vehicleKind, 'v-gen'), InventoryPublicationOutcome.committedCurrent);
+    expect(await publish(gpsKind, 'g-gen'), InventoryPublicationOutcome.committedCurrent);
+  }
 }
 
 void main() {
@@ -587,5 +597,236 @@ void main() {
     f.ticket = f.publisher.activate(f.partition)!;
     expect(f.lookup(await f.receipt(vehicleKind), InventoryIdentifierKind.vehicleId, ['v1']).status,
         InventoryLookupStatus.uniqueCandidate);
+  });
+
+  test('pair distinguishes absent kind from observed empty and pins both identities', () async {
+    final f = _Fixture();
+    final absent = await f.pair();
+    expect(absent.vehicleIdentity, isNull);
+    expect(absent.gpsIdentity, isNull);
+    expect(f.observe(absent, 'd1').status, InventoryAssignmentProjectionStatus.noCache);
+    f.source.empty = true;
+    await f.publish(vehicleKind, 'v-gen');
+    final half = await f.pair();
+    expect(half.vehicleEmpty, isTrue);
+    expect(half.gpsEmpty, isNull);
+    expect(f.observe(half, 'd1').evidence, isNull);
+    await f.publish(gpsKind, 'g-gen');
+    final pair = await f.pair();
+    expect(pair.vehicleIdentity, f.id(vehicleKind, 'v-gen'));
+    expect(pair.gpsIdentity, f.id(gpsKind, 'g-gen'));
+    expect(pair.vehicleEmpty, isTrue);
+    expect(pair.gpsEmpty, isTrue);
+    expect(pair.vehicleCoverage, InventoryCoverage.completeObserved);
+    expect(pair.gpsCoverage, InventoryCoverage.unverified);
+    expect(pair.gpsUnassignedInterval!.from.isBefore(pair.gpsListInterval!.through), isFalse);
+    final result = f.observe(pair, 'd1');
+    expect(result.status, InventoryAssignmentProjectionStatus.observed);
+    expect(result.evidence!.observation, InventoryAssignmentObservation.unknown);
+    expect(result.evidence!.deviceObserved, isFalse);
+  });
+
+  test('explicit link plus unassigned evidence is conflict even for inactive records', () async {
+    final f = _Fixture();
+    await f.publishBoth();
+    final pair = await f.pair();
+    final result = f.observe(pair, 'd1');
+    final e = result.evidence!;
+    expect(result.status, InventoryAssignmentProjectionStatus.observed);
+    expect(e.observation, InventoryAssignmentObservation.conflict);
+    expect(e.conflicts, [InventoryAssignmentConflict.linkedAndUnassigned]);
+    expect(e.linkedVehicleIds, ['v1']);
+    expect(e.deviceActive, isFalse);
+    expect(e.unassignedObserved, isTrue);
+    expect(e.vehicleIdentity, pair.vehicleIdentity);
+    expect(e.gpsIdentity, pair.gpsIdentity);
+    expect(() => e.linkedVehicleIds.clear(), throwsUnsupportedError);
+    expect(() => e.conflicts.clear(), throwsUnsupportedError);
+  });
+
+  test('only explicit linkage gives observedAssigned, never alternate ID join', () async {
+    final f = _Fixture();
+    f.source.onSummary = (r) => Result.ok(InventoryUnassignedResponse(request: r, rows: []));
+    f.source.onGps = (r) => Result.ok(InventoryGpsPage(request: r,
+      rows: r.page == 1 ? [gpsRow(), gpsRow(id: 'd2')] : []));
+    await f.publishBoth();
+    final pair = await f.pair();
+    final linked = f.observe(pair, 'd1').evidence!;
+    expect(linked.observation, InventoryAssignmentObservation.observedAssigned);
+    expect(linked.unassignedObserved, isFalse);
+    final other = f.observe(pair, 'd2').evidence!;
+    expect(other.deviceObserved, isTrue);
+    expect(other.observation, InventoryAssignmentObservation.unknown);
+    expect(other.linkedVehicleIds, isEmpty);
+    expect(f.observe(pair, 'D1').evidence!.observation, InventoryAssignmentObservation.unknown);
+  });
+
+  test('unassigned-only observation never establishes eligibility', () async {
+    final f = _Fixture();
+    f.source.onVehicle = (r) => Result.ok(InventoryVehiclePage(request: r,
+      page: r.page, limit: r.limit, total: 1, rows: [vehicleRow(deviceId: null)]));
+    await f.publishBoth();
+    final e = f.observe(await f.pair(), 'd1').evidence!;
+    expect(e.observation, InventoryAssignmentObservation.observedUnassigned);
+    expect(e.deviceObserved, isTrue);
+    expect(e.deviceActive, isFalse);
+    expect(e.linkedVehicleIds, isEmpty);
+  });
+
+  test('vehicle link survives absent GPS observation without asserting physical presence', () async {
+    final f = _Fixture();
+    f.source.onGps = (r) => Result.ok(InventoryGpsPage(request: r, rows: []));
+    await f.publishBoth();
+    final e = f.observe(await f.pair(), 'd1').evidence!;
+    expect(e.observation, InventoryAssignmentObservation.observedAssigned);
+    expect(e.deviceObserved, isFalse);
+    expect(e.deviceActive, isNull);
+    expect(e.unassignedObserved, isFalse);
+    expect(e.linkedVehicleIds, ['v1']);
+  });
+
+  test('multiple links and mismatched literal external ID retain separate conflicts', () async {
+    final f = _Fixture();
+    f.source.onVehicle = (r) => Result.ok(InventoryVehiclePage(request: r,
+      page: r.page, limit: r.limit, total: 2, rows: [
+        vehicleRow(id: 'v2', linkedExternal: '000AB'), vehicleRow(),
+      ]));
+    await f.publishBoth();
+    final e = f.observe(await f.pair(), 'd1').evidence!;
+    expect(e.observation, InventoryAssignmentObservation.conflict);
+    expect(e.linkedVehicleIds, ['v1', 'v2']);
+    expect(e.conflicts, InventoryAssignmentConflict.values);
+  });
+
+  test('both per-kind freshness policies required and oldest observation expires', () async {
+    final unknown = _Fixture(gpsAge: null);
+    await unknown.publishBoth();
+    final withheld = unknown.observe(await unknown.pair(), 'd1');
+    expect(withheld.status, InventoryAssignmentProjectionStatus.unknownFreshness);
+    expect(withheld.evidence, isNull);
+    final stale = _Fixture(vehicleAge: const Duration(seconds: 5));
+    await stale.publishBoth();
+    final pair = await stale.pair();
+    stale.clock = () => pair.vehicleInterval!.from.add(const Duration(seconds: 5));
+    final result = stale.observe(pair, 'd1');
+    expect(result.status, InventoryAssignmentProjectionStatus.stale);
+    expect(result.evidence, isNull);
+  });
+
+  test('paired projection uses one shared sample and latches rollback', () async {
+    final f = _Fixture();
+    await f.publishBoth();
+    final pair = await f.pair();
+    var calls = 0;
+    f.clock = () {
+      calls++;
+      return anchor.add(const Duration(seconds: 1));
+    };
+    expect(f.observe(pair, 'd1').status, InventoryAssignmentProjectionStatus.observed);
+    expect(calls, 1);
+    f.clock = () => anchor;
+    expect(f.observe(pair, 'd1').status, InventoryAssignmentProjectionStatus.unknownFreshness);
+    f.clock = () => anchor.add(const Duration(seconds: 2));
+    expect(f.observe(await f.pair(), 'd1').evidence, isNull);
+  });
+
+  test('pair cannot cross owner or survive reread, refresh, or reentry', () async {
+    final f = _Fixture();
+    final other = _Fixture();
+    await f.publishBoth();
+    await other.publishBoth();
+    final pair = await f.pair();
+    await other.pair();
+    expect(other.observe(pair, 'd1').status, InventoryAssignmentProjectionStatus.denied);
+    final newer = await f.pair();
+    expect(f.observe(pair, 'd1').evidence, isNull);
+    await f.read(vehicleKind);
+    expect(f.observe(newer, 'd1').evidence, isNull);
+    final latest = await f.pair();
+    await f.publish(vehicleKind, 'v2-gen', previous: 'v-gen');
+    expect(f.observe(latest, 'd1').evidence, isNull);
+    final replaced = await f.pair();
+    expect(replaced.vehicleIdentity!.generationId, 'v2-gen');
+    expect(replaced.gpsIdentity!.generationId, 'g-gen');
+    f.ticket = f.publisher.activate(f.partition)!;
+    expect(f.observe(replaced, 'd1').status, InventoryAssignmentProjectionStatus.denied);
+  });
+
+  test('pair read settles before drain and never exposes revoked late receipt', () async {
+    final entered = Completer<void>();
+    final release = Completer<void>();
+    final f = _Fixture(beforeReadReturn: () async {
+      entered.complete();
+      await release.future;
+    });
+    await f.publishBoth();
+    final pending = f.readPair();
+    await entered.future;
+    expect(await f.publish(vehicleKind, 'v2-gen', previous: 'v-gen'),
+        InventoryPublicationOutcome.busy);
+    expect((await f.read(gpsKind) as Err<InventoryCacheReceipt?>).failure,
+        const InvalidOperationFailure());
+    final closing = f.publisher.drainAndClose();
+    release.complete();
+    expect((await pending as Err<InventoryPairReceipt>).failure, const CancelledFailure());
+    expect(await closing, InventoryFixtureCloseOutcome.closed);
+  });
+
+  test('paired read fault takes review precedence over concurrent revocation', () async {
+    late _Fixture f;
+    f = _Fixture(beforeReadReturn: () async {
+      f.publisher.revoke();
+      throw StateError('fixture pair fault');
+    });
+    await f.publishBoth();
+    expect((await f.readPair() as Err<InventoryPairReceipt>).failure, const StorageFailure());
+    expect(f.publisher.reviewRequired, isTrue);
+    expect(f.publisher.activate(f.partition), isNull);
+    expect((await f.audit(vehicleKind)).activeGeneration, 'v-gen');
+    expect((await f.audit(gpsKind)).activeGeneration, 'g-gen');
+  });
+
+  test('paired clock callback cannot reenter or publish a revoked observation', () async {
+    final f = _Fixture();
+    await f.publishBoth();
+    final pair = await f.pair();
+    f.clock = () {
+      expect(f.publisher.activate(f.partition), isNull);
+      f.publisher.revoke();
+      return anchor.add(const Duration(days: 1));
+    };
+    expect(f.observe(pair, 'd1').status, InventoryAssignmentProjectionStatus.denied);
+    f.clock = null;
+    f.ticket = f.publisher.activate(f.partition)!;
+    expect(f.observe(await f.pair(), 'd1').status, InventoryAssignmentProjectionStatus.observed);
+  });
+
+  test('foreign epoch never combines retained generations', () async {
+    final f = _Fixture();
+    await f.publishBoth();
+    final previous = await f.pair();
+    final other = scope(epoch: 'epoch-b');
+    final ticket = f.publisher.activate(other)!;
+    final pair = (await f.publisher.readPair(ticket, other) as Ok<InventoryPairReceipt>).value;
+    expect(pair.vehicleIdentity, isNull);
+    expect(pair.gpsIdentity, isNull);
+    expect(f.publisher.observeAssignment(ticket, previous, 'd1').evidence, isNull);
+    expect((await f.readPair() as Err<InventoryPairReceipt>).failure, const AuthorizationFailure());
+  });
+
+  test('wrong namespace supersedes prior selection and bounded exact IDs required', () async {
+    final f = _Fixture();
+    await f.publishBoth();
+    final v = await f.receipt(vehicleKind);
+    final valid = f.lookup(v, InventoryIdentifierKind.vehicleId, ['v1']);
+    expect(f.lookup(v, InventoryIdentifierKind.deviceId, ['d1']).status, InventoryLookupStatus.denied);
+    expect(f.select(valid, 'v1').status, InventorySelectionStatus.denied);
+    for (final id in ['v1 ', 'x' * 129, 'v/1']) {
+      final result = f.lookup(v, InventoryIdentifierKind.vehicleId, ['v1']);
+      expect(f.select(result, id).status, InventorySelectionStatus.invalidSelection);
+    }
+    final pair = await f.pair();
+    expect(f.observe(pair, 'd1 ').status, InventoryAssignmentProjectionStatus.invalidInput);
+    expect(f.observe(pair, 'x' * 129).evidence, isNull);
   });
 }

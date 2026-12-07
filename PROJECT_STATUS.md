@@ -307,3 +307,6 @@ Private synthetic owner, independent exact-kind CAS and absence, prior/new recon
 
 ## Checkpoint 056F — M10.5F scoped read/freshness/local resolution authored
 Same owner read and opaque latest receipt, explicit per-kind freshness/shared clock, bounded typed literal capture, all exact collisions, explicit single-use selection, revoke/drain/review. 15 new Dart declarations NOT TESTED; 81 intended M10.5 Dart +2 CLI. See docs/INVENTORY_LOCAL_RESOLUTION.md. Next M10.5G pinned pair evidence/security. M10.2–M10.4 NOT ACCEPTED.
+
+## Checkpoint 056G — M10.5G paired inventory evidence/security authored
+Same-owner paired read transaction, latest receipt lifecycle, dual freshness single clock sample, explicit linkage/unassigned/unknown/conflict with independent reasons, bounded selection and wrong-namespace invalidation. 14 added Dart cases NOT TESTED; 95 intended M10.5 Dart +10 preexisting inventory +2 CLI. See docs/INVENTORY_SECURITY_REVIEW.md. Next M10.5H acceptance review; M10.2–M10.4 NOT ACCEPTED.

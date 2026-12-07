@@ -3,7 +3,9 @@ import 'dart:async';
 import '../../../core/domain/failure/failure.dart';
 import '../../../core/domain/result/result.dart';
 import '../../../core/storage/domain/workspace_admission.dart';
+import '../domain/inventory_assignment_evidence.dart';
 import '../domain/inventory_candidate_generation.dart';
+import '../domain/inventory_candidate_limits.dart';
 import '../domain/inventory_candidate_ports.dart';
 import '../domain/inventory_local_resolution.dart';
 import '../domain/inventory_stage_pages.dart';
@@ -81,6 +83,38 @@ final class InventorySelection {
   String toString() => 'InventorySelection(redacted)';
 }
 
+/// Both exact pointers pinned in a single read transaction. Metadata only;
+/// missing kind differs from an observed empty generation.
+final class InventoryPairReceipt {
+  InventoryPairReceipt._(this.partition, this._vehicles, this._gps);
+  final InventoryCandidatePartition partition;
+  final InventoryVehicleGeneration? _vehicles;
+  final InventoryGpsGeneration? _gps;
+  InventoryGenerationIdentity? get vehicleIdentity => _vehicles?.identity;
+  InventoryGenerationIdentity? get gpsIdentity => _gps?.identity;
+  InventoryObservationInterval? get vehicleInterval => _vehicles?.manifest.interval;
+  InventoryObservationInterval? get gpsListInterval => _gps?.manifest.listInterval;
+  InventoryObservationInterval? get gpsUnassignedInterval => _gps?.manifest.unassignedInterval;
+  InventoryCoverage? get vehicleCoverage => _vehicles?.coverage;
+  InventoryCoverage? get gpsCoverage => _gps?.coverage;
+  bool? get vehicleEmpty => _vehicles?.rows.isEmpty;
+  bool? get gpsEmpty => _gps?.rows.isEmpty;
+  @override
+  String toString() => 'InventoryPairReceipt(redacted)';
+}
+
+enum InventoryAssignmentProjectionStatus {
+  denied, noCache, invalidInput, unknownFreshness, stale, observed,
+}
+
+final class InventoryAssignmentProjection {
+  const InventoryAssignmentProjection._(this.status, [this.evidence]);
+  final InventoryAssignmentProjectionStatus status;
+  final InventoryAssignmentEvidence? evidence;
+  @override
+  String toString() => 'InventoryAssignmentProjection(redacted)';
+}
+
 final class _Revoked implements Exception {
   const _Revoked();
 }
@@ -113,6 +147,7 @@ final class SyntheticInventoryPublisher implements SyntheticInventoryPublication
   final Future<void> Function()? _beforePointer, _afterCommit, _beforeReadReturn;
   final Duration? _vehicleMaximumAge, _gpsMaximumAge;
   InventoryCacheReceipt? _receipt;
+  InventoryPairReceipt? _pair;
   InventoryLookupResult? _lookup;
   final InventoryCandidateDatabase _db;
   final _admission = WorkspaceAdmission();
@@ -147,6 +182,7 @@ final class SyntheticInventoryPublisher implements SyntheticInventoryPublication
 
   void _invalidateRead() {
     _receipt = null;
+    _pair = null;
     _lookup = null;
   }
 
@@ -287,16 +323,7 @@ final class SyntheticInventoryPublisher implements SyntheticInventoryPublication
       final generation = await _db.transaction(() async {
         guard();
         await InventoryFixtureStorage.requireBinding(_db, partition, guard);
-        final pointer = await InventoryFixtureStorage.pointer(_db, partition, kind, guard);
-        if (pointer == null) {
-          await InventoryFixtureStorage.requireAbsent(_db, partition, kind, guard);
-          guard();
-          return null;
-        }
-        final value = await InventoryFixtureStorage.reconstruct(_db,
-          InventoryGenerationIdentity(partition: partition, kind: kind, generationId: pointer), guard);
-        guard();
-        return value;
+        return _readPinned(partition, kind, guard);
       });
       guard();
       await _beforeReadReturn?.call();
@@ -312,6 +339,116 @@ final class SyntheticInventoryPublisher implements SyntheticInventoryPublication
       _reviewRequired = true;
       revoke();
       return const Result.error(StorageFailure());
+    } finally {
+      _pending = null;
+      settled.complete();
+    }
+  }
+
+  Future<InventoryCandidateGeneration?> _readPinned(
+    InventoryCandidatePartition partition, InventoryGenerationKind kind, void Function() guard,
+  ) async {
+    final pointer = await InventoryFixtureStorage.pointer(_db, partition, kind, guard);
+    if (pointer == null) {
+      await InventoryFixtureStorage.requireAbsent(_db, partition, kind, guard);
+      guard();
+      return null;
+    }
+    final value = await InventoryFixtureStorage.reconstruct(_db,
+      InventoryGenerationIdentity(partition: partition, kind: kind, generationId: pointer), guard);
+    guard();
+    return value;
+  }
+
+  /// One serialized transaction, never a join of two caller-held receipts.
+  Future<Result<InventoryPairReceipt>> readPair(
+    WorkspaceTicket ticket, InventoryCandidatePartition partition,
+  ) async {
+    if (_reviewRequired) return const Result.error(StorageFailure());
+    if (!_current(ticket, partition)) return const Result.error(AuthorizationFailure());
+    if (_pending != null) return const Result.error(InvalidOperationFailure());
+    _invalidateRead();
+    final settled = Completer<void>();
+    _pending = settled;
+    void guard() => _guard(ticket, partition);
+    try {
+      final pair = await _db.transaction(() async {
+        guard();
+        await InventoryFixtureStorage.requireBinding(_db, partition, guard);
+        final vehicles = await _readPinned(partition, InventoryGenerationKind.vehicle, guard);
+        guard();
+        final gps = await _readPinned(partition, InventoryGenerationKind.gps, guard);
+        guard();
+        return InventoryPairReceipt._(partition,
+          vehicles as InventoryVehicleGeneration?, gps as InventoryGpsGeneration?);
+      });
+      guard();
+      await _beforeReadReturn?.call();
+      guard();
+      _pair = pair;
+      return Result.ok(pair);
+    } on _Revoked {
+      return const Result.error(CancelledFailure());
+    } on Object {
+      _reviewRequired = true;
+      revoke();
+      return const Result.error(StorageFailure());
+    } finally {
+      _pending = null;
+      settled.complete();
+    }
+  }
+
+  /// Classify one exact device ID using only current pinned evidence.
+  /// Both generations must exist and be fresh on the same clock sample.
+  InventoryAssignmentProjection observeAssignment(
+    WorkspaceTicket ticket, InventoryPairReceipt pair, String deviceId,
+  ) {
+    if (_pending != null || !identical(pair, _pair) ||
+        !_current(ticket, pair.partition)) {
+      return const InventoryAssignmentProjection._(InventoryAssignmentProjectionStatus.denied);
+    }
+    final vehicles = pair._vehicles;
+    final gps = pair._gps;
+    if (vehicles == null || gps == null) {
+      return const InventoryAssignmentProjection._(InventoryAssignmentProjectionStatus.noCache);
+    }
+    final settled = Completer<void>();
+    _pending = settled;
+    try {
+      try {
+        InventoryCandidateLimits.id(deviceId);
+      } on ArgumentError {
+        return const InventoryAssignmentProjection._(InventoryAssignmentProjectionStatus.invalidInput);
+      }
+      final now = _observe(ticket, pair.partition);
+      if (now.isBefore(vehicles.observedThrough) || now.isBefore(gps.observedThrough)) {
+        _clockUncertain = true;
+        throw const _ClockUncertain();
+      }
+      final v = InventoryFreshnessPolicy.evaluate(vehicles, now: now,
+        fixtureMaximumAge: _vehicleMaximumAge);
+      final g = InventoryFreshnessPolicy.evaluate(gps, now: now,
+        fixtureMaximumAge: _gpsMaximumAge);
+      if (v == InventoryFreshness.unknown || g == InventoryFreshness.unknown) {
+        return const InventoryAssignmentProjection._(InventoryAssignmentProjectionStatus.unknownFreshness);
+      }
+      if (v != InventoryFreshness.freshCandidate || g != InventoryFreshness.freshCandidate) {
+        return const InventoryAssignmentProjection._(InventoryAssignmentProjectionStatus.stale);
+      }
+      final evidence = InventoryAssignmentEvidence.derive(vehicles, gps, deviceId);
+      _guard(ticket, pair.partition);
+      return InventoryAssignmentProjection._(InventoryAssignmentProjectionStatus.observed, evidence);
+    } on _Revoked {
+      return const InventoryAssignmentProjection._(InventoryAssignmentProjectionStatus.denied);
+    } on _ClockUncertain {
+      return const InventoryAssignmentProjection._(InventoryAssignmentProjectionStatus.unknownFreshness);
+    } on Object {
+      if (!_current(ticket, pair.partition)) {
+        return const InventoryAssignmentProjection._(InventoryAssignmentProjectionStatus.denied);
+      }
+      _blockAdmission();
+      rethrow;
     } finally {
       _pending = null;
       settled.complete();
@@ -338,11 +475,13 @@ final class SyntheticInventoryPublisher implements SyntheticInventoryPublication
     WorkspaceTicket ticket, InventoryCacheReceipt receipt,
     InventoryIdentifierKind kind, Iterable<String?> captures,
   ) {
-    if (_pending != null || !_usable(ticket, receipt) ||
-        kind.inventoryKind != receipt.identity.kind) {
+    if (_pending != null || !_usable(ticket, receipt)) {
       return InventoryLookupResult._(InventoryLookupStatus.denied);
     }
     _lookup = null;
+    if (kind.inventoryKind != receipt.identity.kind) {
+      return InventoryLookupResult._(InventoryLookupStatus.denied);
+    }
     final settled = Completer<void>();
     _pending = settled; // Also guards reentrant clock/iterable callbacks.
     try {
@@ -420,6 +559,11 @@ final class SyntheticInventoryPublisher implements SyntheticInventoryPublication
       if (freshness != InventoryFreshness.freshCandidate) {
         return InventorySelection._(freshness == InventoryFreshness.stale
             ? InventorySelectionStatus.stale : InventorySelectionStatus.unknownFreshness);
+      }
+      try {
+        InventoryCandidateLimits.id(recordId);
+      } on ArgumentError {
+        return const InventorySelection._(InventorySelectionStatus.invalidSelection);
       }
       final matches = result.matches.where((m) => m.recordId == recordId);
       if (matches.length != 1) {
