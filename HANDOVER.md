@@ -279,3 +279,6 @@ Read docs/INVENTORY_SECURITY_REVIEW.md, INVENTORY_LOCAL_RESOLUTION.md, INVENTORY
 
 ## Checkpoint 056H — M10.5 reviewed, M10.6A next (design only)
 Read docs/INVENTORY_ACCEPTANCE_REVIEW.md, FUEL_CALIBRATION_CONTRACT.md, FUEL_CALIBRATION_MIGRATION.md, OFFLINE_ARCHITECTURE_PLAN.md and prior reviews. M10.5 A–H candidate authored, NOT ACCEPTED. Clock samples typed failure, stale abort denied, pair evidence carries observation intervals/coverage. 100 candidate +10 existing inventory declarations NOT TESTED, 2 CLI; generated/lockfile/native prerequisites absent. M10.6A dedicated snapshot and immutable original/local point draft recovery design; five existing Batch 07 endpoints only, no real store/API/DI/mutation/dispatch. All VI-A/IG/IH and prior operational gates open. No tests/analyzer/build/codegen/CI/deployment.
+
+## Checkpoint 057A — M10.6A authored, M10.6B next
+Read docs/FUEL_CALIBRATION_STORAGE_ARCHITECTURE.md, FUEL_CALIBRATION_CONTRACT.md, FUEL_CALIBRATION_MIGRATION.md and prior reviews. Exact scoped target/generation, unverified dedicated points, immutable original and revision CAS, used local-ID ledger, local commit distinct from server ack; no implicit rebase/delete/retry. B typed synthetic snapshot/draft/revision/intent contracts and provisional bounds. No real store/API/DI/permission/dispatch; FC-A01–08 and prior gates open. Docs only NOT TESTED.

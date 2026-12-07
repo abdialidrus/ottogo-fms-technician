@@ -313,3 +313,6 @@ Same-owner paired read transaction, latest receipt lifecycle, dual freshness sin
 
 ## Checkpoint 056H — M10.5 reviewed / NOT ACCEPTED
 A–H candidate design/source reviewed. Typed failed completion samples clock before forwarding failure; stale abort rechecked; assignment evidence carries both generation intervals/coverage. Five new Dart declarations including policy isolation; 100 candidate +10 existing inventory =110 intended, 2 prior CLI, all NOT TESTED. See docs/INVENTORY_ACCEPTANCE_REVIEW.md. All M10.2–M10.5 operational gates OPEN. Next M10.6A fuel calibration snapshot/draft contract and architecture reconciliation only.
+
+## Checkpoint 057A — M10.6A fuel calibration architecture authored
+Reconciled five Batch 07 contracts and actual read/draft sources. Proposed exact target snapshot generations, unverified dedicated points, immutable original draft/revision CAS and used-ID ledger, separate local commit/recovery and original/latest review; FC-A01–08 open. Docs only NOT TESTED; M10.2–M10.5 NOT ACCEPTED. See docs/FUEL_CALIBRATION_STORAGE_ARCHITECTURE.md. Next M10.6B synthetic domain/intent contracts.

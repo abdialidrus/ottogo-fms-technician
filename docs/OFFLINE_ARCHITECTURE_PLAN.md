@@ -112,3 +112,6 @@ M10.5A reconciles eight approved vehicle/GPS read contracts and proposes indepen
 
 ## Checkpoint 056H — inventory acceptance boundary
 M10.5 A–H candidate design/source authored and reviewed, NOT ACCEPTED. See INVENTORY_ACCEPTANCE_REVIEW.md. Real inventory requires M10.2–M10.4 operational remediation and inventory-specific acceptance. Next M10.6A calibration snapshot and local point draft/recovery architecture only; preserve immutable original/latest distinctions and approved Batch 07 contract, no operational activation/dispatch. All earlier blockers remain open.
+
+## Checkpoint 057A — fuel calibration candidate architecture
+M10.6A reconciles Batch 07 and proposes independent exact-target snapshot publication, unverified dedicated point observation, immutable original reference, revisioned local draft and used-ID ledger, guarded recovery/review. See FUEL_CALIBRATION_STORAGE_ARCHITECTURE.md. B–H synthetic candidate source only; actual persistent recovery and mutation dispatch remain blocked by M10.2–M10.5 and subsequent operation-specific gates. No new API or business permission.
