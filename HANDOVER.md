@@ -282,3 +282,6 @@ Read docs/INVENTORY_ACCEPTANCE_REVIEW.md, FUEL_CALIBRATION_CONTRACT.md, FUEL_CAL
 
 ## Checkpoint 057A — M10.6A authored, M10.6B next
 Read docs/FUEL_CALIBRATION_STORAGE_ARCHITECTURE.md, FUEL_CALIBRATION_CONTRACT.md, FUEL_CALIBRATION_MIGRATION.md and prior reviews. Exact scoped target/generation, unverified dedicated points, immutable original and revision CAS, used local-ID ledger, local commit distinct from server ack; no implicit rebase/delete/retry. B typed synthetic snapshot/draft/revision/intent contracts and provisional bounds. No real store/API/DI/permission/dispatch; FC-A01–08 and prior gates open. Docs only NOT TESTED.
+
+## Checkpoint 057B — M10.6B authored, M10.6C next
+Read docs/FUEL_CALIBRATION_CANDIDATE_CONTRACTS.md, FUEL_CALIBRATION_STORAGE_ARCHITECTURE.md and prior acceptance reviews. Four pure Dart files, exact fuel fixture binding, typed snapshot/original/history/intent and used-ID ledger, 256 revisions incl initial and 32 MiB history fixture cap. 18 intended Dart tests NOT TESTED. C isolated fixed A typed schema, exact composite original/revision references, tagged mV, pointer/ledger protection and actual generated prerequisites. No real data/API/DI/grant/dispatch, no generated placeholders. FC-A and prior gates open.

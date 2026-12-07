@@ -316,3 +316,6 @@ A–H candidate design/source reviewed. Typed failed completion samples clock be
 
 ## Checkpoint 057A — M10.6A fuel calibration architecture authored
 Reconciled five Batch 07 contracts and actual read/draft sources. Proposed exact target snapshot generations, unverified dedicated points, immutable original draft/revision CAS and used-ID ledger, separate local commit/recovery and original/latest review; FC-A01–08 open. Docs only NOT TESTED; M10.2–M10.5 NOT ACCEPTED. See docs/FUEL_CALIBRATION_STORAGE_ARCHITECTURE.md. Next M10.6B synthetic domain/intent contracts.
+
+## Checkpoint 057B — M10.6B fuel candidate snapshot/draft domain authored
+Exact fabricated partition/target/snapshot/draft/revision identity, finite tagged mV and lossless binary64 conversion, unverified dedicated points, immutable original and deterministic typed transitions/replay, retired-ID ledger, bounded history and owner ports. 18 new Dart declarations NOT TESTED. See docs/FUEL_CALIBRATION_CANDIDATE_CONTRACTS.md. Next M10.6C independent Drift memory schema. M10.2–M10.5 NOT ACCEPTED.
