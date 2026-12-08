@@ -5,6 +5,7 @@ import '../../../core/domain/result/result.dart';
 import '../../../core/storage/domain/workspace_admission.dart';
 import '../domain/fuel_candidate_draft.dart';
 import '../domain/fuel_candidate_ports.dart';
+import '../domain/fuel_candidate_review.dart';
 import '../domain/fuel_candidate_snapshot.dart';
 import '../domain/fuel_stage_observations.dart';
 import '../domain/synthetic_fuel_staged_refresh.dart';
@@ -16,7 +17,7 @@ enum FuelFixtureCloseOutcome { closed, closedRequiresReview, closeUnconfirmed }
 
 /// Only metadata leaves this owner at E. F must pin the original internally
 /// and revalidate freshness and current admission before any draft creation.
-final class FuelSnapshotReceipt {
+final class FuelSnapshotReceipt implements FuelSnapshotReadToken {
   FuelSnapshotReceipt._(this._snapshot);
   final FuelCandidateSnapshot _snapshot;
   FuelSnapshotIdentity get identity => _snapshot.identity;
@@ -29,9 +30,12 @@ final class FuelSnapshotReceipt {
 }
 
 /// Reconstructed local history metadata, not a server acknowledgement.
-final class FuelDraftReceipt {
-  FuelDraftReceipt._(this._history);
+final class FuelDraftReceipt implements FuelDraftReadToken {
+  FuelDraftReceipt._(this._history, this._latest);
   final FuelDraftHistory _history;
+  final FuelCandidateSnapshot _latest;
+  FuelSnapshotManifest get originalManifest => _history.original.manifest;
+  FuelSnapshotManifest get latestManifest => _latest.manifest;
   FuelDraftIdentity get identity => _history.identity;
   FuelSnapshotIdentity get originalIdentity => _history.original.identity;
   FuelRevisionIdentity get revision => _history.current.identity;
@@ -40,6 +44,36 @@ final class FuelDraftReceipt {
   int get retiredCount => _history.current.usedIds.values.where((e) => e.retired).length;
   @override
   String toString() => 'FuelDraftReceipt(redacted)';
+}
+
+enum FuelDraftProjectionStatus { denied, unavailableObservation, unknownFreshness, stale, observed }
+
+/// Minimal working-copy projection, not a dispatch or persistent recovery grant.
+final class FuelDraftView {
+  FuelDraftView._(FuelDraftHistory history)
+    : revision = history.current.identity, original = history.original.manifest,
+      tankCapacityL = history.original.master.tankCapacityL,
+      originalPoints = List.unmodifiable(history.original.points.values),
+      edits = List.unmodifiable(history.current.edits.values);
+  final FuelRevisionIdentity revision;
+  final FuelSnapshotManifest original;
+  final double tankCapacityL;
+  final List<FuelCandidatePoint> originalPoints;
+  final List<FuelLocalEdit> edits;
+  @override
+  String toString() => 'FuelDraftView(redacted)';
+}
+
+final class FuelDraftProjection {
+  const FuelDraftProjection._(this.status, [this.view]);
+  final FuelDraftProjectionStatus status;
+  final FuelDraftView? view;
+}
+
+final class FuelReviewProjection {
+  const FuelReviewProjection._(this.status, [this.evidence]);
+  final FuelDraftProjectionStatus status;
+  final FuelDraftReviewEvidence? evidence;
 }
 
 final class FuelSnapshotAudit {
@@ -86,6 +120,10 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
   SyntheticFuelStagedRefresh? _refresh;
   FuelSnapshotReceipt? _receipt;
   FuelDraftReceipt? _draftReceipt;
+  // Bounded in-memory uncertainty markers; a failed attempt never renews
+  // a retained observation. Clear only on an acknowledged same-target refresh.
+  static const _maxUnconfirmedTargets = 256;
+  final _unconfirmedTargets = <FuelCandidateTarget>{};
   Completer<void>? _pending;
   Future<FuelFixtureCloseOutcome>? _close;
   DateTime? _highWater;
@@ -157,6 +195,12 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
     final partition = next.target.partition;
     if (!_current(ticket, partition)) return const Result.ok(FuelSnapshotPublicationOutcome.denied);
     if (_pending != null) return const Result.ok(FuelSnapshotPublicationOutcome.busy);
+    if (!_unconfirmedTargets.contains(next.target) &&
+        _unconfirmedTargets.length >= _maxUnconfirmedTargets) {
+      _blockAdmission();
+      return const Result.error(InvalidOperationFailure());
+    }
+    _unconfirmedTargets.add(next.target);
     _invalidateReceipts();
     final settled = Completer<void>();
     _pending = settled;
@@ -212,6 +256,7 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
         return Result.ok(_current(ticket, partition) ? outcome : FuelSnapshotPublicationOutcome.denied);
       }
       await _afterCommit?.call();
+      _unconfirmedTargets.remove(next.target);
       return Result.ok(_current(ticket, partition) ? FuelSnapshotPublicationOutcome.committedCurrent
           : FuelSnapshotPublicationOutcome.committedHidden);
     } on _ClockUncertain {
@@ -307,21 +352,22 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
     _pending = settled;
     void guard() => _guard(ticket, partition);
     try {
-      final history = await _db.transaction(() async {
+      final pair = await _db.transaction(() async {
         guard();
         await FuelFixtureStorage.requireBinding(_db, partition, guard);
         final latest = await _readPinned(target, guard);
         guard();
         final value = await FuelDraftFixtureStorage.readCurrent(_db, target, guard);
         guard();
-        if (value != null && latest == null) FuelFixtureStorage.invalid();
-        return value;
+        if (value == null) return null;
+        if (latest == null) FuelFixtureStorage.invalid();
+        return (value, latest);
       });
       guard();
       await _beforeReadReturn?.call();
       guard();
-      if (history == null) return const Result.ok(null);
-      final receipt = FuelDraftReceipt._(history);
+      if (pair == null) return const Result.ok(null);
+      final receipt = FuelDraftReceipt._(pair.$1, pair.$2);
       _draftReceipt = receipt;
       return Result.ok(receipt);
     } on _Revoked {
@@ -336,28 +382,131 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
     }
   }
 
+  /// Both observations were reconstructed together in one read transaction.
+  /// Sample once, protect against reentrant clock callbacks, and never expose
+  /// measurements or conflict evidence from a superseded receipt.
+  (FuelObservationFreshness, FuelObservationFreshness) _ages(
+    WorkspaceTicket ticket, FuelDraftReceipt receipt,
+  ) {
+    final now = _observe(ticket, receipt.identity.target.partition);
+    if (now.isBefore(receipt.originalManifest.observedThrough) ||
+        now.isBefore(receipt.latestManifest.observedThrough)) {
+      _clockUncertain = true;
+      throw const _ClockUncertain();
+    }
+    return (
+      FuelObservationFreshnessPolicy.evaluate(receipt.originalManifest,
+        now: now, maximumAge: _fixtureMaximumAge),
+      FuelObservationFreshnessPolicy.evaluate(receipt.latestManifest,
+        now: now, maximumAge: _fixtureMaximumAge),
+    );
+  }
+
+  /// Freshness is checked at each call. Old original measurements remain
+  /// stored, but this fixture withholds the working-copy view if either
+  /// observation is stale or unknown.
+  FuelDraftProjection projectDraft(WorkspaceTicket ticket, FuelDraftReceipt receipt) {
+    if (!isCurrentDraftReceipt(ticket, receipt)) {
+      return const FuelDraftProjection._(FuelDraftProjectionStatus.denied);
+    }
+    if (_unconfirmedTargets.contains(receipt.identity.target)) {
+      return const FuelDraftProjection._(FuelDraftProjectionStatus.unavailableObservation);
+    }
+    final settled = Completer<void>();
+    _pending = settled;
+    final partition = receipt.identity.target.partition;
+    try {
+      final (original, latest) = _ages(ticket, receipt);
+      if (original == FuelObservationFreshness.unknown || latest == FuelObservationFreshness.unknown) {
+        return const FuelDraftProjection._(FuelDraftProjectionStatus.unknownFreshness);
+      }
+      if (original != FuelObservationFreshness.freshCandidate ||
+          latest != FuelObservationFreshness.freshCandidate) {
+        return const FuelDraftProjection._(FuelDraftProjectionStatus.stale);
+      }
+      final view = FuelDraftView._(receipt._history);
+      _guard(ticket, partition);
+      return FuelDraftProjection._(FuelDraftProjectionStatus.observed, view);
+    } on _Revoked {
+      return const FuelDraftProjection._(FuelDraftProjectionStatus.denied);
+    } on _ClockUncertain {
+      _blockAdmission();
+      return const FuelDraftProjection._(FuelDraftProjectionStatus.unknownFreshness);
+    } on Object {
+      if (!_current(ticket, partition)) {
+        return const FuelDraftProjection._(FuelDraftProjectionStatus.denied);
+      }
+      _blockAdmission();
+      rethrow;
+    } finally {
+      _pending = null;
+      settled.complete();
+    }
+  }
+
+  /// Compare a historical original with a fresh *locally observed* latest.
+  /// The original need not be fresh: report its age status explicitly.
+  /// Point collection coverage stays unverified on both observations.
+  FuelReviewProjection reviewDraft(WorkspaceTicket ticket, FuelDraftReceipt receipt) {
+    if (!isCurrentDraftReceipt(ticket, receipt)) {
+      return const FuelReviewProjection._(FuelDraftProjectionStatus.denied);
+    }
+    if (_unconfirmedTargets.contains(receipt.identity.target)) {
+      return const FuelReviewProjection._(FuelDraftProjectionStatus.unavailableObservation);
+    }
+    final settled = Completer<void>();
+    _pending = settled;
+    final partition = receipt.identity.target.partition;
+    try {
+      final (original, latest) = _ages(ticket, receipt);
+      if (latest == FuelObservationFreshness.unknown) {
+        return const FuelReviewProjection._(FuelDraftProjectionStatus.unknownFreshness);
+      }
+      if (latest != FuelObservationFreshness.freshCandidate) {
+        return const FuelReviewProjection._(FuelDraftProjectionStatus.stale);
+      }
+      final evidence = FuelDraftReviewEvidence.compare(receipt._history, receipt._latest,
+        originalFreshness: original);
+      _guard(ticket, partition);
+      return FuelReviewProjection._(FuelDraftProjectionStatus.observed, evidence);
+    } on _Revoked {
+      return const FuelReviewProjection._(FuelDraftProjectionStatus.denied);
+    } on _ClockUncertain {
+      _blockAdmission();
+      return const FuelReviewProjection._(FuelDraftProjectionStatus.unknownFreshness);
+    } on Object {
+      if (!_current(ticket, partition)) {
+        return const FuelReviewProjection._(FuelDraftProjectionStatus.denied);
+      }
+      _blockAdmission();
+      rethrow;
+    } finally {
+      _pending = null;
+      settled.complete();
+    }
+  }
+
   bool _freshOriginal(WorkspaceTicket ticket, FuelCandidateSnapshot snapshot) {
     final now = _observe(ticket, snapshot.identity.target.partition);
     if (now.isBefore(snapshot.manifest.observedThrough)) {
       _clockUncertain = true;
       throw const _ClockUncertain();
     }
-    final age = _fixtureMaximumAge;
-    if (age == null || age <= Duration.zero) return false;
-    return BigInt.from(now.microsecondsSinceEpoch) -
-        BigInt.from(snapshot.manifest.observedFrom.microsecondsSinceEpoch) <
-        BigInt.from(age.inMicroseconds);
+    return FuelObservationFreshnessPolicy.evaluate(snapshot.manifest,
+      now: now, maximumAge: _fixtureMaximumAge) == FuelObservationFreshness.freshCandidate;
   }
 
   @override
   Future<Result<FuelDraftCommitOutcome>> createDraft(
     WorkspaceTicket ticket, FuelDraftCreationRequest request,
+    {required FuelSnapshotReadToken? receipt}
   ) async {
     final target = request.original.target;
     if (!_current(ticket, target.partition)) return const Result.ok(FuelDraftCommitOutcome.denied);
     if (_pending != null) return const Result.ok(FuelDraftCommitOutcome.busy);
-    final receipt = _receipt;
-    if (receipt == null || receipt.identity != request.original) {
+    final pinned = _receipt;
+    if (pinned == null || !identical(receipt, pinned) || pinned.identity != request.original ||
+        _unconfirmedTargets.contains(target)) {
       return const Result.ok(FuelDraftCommitOutcome.invalidIntent);
     }
     return _commitDraft(ticket, target, (guard) async {
@@ -366,7 +515,7 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
       if (latest == null || latest.identity != request.original) {
         return FuelDraftCommitOutcome.invalidIntent;
       }
-      FuelFixtureStorage.requireEquivalent(receipt._snapshot, latest);
+      FuelFixtureStorage.requireEquivalent(pinned._snapshot, latest);
       final prior = await FuelDraftFixtureStorage.readCurrent(_db, target, guard);
       guard();
       if (prior != null) return FuelDraftCommitOutcome.alreadyExists;
@@ -378,18 +527,19 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
       await FuelDraftFixtureStorage.insertRoot(_db, history, guard);
       await _publishRevision(history, null, guard);
       return FuelDraftCommitOutcome.committedCurrent;
-    }, preflight: () => _freshOriginal(ticket, receipt._snapshot));
+    }, preflight: () => _freshOriginal(ticket, pinned._snapshot));
   }
 
   @override
   Future<Result<FuelDraftCommitOutcome>> changeDraft(
     WorkspaceTicket ticket, FuelRevisionStep step,
+    {required FuelDraftReadToken? receipt}
   ) async {
     final target = step.expected.draft.target;
     if (!_current(ticket, target.partition)) return const Result.ok(FuelDraftCommitOutcome.denied);
     if (_pending != null) return const Result.ok(FuelDraftCommitOutcome.busy);
-    final receipt = _draftReceipt;
-    if (receipt == null || receipt.revision != step.expected) {
+    final pinned = _draftReceipt;
+    if (pinned == null || !identical(receipt, pinned) || pinned.revision != step.expected) {
       return const Result.ok(FuelDraftCommitOutcome.staleRevision);
     }
     return _commitDraft(ticket, target, (guard) async {
@@ -400,7 +550,8 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
       if (prior == null || prior.current.identity != step.expected) {
         return FuelDraftCommitOutcome.staleRevision;
       }
-      FuelDraftFixtureStorage.requireEquivalent(receipt._history, prior);
+      FuelFixtureStorage.requireEquivalent(pinned._latest, latest);
+      FuelDraftFixtureStorage.requireEquivalent(pinned._history, prior);
       final FuelDraftHistory next;
       try {
         next = prior.apply(step);

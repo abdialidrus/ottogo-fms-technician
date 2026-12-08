@@ -4,6 +4,7 @@ import 'package:ottogo_fms_technician/core/storage/domain/store_lifecycle_models
 import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_draft.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_limits.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_ports.dart';
+import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_review.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_snapshot.dart';
 
 final anchor = DateTime.utc(2026, 1, 1, 0, 0, 0, 0, 123);
@@ -365,5 +366,49 @@ void main() {
     expect(() => FuelDraftCreationRequest(original: next,
       initial: revision(draftId(selected: target(calibration: 'other')), 'r0')),
       throwsArgumentError);
+  });
+
+  test('review comparison detects numeric tag, timestamp and active changes independently', () {
+    final h = history();
+    final next = snapshot(evidence: manifest(identity: snapshotId(id: 's2')),
+      selectedMaster: FuelCandidateMaster(id: 'c1', vehicleId: 'v1', nestedVehicleId: 'v1',
+        organizationId: 'org-a', active: true, vehicleActive: true, tankCapacityL: 120,
+        createdAt: anchor.add(const Duration(microseconds: 1))),
+      points: [
+        point('p1', mv: 1250.0),
+        FuelCandidatePoint(id: 'p2', calibrationId: 'c1', active: true,
+          createdAt: anchor.add(const Duration(microseconds: 1)),
+          measurement: FuelCandidateMeasurement(mv: 1250, liters: 12.5)),
+      ]);
+    final evidence = FuelDraftReviewEvidence.compare(h, next,
+      originalFreshness: FuelObservationFreshness.stale);
+    expect(evidence.masterDifferences, [FuelMasterDifference.createdAt]);
+    expect(evidence.pointDifferences.map((p) => p.pointId), ['p1', 'p2']);
+    expect(evidence.pointDifferences.map((p) => p.kind),
+      everyElement(FuelPointDifference.changed));
+    expect(evidence.verdict, FuelReviewVerdict.conflictingObservation);
+    expect(h.original.points['p2']!.active, isFalse);
+  });
+
+  test('review rejects cross-epoch comparison despite identical record IDs', () {
+    final h = history();
+    final next = snapshot(evidence: manifest(identity: snapshotId(
+      selected: target(scope: partition(epoch: 'epoch-b')), id: 's2')));
+    expect(() => FuelDraftReviewEvidence.compare(h, next,
+      originalFreshness: FuelObservationFreshness.freshCandidate), throwsArgumentError);
+  });
+
+  test('freshness policy requires explicit positive age, UTC and oldest observation', () {
+    final evidence = manifest(points: interval(through: anchor.add(const Duration(seconds: 1))));
+    FuelObservationFreshness at(DateTime now, Duration? maximumAge) =>
+      FuelObservationFreshnessPolicy.evaluate(evidence, now: now, maximumAge: maximumAge);
+    const age = Duration(seconds: 2);
+    expect(at(anchor, age), FuelObservationFreshness.unknown);
+    expect(at(anchor.add(const Duration(seconds: 1)).toLocal(), age),
+      FuelObservationFreshness.unknown);
+    expect(at(anchor.add(const Duration(seconds: 1)), null), FuelObservationFreshness.unknown);
+    expect(at(anchor.add(const Duration(seconds: 1)), Duration.zero), FuelObservationFreshness.unknown);
+    expect(at(anchor.add(const Duration(seconds: 1)), age), FuelObservationFreshness.freshCandidate);
+    expect(at(anchor.add(age), age), FuelObservationFreshness.stale);
   });
 }

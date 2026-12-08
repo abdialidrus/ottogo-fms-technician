@@ -47,13 +47,20 @@ enum FuelDraftCommitOutcome {
   committedCurrent, committedHidden, requiresReview,
 }
 
-/// Contract only. F must use the same serialized owner, durable-like local
-/// CAS/reconstruction and guarded receipts. No server mutation or dispatch.
+/// Untrusted caller-facing handle types. Concrete owner compares reference
+/// identity, not caller-implemented fields or equal IDs.
+abstract interface class FuelSnapshotReadToken {}
+abstract interface class FuelDraftReadToken {}
+
+/// Same serialized owner, local CAS/reconstruction and exact read handles.
+/// No server mutation or dispatch.
 abstract interface class SyntheticFuelDraftOwner {
   Future<Result<FuelDraftCommitOutcome>> createDraft(
     WorkspaceTicket ticket, FuelDraftCreationRequest request,
+    {required FuelSnapshotReadToken? receipt}
   );
   Future<Result<FuelDraftCommitOutcome>> changeDraft(
     WorkspaceTicket ticket, FuelRevisionStep step,
+    {required FuelDraftReadToken? receipt}
   );
 }

@@ -331,3 +331,6 @@ Private fixed A owner, exact target CAS/absence and generation nonreuse, prior/c
 
 ## Checkpoint 057F — M10.6F local draft persistence/recovery rehearsal authored
 Same private owner, fresh current original creation, typed revision CAS and retained intent/edit/ledger, full deterministic replay and semantic readback, draft pointer last, guarded metadata receipt and hidden commit recovery within open memory DB. 15 new Dart declarations NOT TESTED; 84 intended M10.6 Dart +2 CLI. See docs/FUEL_CALIBRATION_DRAFT_PERSISTENCE.md. Next M10.6G original/latest review and security. M10.2–M10.5 NOT ACCEPTED.
+
+## Checkpoint 057G — M10.6G conflict review and security authored
+Pinned original/latest/revision receipt, guarded working view and advisory comparison, exact caller receipt identity for create/change, per-target bounded failed-refresh uncertainty, shared clock and no rebase/dispatch. 13 new Dart declarations NOT TESTED; 97 intended M10.6 Dart +2 CLI. See docs/FUEL_CALIBRATION_CONFLICT_REVIEW.md. Next M10.6H acceptance review. M10.2–M10.5 NOT ACCEPTED.
