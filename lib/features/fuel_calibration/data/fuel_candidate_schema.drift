@@ -1,0 +1,222 @@
+-- M10.6C isolated synthetic memory schema v1. No operational migration.
+-- Explicit tagged mV; UTC microseconds; no authoritative server revision.
+
+CREATE TABLE fuel_fixture_identity (
+  singleton INTEGER NOT NULL PRIMARY KEY CHECK (singleton = 1),
+  store_id TEXT NOT NULL UNIQUE CHECK (store_id = 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'),
+  environment TEXT NOT NULL CHECK (environment = 'development'),
+  api_base TEXT NOT NULL CHECK (api_base = 'https://fuel-fixture.example.invalid/api/'),
+  account_id TEXT NOT NULL CHECK (account_id = 'synthetic-fuel-a'),
+  schema_version INTEGER NOT NULL CHECK (schema_version = 1)
+);
+
+CREATE TABLE fuel_workspace_partitions (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch),
+  FOREIGN KEY (store_id) REFERENCES fuel_fixture_identity (store_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE fuel_targets (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  vehicle_id TEXT NOT NULL CHECK ((typeof(vehicle_id) = 'text' AND length(CAST(vehicle_id AS BLOB)) BETWEEN 1 AND 128 AND length(vehicle_id) = length(CAST(vehicle_id AS BLOB)) AND vehicle_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND vehicle_id NOT IN ('.', '..'))),
+  calibration_id TEXT NOT NULL CHECK ((typeof(calibration_id) = 'text' AND length(CAST(calibration_id AS BLOB)) BETWEEN 1 AND 128 AND length(calibration_id) = length(CAST(calibration_id AS BLOB)) AND calibration_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND calibration_id NOT IN ('.', '..'))),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch) REFERENCES fuel_workspace_partitions (store_id, organization_id, group_id, entitlement_epoch) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE fuel_snapshots (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  vehicle_id TEXT NOT NULL CHECK ((typeof(vehicle_id) = 'text' AND length(CAST(vehicle_id AS BLOB)) BETWEEN 1 AND 128 AND length(vehicle_id) = length(CAST(vehicle_id AS BLOB)) AND vehicle_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND vehicle_id NOT IN ('.', '..'))),
+  calibration_id TEXT NOT NULL CHECK ((typeof(calibration_id) = 'text' AND length(CAST(calibration_id AS BLOB)) BETWEEN 1 AND 128 AND length(calibration_id) = length(CAST(calibration_id AS BLOB)) AND calibration_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND calibration_id NOT IN ('.', '..'))),
+  generation_id TEXT NOT NULL CHECK ((typeof(generation_id) = 'text' AND length(CAST(generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(generation_id) = length(CAST(generation_id AS BLOB)) AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..'))),
+  coverage TEXT NOT NULL CHECK (coverage = 'unverified'),
+  point_count INTEGER NOT NULL CHECK ((typeof(point_count) = 'integer' AND point_count BETWEEN 0 AND 10000)),
+  vehicle_from_us INTEGER NOT NULL CHECK ((typeof(vehicle_from_us) = 'integer' AND vehicle_from_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  vehicle_through_us INTEGER NOT NULL CHECK ((typeof(vehicle_through_us) = 'integer' AND vehicle_through_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  master_from_us INTEGER NOT NULL CHECK ((typeof(master_from_us) = 'integer' AND master_from_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  master_through_us INTEGER NOT NULL CHECK ((typeof(master_through_us) = 'integer' AND master_through_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  points_from_us INTEGER NOT NULL CHECK ((typeof(points_from_us) = 'integer' AND points_from_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  points_through_us INTEGER NOT NULL CHECK ((typeof(points_through_us) = 'integer' AND points_through_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  vehicle_active INTEGER NOT NULL CHECK ((typeof(vehicle_active) = 'integer' AND vehicle_active IN (0, 1))),
+  master_vehicle_active INTEGER NOT NULL CHECK ((typeof(master_vehicle_active) = 'integer' AND master_vehicle_active IN (0, 1))),
+  calibration_active INTEGER NOT NULL CHECK ((typeof(calibration_active) = 'integer' AND calibration_active IN (0, 1))),
+  tank_capacity_l REAL NOT NULL CHECK ((typeof(tank_capacity_l) IN ('real', 'integer') AND tank_capacity_l BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  created_at_us INTEGER NOT NULL CHECK ((typeof(created_at_us) = 'integer' AND created_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  plate_number TEXT CHECK (plate_number IS NULL OR (typeof(plate_number) = 'text' AND length(CAST(plate_number AS BLOB)) <= 1024)),
+  vehicle_name TEXT CHECK (vehicle_name IS NULL OR (typeof(vehicle_name) = 'text' AND length(CAST(vehicle_name AS BLOB)) <= 1024)),
+  CHECK (vehicle_from_us <= vehicle_through_us AND vehicle_through_us <= master_from_us AND master_from_us <= master_through_us AND master_through_us <= points_from_us AND points_from_us <= points_through_us),
+  CHECK (vehicle_active = master_vehicle_active),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id, vehicle_active, calibration_active),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id) REFERENCES fuel_targets (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE fuel_snapshot_groups (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  vehicle_id TEXT NOT NULL CHECK ((typeof(vehicle_id) = 'text' AND length(CAST(vehicle_id AS BLOB)) BETWEEN 1 AND 128 AND length(vehicle_id) = length(CAST(vehicle_id AS BLOB)) AND vehicle_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND vehicle_id NOT IN ('.', '..'))),
+  calibration_id TEXT NOT NULL CHECK ((typeof(calibration_id) = 'text' AND length(CAST(calibration_id AS BLOB)) BETWEEN 1 AND 128 AND length(calibration_id) = length(CAST(calibration_id AS BLOB)) AND calibration_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND calibration_id NOT IN ('.', '..'))),
+  generation_id TEXT NOT NULL CHECK ((typeof(generation_id) = 'text' AND length(CAST(generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(generation_id) = length(CAST(generation_id AS BLOB)) AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..'))),
+  member_group_id TEXT NOT NULL CHECK ((typeof(member_group_id) = 'text' AND length(CAST(member_group_id AS BLOB)) BETWEEN 1 AND 128 AND length(member_group_id) = length(CAST(member_group_id AS BLOB)) AND member_group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND member_group_id NOT IN ('.', '..'))),
+  position INTEGER NOT NULL CHECK ((typeof(position) = 'integer' AND position BETWEEN 0 AND 127)),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id, member_group_id),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id, position),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id) REFERENCES fuel_snapshots (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE fuel_snapshot_points (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  vehicle_id TEXT NOT NULL CHECK ((typeof(vehicle_id) = 'text' AND length(CAST(vehicle_id AS BLOB)) BETWEEN 1 AND 128 AND length(vehicle_id) = length(CAST(vehicle_id AS BLOB)) AND vehicle_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND vehicle_id NOT IN ('.', '..'))),
+  calibration_id TEXT NOT NULL CHECK ((typeof(calibration_id) = 'text' AND length(CAST(calibration_id AS BLOB)) BETWEEN 1 AND 128 AND length(calibration_id) = length(CAST(calibration_id AS BLOB)) AND calibration_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND calibration_id NOT IN ('.', '..'))),
+  generation_id TEXT NOT NULL CHECK ((typeof(generation_id) = 'text' AND length(CAST(generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(generation_id) = length(CAST(generation_id AS BLOB)) AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..'))),
+  point_id TEXT NOT NULL CHECK ((typeof(point_id) = 'text' AND length(CAST(point_id AS BLOB)) BETWEEN 1 AND 128 AND length(point_id) = length(CAST(point_id AS BLOB)) AND point_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND point_id NOT IN ('.', '..'))),
+  active INTEGER NOT NULL CHECK ((typeof(active) = 'integer' AND active IN (0, 1))),
+  created_at_us INTEGER NOT NULL CHECK ((typeof(created_at_us) = 'integer' AND created_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  mv_kind TEXT NOT NULL CHECK (mv_kind IN ('integer', 'binary64')),
+  mv_integer INTEGER CHECK (mv_integer IS NULL OR typeof(mv_integer) = 'integer'),
+  mv_binary64 REAL CHECK (mv_binary64 IS NULL OR (typeof(mv_binary64) IN ('real', 'integer') AND mv_binary64 BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  liters REAL NOT NULL CHECK ((typeof(liters) IN ('real', 'integer') AND liters BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  CHECK (((mv_kind = 'integer' AND mv_integer IS NOT NULL AND mv_binary64 IS NULL) OR (mv_kind = 'binary64' AND mv_integer IS NULL AND mv_binary64 IS NOT NULL))),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id, point_id),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id, point_id, active),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id) REFERENCES fuel_snapshots (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE active_fuel_snapshots (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  vehicle_id TEXT NOT NULL CHECK ((typeof(vehicle_id) = 'text' AND length(CAST(vehicle_id AS BLOB)) BETWEEN 1 AND 128 AND length(vehicle_id) = length(CAST(vehicle_id AS BLOB)) AND vehicle_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND vehicle_id NOT IN ('.', '..'))),
+  calibration_id TEXT NOT NULL CHECK ((typeof(calibration_id) = 'text' AND length(CAST(calibration_id AS BLOB)) BETWEEN 1 AND 128 AND length(calibration_id) = length(CAST(calibration_id AS BLOB)) AND calibration_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND calibration_id NOT IN ('.', '..'))),
+  generation_id TEXT NOT NULL CHECK ((typeof(generation_id) = 'text' AND length(CAST(generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(generation_id) = length(CAST(generation_id AS BLOB)) AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..'))),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id) REFERENCES fuel_snapshots (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE fuel_drafts (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  vehicle_id TEXT NOT NULL CHECK ((typeof(vehicle_id) = 'text' AND length(CAST(vehicle_id AS BLOB)) BETWEEN 1 AND 128 AND length(vehicle_id) = length(CAST(vehicle_id AS BLOB)) AND vehicle_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND vehicle_id NOT IN ('.', '..'))),
+  calibration_id TEXT NOT NULL CHECK ((typeof(calibration_id) = 'text' AND length(CAST(calibration_id AS BLOB)) BETWEEN 1 AND 128 AND length(calibration_id) = length(CAST(calibration_id AS BLOB)) AND calibration_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND calibration_id NOT IN ('.', '..'))),
+  draft_id TEXT NOT NULL CHECK ((typeof(draft_id) = 'text' AND length(CAST(draft_id AS BLOB)) BETWEEN 1 AND 128 AND length(draft_id) = length(CAST(draft_id AS BLOB)) AND draft_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND draft_id NOT IN ('.', '..'))),
+  original_generation_id TEXT NOT NULL CHECK ((typeof(original_generation_id) = 'text' AND length(CAST(original_generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(original_generation_id) = length(CAST(original_generation_id AS BLOB)) AND original_generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND original_generation_id NOT IN ('.', '..'))),
+  original_vehicle_active INTEGER NOT NULL CHECK ((typeof(original_vehicle_active) = 'integer' AND original_vehicle_active = 1)),
+  original_calibration_active INTEGER NOT NULL CHECK ((typeof(original_calibration_active) = 'integer' AND original_calibration_active = 1)),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, original_generation_id, original_vehicle_active, original_calibration_active) REFERENCES fuel_snapshots (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id, vehicle_active, calibration_active) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE fuel_revisions (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  vehicle_id TEXT NOT NULL CHECK ((typeof(vehicle_id) = 'text' AND length(CAST(vehicle_id AS BLOB)) BETWEEN 1 AND 128 AND length(vehicle_id) = length(CAST(vehicle_id AS BLOB)) AND vehicle_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND vehicle_id NOT IN ('.', '..'))),
+  calibration_id TEXT NOT NULL CHECK ((typeof(calibration_id) = 'text' AND length(CAST(calibration_id AS BLOB)) BETWEEN 1 AND 128 AND length(calibration_id) = length(CAST(calibration_id AS BLOB)) AND calibration_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND calibration_id NOT IN ('.', '..'))),
+  draft_id TEXT NOT NULL CHECK ((typeof(draft_id) = 'text' AND length(CAST(draft_id AS BLOB)) BETWEEN 1 AND 128 AND length(draft_id) = length(CAST(draft_id AS BLOB)) AND draft_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND draft_id NOT IN ('.', '..'))),
+  original_generation_id TEXT NOT NULL CHECK ((typeof(original_generation_id) = 'text' AND length(CAST(original_generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(original_generation_id) = length(CAST(original_generation_id AS BLOB)) AND original_generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND original_generation_id NOT IN ('.', '..'))),
+  revision_id TEXT NOT NULL CHECK ((typeof(revision_id) = 'text' AND length(CAST(revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(revision_id) = length(CAST(revision_id AS BLOB)) AND revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND revision_id NOT IN ('.', '..'))),
+  ordinal INTEGER NOT NULL CHECK ((typeof(ordinal) = 'integer' AND ordinal BETWEEN 0 AND 255)),
+  previous_revision_id TEXT CHECK (previous_revision_id IS NULL OR (typeof(previous_revision_id) = 'text' AND length(CAST(previous_revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(previous_revision_id) = length(CAST(previous_revision_id AS BLOB)) AND previous_revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND previous_revision_id NOT IN ('.', '..'))),
+  previous_ordinal INTEGER CHECK (previous_ordinal IS NULL OR (typeof(previous_ordinal) = 'integer' AND previous_ordinal BETWEEN 0 AND 254)),
+  intent_kind TEXT NOT NULL CHECK (intent_kind IN ('initial', 'upsert', 'discard')),
+  local_id TEXT CHECK (local_id IS NULL OR (typeof(local_id) = 'text' AND length(CAST(local_id AS BLOB)) BETWEEN 1 AND 128 AND length(local_id) = length(CAST(local_id AS BLOB)) AND local_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND local_id NOT IN ('.', '..'))),
+  target_point_id TEXT CHECK (target_point_id IS NULL OR (typeof(target_point_id) = 'text' AND length(CAST(target_point_id AS BLOB)) BETWEEN 1 AND 128 AND length(target_point_id) = length(CAST(target_point_id AS BLOB)) AND target_point_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND target_point_id NOT IN ('.', '..'))),
+  target_active INTEGER CHECK (target_active IS NULL OR (typeof(target_active) = 'integer' AND target_active = 1)),
+  mv_kind TEXT CHECK (mv_kind IS NULL OR mv_kind IN ('integer', 'binary64')),
+  mv_integer INTEGER CHECK (mv_integer IS NULL OR typeof(mv_integer) = 'integer'),
+  mv_binary64 REAL CHECK (mv_binary64 IS NULL OR (typeof(mv_binary64) IN ('real', 'integer') AND mv_binary64 BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  liters REAL CHECK (liters IS NULL OR (typeof(liters) IN ('real', 'integer') AND liters BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  edit_count INTEGER NOT NULL CHECK ((typeof(edit_count) = 'integer' AND edit_count BETWEEN 0 AND 10000)),
+  used_count INTEGER NOT NULL CHECK ((typeof(used_count) = 'integer' AND used_count BETWEEN edit_count AND 10000)),
+  logical_bytes INTEGER NOT NULL CHECK ((typeof(logical_bytes) = 'integer' AND logical_bytes BETWEEN 1 AND 8388608)),
+  CHECK ((target_point_id IS NULL AND target_active IS NULL) OR (target_point_id IS NOT NULL AND target_active IS NOT NULL)),
+  CHECK ((mv_kind IS NULL AND mv_integer IS NULL AND mv_binary64 IS NULL AND liters IS NULL) OR (mv_kind IS NOT NULL AND liters IS NOT NULL AND ((mv_kind = 'integer' AND mv_integer IS NOT NULL AND mv_binary64 IS NULL) OR (mv_kind = 'binary64' AND mv_integer IS NULL AND mv_binary64 IS NOT NULL)))),
+  CHECK ((ordinal = 0 AND previous_revision_id IS NULL AND previous_ordinal IS NULL AND intent_kind = 'initial' AND local_id IS NULL AND target_point_id IS NULL AND mv_kind IS NULL AND edit_count = 0 AND used_count = 0) OR (ordinal > 0 AND previous_revision_id IS NOT NULL AND previous_ordinal IS NOT NULL AND previous_ordinal = ordinal - 1 AND previous_revision_id <> revision_id AND local_id IS NOT NULL AND ((intent_kind = 'upsert' AND mv_kind IS NOT NULL) OR (intent_kind = 'discard' AND target_point_id IS NULL AND mv_kind IS NULL)))),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, revision_id),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, ordinal),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, revision_id, ordinal),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id) REFERENCES fuel_drafts (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, previous_revision_id, previous_ordinal) REFERENCES fuel_revisions (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, revision_id, ordinal) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, original_generation_id, target_point_id, target_active) REFERENCES fuel_snapshot_points (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id, point_id, active) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE fuel_revision_used_ids (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  vehicle_id TEXT NOT NULL CHECK ((typeof(vehicle_id) = 'text' AND length(CAST(vehicle_id AS BLOB)) BETWEEN 1 AND 128 AND length(vehicle_id) = length(CAST(vehicle_id AS BLOB)) AND vehicle_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND vehicle_id NOT IN ('.', '..'))),
+  calibration_id TEXT NOT NULL CHECK ((typeof(calibration_id) = 'text' AND length(CAST(calibration_id AS BLOB)) BETWEEN 1 AND 128 AND length(calibration_id) = length(CAST(calibration_id AS BLOB)) AND calibration_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND calibration_id NOT IN ('.', '..'))),
+  draft_id TEXT NOT NULL CHECK ((typeof(draft_id) = 'text' AND length(CAST(draft_id AS BLOB)) BETWEEN 1 AND 128 AND length(draft_id) = length(CAST(draft_id AS BLOB)) AND draft_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND draft_id NOT IN ('.', '..'))),
+  original_generation_id TEXT NOT NULL CHECK ((typeof(original_generation_id) = 'text' AND length(CAST(original_generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(original_generation_id) = length(CAST(original_generation_id AS BLOB)) AND original_generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND original_generation_id NOT IN ('.', '..'))),
+  revision_id TEXT NOT NULL CHECK ((typeof(revision_id) = 'text' AND length(CAST(revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(revision_id) = length(CAST(revision_id AS BLOB)) AND revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND revision_id NOT IN ('.', '..'))),
+  local_id TEXT NOT NULL CHECK ((typeof(local_id) = 'text' AND length(CAST(local_id AS BLOB)) BETWEEN 1 AND 128 AND length(local_id) = length(CAST(local_id AS BLOB)) AND local_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND local_id NOT IN ('.', '..'))),
+  target_point_id TEXT CHECK (target_point_id IS NULL OR (typeof(target_point_id) = 'text' AND length(CAST(target_point_id AS BLOB)) BETWEEN 1 AND 128 AND length(target_point_id) = length(CAST(target_point_id AS BLOB)) AND target_point_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND target_point_id NOT IN ('.', '..'))),
+  target_active INTEGER CHECK (target_active IS NULL OR (typeof(target_active) = 'integer' AND target_active = 1)),
+  retired INTEGER NOT NULL CHECK ((typeof(retired) = 'integer' AND retired IN (0, 1))),
+  CHECK ((target_point_id IS NULL AND target_active IS NULL) OR (target_point_id IS NOT NULL AND target_active IS NOT NULL)),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, revision_id, local_id),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, revision_id, local_id, retired),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, revision_id) REFERENCES fuel_revisions (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, revision_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, original_generation_id, target_point_id, target_active) REFERENCES fuel_snapshot_points (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id, point_id, active) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE fuel_revision_edits (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  vehicle_id TEXT NOT NULL CHECK ((typeof(vehicle_id) = 'text' AND length(CAST(vehicle_id AS BLOB)) BETWEEN 1 AND 128 AND length(vehicle_id) = length(CAST(vehicle_id AS BLOB)) AND vehicle_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND vehicle_id NOT IN ('.', '..'))),
+  calibration_id TEXT NOT NULL CHECK ((typeof(calibration_id) = 'text' AND length(CAST(calibration_id AS BLOB)) BETWEEN 1 AND 128 AND length(calibration_id) = length(CAST(calibration_id AS BLOB)) AND calibration_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND calibration_id NOT IN ('.', '..'))),
+  draft_id TEXT NOT NULL CHECK ((typeof(draft_id) = 'text' AND length(CAST(draft_id AS BLOB)) BETWEEN 1 AND 128 AND length(draft_id) = length(CAST(draft_id AS BLOB)) AND draft_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND draft_id NOT IN ('.', '..'))),
+  original_generation_id TEXT NOT NULL CHECK ((typeof(original_generation_id) = 'text' AND length(CAST(original_generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(original_generation_id) = length(CAST(original_generation_id AS BLOB)) AND original_generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND original_generation_id NOT IN ('.', '..'))),
+  revision_id TEXT NOT NULL CHECK ((typeof(revision_id) = 'text' AND length(CAST(revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(revision_id) = length(CAST(revision_id AS BLOB)) AND revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND revision_id NOT IN ('.', '..'))),
+  local_id TEXT NOT NULL CHECK ((typeof(local_id) = 'text' AND length(CAST(local_id AS BLOB)) BETWEEN 1 AND 128 AND length(local_id) = length(CAST(local_id AS BLOB)) AND local_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND local_id NOT IN ('.', '..'))),
+  target_point_id TEXT CHECK (target_point_id IS NULL OR (typeof(target_point_id) = 'text' AND length(CAST(target_point_id AS BLOB)) BETWEEN 1 AND 128 AND length(target_point_id) = length(CAST(target_point_id AS BLOB)) AND target_point_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND target_point_id NOT IN ('.', '..'))),
+  target_active INTEGER CHECK (target_active IS NULL OR (typeof(target_active) = 'integer' AND target_active = 1)),
+  retired INTEGER NOT NULL CHECK ((typeof(retired) = 'integer' AND retired = 0)),
+  mv_kind TEXT NOT NULL CHECK (mv_kind IN ('integer', 'binary64')),
+  mv_integer INTEGER CHECK (mv_integer IS NULL OR typeof(mv_integer) = 'integer'),
+  mv_binary64 REAL CHECK (mv_binary64 IS NULL OR (typeof(mv_binary64) IN ('real', 'integer') AND mv_binary64 BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  liters REAL NOT NULL CHECK ((typeof(liters) IN ('real', 'integer') AND liters BETWEEN -1.7976931348623157e308 AND 1.7976931348623157e308)),
+  CHECK ((target_point_id IS NULL AND target_active IS NULL) OR (target_point_id IS NOT NULL AND target_active IS NOT NULL)),
+  CHECK (((mv_kind = 'integer' AND mv_integer IS NOT NULL AND mv_binary64 IS NULL) OR (mv_kind = 'binary64' AND mv_integer IS NULL AND mv_binary64 IS NOT NULL))),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, revision_id, local_id),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, revision_id, target_point_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, revision_id, local_id, retired) REFERENCES fuel_revision_used_ids (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, revision_id, local_id, retired) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, original_generation_id, target_point_id, target_active) REFERENCES fuel_snapshot_points (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, generation_id, point_id, active) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE active_fuel_revisions (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  vehicle_id TEXT NOT NULL CHECK ((typeof(vehicle_id) = 'text' AND length(CAST(vehicle_id AS BLOB)) BETWEEN 1 AND 128 AND length(vehicle_id) = length(CAST(vehicle_id AS BLOB)) AND vehicle_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND vehicle_id NOT IN ('.', '..'))),
+  calibration_id TEXT NOT NULL CHECK ((typeof(calibration_id) = 'text' AND length(CAST(calibration_id AS BLOB)) BETWEEN 1 AND 128 AND length(calibration_id) = length(CAST(calibration_id AS BLOB)) AND calibration_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND calibration_id NOT IN ('.', '..'))),
+  draft_id TEXT NOT NULL CHECK ((typeof(draft_id) = 'text' AND length(CAST(draft_id AS BLOB)) BETWEEN 1 AND 128 AND length(draft_id) = length(CAST(draft_id AS BLOB)) AND draft_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND draft_id NOT IN ('.', '..'))),
+  original_generation_id TEXT NOT NULL CHECK ((typeof(original_generation_id) = 'text' AND length(CAST(original_generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(original_generation_id) = length(CAST(original_generation_id AS BLOB)) AND original_generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND original_generation_id NOT IN ('.', '..'))),
+  revision_id TEXT NOT NULL CHECK ((typeof(revision_id) = 'text' AND length(CAST(revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(revision_id) = length(CAST(revision_id AS BLOB)) AND revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND revision_id NOT IN ('.', '..'))),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, revision_id) REFERENCES fuel_revisions (store_id, organization_id, group_id, entitlement_epoch, vehicle_id, calibration_id, draft_id, original_generation_id, revision_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+

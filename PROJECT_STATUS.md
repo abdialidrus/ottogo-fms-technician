@@ -319,3 +319,6 @@ Reconciled five Batch 07 contracts and actual read/draft sources. Proposed exact
 
 ## Checkpoint 057B — M10.6B fuel candidate snapshot/draft domain authored
 Exact fabricated partition/target/snapshot/draft/revision identity, finite tagged mV and lossless binary64 conversion, unverified dedicated points, immutable original and deterministic typed transitions/replay, retired-ID ledger, bounded history and owner ports. 18 new Dart declarations NOT TESTED. See docs/FUEL_CALIBRATION_CANDIDATE_CONTRACTS.md. Next M10.6C independent Drift memory schema. M10.2–M10.5 NOT ACCEPTED.
+
+## Checkpoint 057C — M10.6C fuel candidate Drift schema authored
+Twelve-table fixed A memory schema, tagged mV, exact target/snapshot/draft/revision relationships, original-active correction FK, predecessor ordinal, per-revision ledger and independent pointers. 12 new Dart +2 CLI declarations NOT TESTED; 30 intended M10.6 Dart. Required/protected actual fuel schema/generated output; generated absent. See docs/FUEL_CALIBRATION_SCHEMA_FOUNDATION.md. Next M10.6D fabricated snapshot staging. M10.2–M10.5 NOT ACCEPTED.

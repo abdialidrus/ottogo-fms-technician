@@ -27,3 +27,6 @@ Required/protected inputs now also include lib/features/master_data/data/master_
 
 ## Checkpoint 056C — inventory schema generation protection
 Required/protected inputs also include lib/features/inventory/data/inventory_candidate_schema.drift and inventory_candidate_database.g.dart. Review/commit actual generator outputs locally, never placeholders. Two new CLI regression methods cover missing generated output and generation drift. M10.2 and M10.4 protections retained. See INVENTORY_SCHEMA_FOUNDATION.md. NOT TESTED.
+
+## Checkpoint 057C — fuel calibration schema generation protection
+Required/protected inputs also include lib/features/fuel_calibration/data/fuel_candidate_schema.drift and fuel_candidate_database.g.dart. Actual generator output must be reviewed/committed locally; no placeholders. Two added CLI regression methods cover missing generated source and generator drift. Prior three schema protections retained. See FUEL_CALIBRATION_SCHEMA_FOUNDATION.md. NOT TESTED.
