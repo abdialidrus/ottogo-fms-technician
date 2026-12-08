@@ -50,12 +50,13 @@ enum FuelDraftProjectionStatus { denied, unavailableObservation, unknownFreshnes
 
 /// Minimal working-copy projection, not a dispatch or persistent recovery grant.
 final class FuelDraftView {
-  FuelDraftView._(FuelDraftHistory history)
+  FuelDraftView._(FuelDraftHistory history, this.evaluatedAt)
     : revision = history.current.identity, original = history.original.manifest,
       tankCapacityL = history.original.master.tankCapacityL,
       originalPoints = List.unmodifiable(history.original.points.values),
       edits = List.unmodifiable(history.current.edits.values);
   final FuelRevisionIdentity revision;
+  final DateTime evaluatedAt;
   final FuelSnapshotManifest original;
   final double tankCapacityL;
   final List<FuelCandidatePoint> originalPoints;
@@ -71,9 +72,10 @@ final class FuelDraftProjection {
 }
 
 final class FuelReviewProjection {
-  const FuelReviewProjection._(this.status, [this.evidence]);
+  const FuelReviewProjection._(this.status, [this.evidence, this.evaluatedAt]);
   final FuelDraftProjectionStatus status;
   final FuelDraftReviewEvidence? evidence;
+  final DateTime? evaluatedAt;
 }
 
 final class FuelSnapshotAudit {
@@ -385,7 +387,7 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
   /// Both observations were reconstructed together in one read transaction.
   /// Sample once, protect against reentrant clock callbacks, and never expose
   /// measurements or conflict evidence from a superseded receipt.
-  (FuelObservationFreshness, FuelObservationFreshness) _ages(
+  (FuelObservationFreshness, FuelObservationFreshness, DateTime) _ages(
     WorkspaceTicket ticket, FuelDraftReceipt receipt,
   ) {
     final now = _observe(ticket, receipt.identity.target.partition);
@@ -399,6 +401,7 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
         now: now, maximumAge: _fixtureMaximumAge),
       FuelObservationFreshnessPolicy.evaluate(receipt.latestManifest,
         now: now, maximumAge: _fixtureMaximumAge),
+      now,
     );
   }
 
@@ -416,7 +419,7 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
     _pending = settled;
     final partition = receipt.identity.target.partition;
     try {
-      final (original, latest) = _ages(ticket, receipt);
+      final (original, latest, evaluatedAt) = _ages(ticket, receipt);
       if (original == FuelObservationFreshness.unknown || latest == FuelObservationFreshness.unknown) {
         return const FuelDraftProjection._(FuelDraftProjectionStatus.unknownFreshness);
       }
@@ -424,7 +427,7 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
           latest != FuelObservationFreshness.freshCandidate) {
         return const FuelDraftProjection._(FuelDraftProjectionStatus.stale);
       }
-      final view = FuelDraftView._(receipt._history);
+      final view = FuelDraftView._(receipt._history, evaluatedAt);
       _guard(ticket, partition);
       return FuelDraftProjection._(FuelDraftProjectionStatus.observed, view);
     } on _Revoked {
@@ -458,7 +461,7 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
     _pending = settled;
     final partition = receipt.identity.target.partition;
     try {
-      final (original, latest) = _ages(ticket, receipt);
+      final (original, latest, evaluatedAt) = _ages(ticket, receipt);
       if (latest == FuelObservationFreshness.unknown) {
         return const FuelReviewProjection._(FuelDraftProjectionStatus.unknownFreshness);
       }
@@ -468,7 +471,7 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
       final evidence = FuelDraftReviewEvidence.compare(receipt._history, receipt._latest,
         originalFreshness: original);
       _guard(ticket, partition);
-      return FuelReviewProjection._(FuelDraftProjectionStatus.observed, evidence);
+      return FuelReviewProjection._(FuelDraftProjectionStatus.observed, evidence, evaluatedAt);
     } on _Revoked {
       return const FuelReviewProjection._(FuelDraftProjectionStatus.denied);
     } on _ClockUncertain {
@@ -512,8 +515,10 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
     return _commitDraft(ticket, target, (guard) async {
       final latest = await _readPinned(target, guard);
       guard();
+      // The exact live receipt was already checked under the exclusive
+      // owner. A changed persisted pointer now contradicts that receipt.
       if (latest == null || latest.identity != request.original) {
-        return FuelDraftCommitOutcome.invalidIntent;
+        FuelFixtureStorage.invalid();
       }
       FuelFixtureStorage.requireEquivalent(pinned._snapshot, latest);
       final prior = await FuelDraftFixtureStorage.readCurrent(_db, target, guard);
@@ -547,8 +552,10 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
       if (latest == null) FuelFixtureStorage.invalid();
       final prior = await FuelDraftFixtureStorage.readCurrent(_db, target, guard);
       guard();
+      // A stale caller was rejected before admission. A discrepancy here
+      // is an integrity fault, not an ordinary optimistic-CAS miss.
       if (prior == null || prior.current.identity != step.expected) {
-        return FuelDraftCommitOutcome.staleRevision;
+        FuelFixtureStorage.invalid();
       }
       FuelFixtureStorage.requireEquivalent(pinned._latest, latest);
       FuelDraftFixtureStorage.requireEquivalent(pinned._history, prior);
@@ -563,7 +570,7 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
     }, preflight: () {
       // A retained original may be old; local edits never imply current
       // server eligibility. Still reject an uncertain owner clock.
-      _observe(ticket, target.partition);
+      _ages(ticket, pinned);
       return true;
     });
   }

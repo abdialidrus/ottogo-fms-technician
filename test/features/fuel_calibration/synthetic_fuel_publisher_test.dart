@@ -158,6 +158,9 @@ FuelUpsertEdit correctEdit(String id, String point, {num liters = 15}) => FuelUp
   FuelLocalEdit.correction(id: FuelLocalEditId(id), targetPointId: point,
     measurement: FuelCandidateMeasurement(mv: 1250.25, liters: liters)));
 
+final class _FabricatedDraftToken implements FuelDraftReadToken {}
+final class _FabricatedSnapshotToken implements FuelSnapshotReadToken {}
+
 void main() {
   test('first publication reconstructs tagged points, ordered groups and metadata', () async {
     final f = _Fixture();
@@ -762,5 +765,55 @@ void main() {
     f.clock = null;
     f.ticket = f.publisher.activate(f.partition)!;
     expect(f.review(await f.draftReceipt()).status, FuelDraftProjectionStatus.observed);
+  });
+
+  test('review marks same generation as self observation and carries evaluation time', () async {
+    final f = _Fixture();
+    await f.startDraft();
+    final r = await f.draftReceipt();
+    final now = anchor.add(const Duration(seconds: 1));
+    f.clock = () => now;
+    final result = f.review(r);
+    expect(result.status, FuelDraftProjectionStatus.observed);
+    expect(result.evaluatedAt, now);
+    expect(result.evidence!.distinctGeneration, isFalse);
+    expect(result.evidence!.verdict, FuelReviewVerdict.manualReviewRequired);
+    expect(f.project(r).view!.evaluatedAt, now);
+    await f.publish('s2', previous: 's1');
+    final next = await f.draftReceipt();
+    expect(f.review(next).evidence!.distinctGeneration, isTrue);
+    expect(f.review(r).evaluatedAt, isNull);
+  });
+
+  test('mismatched refresh CAS withholds latest observation without losing draft', () async {
+    final f = _Fixture();
+    await f.startDraft();
+    final original = await f.draftReceipt();
+    await f.change(f.step(original, 'r1', appendEdit('l1')));
+    expect(await f.publish('s2'), FuelSnapshotPublicationOutcome.previousMismatch);
+    final retained = await f.draftReceipt();
+    expect(retained.revision.revisionId, 'r1');
+    expect(retained.editCount, 1);
+    expect(f.review(retained).status, FuelDraftProjectionStatus.unavailableObservation);
+    expect(f.review(retained).evaluatedAt, isNull);
+    expect(f.project(retained).view, isNull);
+    expect(await f.publish('s2', previous: 's1'), FuelSnapshotPublicationOutcome.committedCurrent);
+    expect(f.review(await f.draftReceipt()).status, FuelDraftProjectionStatus.observed);
+  });
+
+  test('fabricated tokens cannot replace current owner-issued receipt', () async {
+    final f = _Fixture();
+    await f.publish('s1');
+    final snapshot = await f.receipt();
+    expect((await f.publisher.createDraft(f.ticket, f.creation(), receipt: _FabricatedSnapshotToken())
+      as Ok<FuelDraftCommitOutcome>).value, FuelDraftCommitOutcome.invalidIntent);
+    expect(f.publisher.isCurrentReceipt(f.ticket, snapshot), isTrue);
+    await f.create();
+    final r = await f.draftReceipt();
+    final step = f.step(r, 'r1', appendEdit('l1'));
+    expect((await f.publisher.changeDraft(f.ticket, step, receipt: _FabricatedDraftToken())
+      as Ok<FuelDraftCommitOutcome>).value, FuelDraftCommitOutcome.staleRevision);
+    expect(f.publisher.isCurrentDraftReceipt(f.ticket, r), isTrue);
+    expect(await f.change(step), FuelDraftCommitOutcome.committedCurrent);
   });
 }

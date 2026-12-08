@@ -334,3 +334,6 @@ Same private owner, fresh current original creation, typed revision CAS and reta
 
 ## Checkpoint 057G — M10.6G conflict review and security authored
 Pinned original/latest/revision receipt, guarded working view and advisory comparison, exact caller receipt identity for create/change, per-target bounded failed-refresh uncertainty, shared clock and no rebase/dispatch. 13 new Dart declarations NOT TESTED; 97 intended M10.6 Dart +2 CLI. See docs/FUEL_CALIBRATION_CONFLICT_REVIEW.md. Next M10.6H acceptance review. M10.2–M10.5 NOT ACCEPTED.
+
+## Checkpoint 057H — M10.6 reviewed / NOT ACCEPTED
+A–H candidate authored/reviewed. Post-admission persisted pointer discrepancy now review-required, shared evaluation timestamp and distinct-generation indication, clock checks both pinned observations for edits; token/CAS/policy regression. Four new Dart declarations; 101 candidate +14 existing feature tests =115 intended, 2 prior CLI, NOT TESTED. See docs/FUEL_CALIBRATION_ACCEPTANCE_REVIEW.md. M10.2–M10.6 operational gates OPEN. Next M10.7A durable work records architecture and contract reconciliation only.

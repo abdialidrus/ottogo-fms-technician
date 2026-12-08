@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ottogo_fms_technician/core/session/domain/profile_entitlement_facts.dart';
+import 'package:ottogo_fms_technician/core/session/domain/session_ports.dart';
+import 'package:ottogo_fms_technician/core/session/domain/synthetic_entitlement_policy.dart';
 import 'package:ottogo_fms_technician/core/storage/domain/storage_identity.dart';
 import 'package:ottogo_fms_technician/core/storage/domain/store_lifecycle_models.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_draft.dart';
@@ -410,5 +413,34 @@ void main() {
     expect(at(anchor.add(const Duration(seconds: 1)), Duration.zero), FuelObservationFreshness.unknown);
     expect(at(anchor.add(const Duration(seconds: 1)), age), FuelObservationFreshness.freshCandidate);
     expect(at(anchor.add(age), age), FuelObservationFreshness.stale);
+  });
+
+  test('fuel fixture profile cannot grant operational or synthetic session operations', () {
+    final workspace = partition().workspace;
+    final facts = ProfileEntitlementFacts(
+      owner: workspace.owner, accountActive: true, firstLogin: false,
+      organizationId: workspace.organizationId, nestedOrganizationId: workspace.organizationId,
+      organizationActive: true, userType: 'SYNTHETIC_TECHNICIAN', orgRole: 'fixture',
+      modules: const [
+        ProfileModuleFact(key: 'fixture.vehicle.read', active: true, granted: true,
+          packageKey: 'fixture.inventory', action: 'read'),
+        ProfileModuleFact(key: 'fixture.gps.read', active: true, granted: true,
+          packageKey: 'fixture.inventory', action: 'read'),
+        ProfileModuleFact(key: 'fixture.fuel.read', active: true, granted: true,
+          packageKey: 'fixture.fuel', action: 'read'),
+        ProfileModuleFact(key: 'fixture.fuel.append', active: true, granted: true,
+          packageKey: 'fixture.fuel', action: 'write'),
+      ],
+      groups: [
+        ProfileGroupFact(id: workspace.groupId, organizationId: workspace.organizationId, active: true),
+      ],
+    );
+    for (final operation in TechnicianOperation.values) {
+      expect(OperationalEntitlementPolicy.evaluate(facts, workspace, operation),
+        EntitlementDecision.denied);
+      expect(SyntheticEntitlementPolicy.evaluate(facts, workspace, operation),
+        EntitlementDecision.denied);
+    }
+    expect(OfflineAdmissionPolicy.evaluate(), OfflineAdmission.disabled);
   });
 }

@@ -43,6 +43,8 @@ final class FuelDraftReviewEvidence {
   final FuelRevisionIdentity revision;
   final FuelSnapshotManifest original, latest;
   final FuelObservationFreshness originalFreshness;
+  /// Same-generation comparison is only a self-observation, not a new fetch.
+  bool get distinctGeneration => original.identity != latest.identity;
   final List<FuelMasterDifference> masterDifferences;
   final List<FuelObservedPointDifference> pointDifferences;
   FuelReviewVerdict get verdict =>
