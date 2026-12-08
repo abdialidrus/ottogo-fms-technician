@@ -337,3 +337,6 @@ Pinned original/latest/revision receipt, guarded working view and advisory compa
 
 ## Checkpoint 057H — M10.6 reviewed / NOT ACCEPTED
 A–H candidate authored/reviewed. Post-admission persisted pointer discrepancy now review-required, shared evaluation timestamp and distinct-generation indication, clock checks both pinned observations for edits; token/CAS/policy regression. Four new Dart declarations; 101 candidate +14 existing feature tests =115 intended, 2 prior CLI, NOT TESTED. See docs/FUEL_CALIBRATION_ACCEPTANCE_REVIEW.md. M10.2–M10.6 operational gates OPEN. Next M10.7A durable work records architecture and contract reconciliation only.
+
+## Checkpoint 058A — M10.7A durable work architecture authored
+Reconciled legacy WorkSession/WorkRepository/SQLite/editor and prior inventory/fuel/assignment/meter/document contracts. Proposed independent exact-owner work/revision IDs, typed pinned evidence, immutable local completion, bounded synthetic rehearsal and explicit no-outbox boundary. WR-A01–08 and prior operational gates OPEN. Docs only NOT TESTED. See docs/WORK_RECORD_STORAGE_ARCHITECTURE.md. Next M10.7B synthetic domain/ports.
