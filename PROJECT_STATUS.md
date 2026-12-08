@@ -340,3 +340,6 @@ A–H candidate authored/reviewed. Post-admission persisted pointer discrepancy 
 
 ## Checkpoint 058A — M10.7A durable work architecture authored
 Reconciled legacy WorkSession/WorkRepository/SQLite/editor and prior inventory/fuel/assignment/meter/document contracts. Proposed independent exact-owner work/revision IDs, typed pinned evidence, immutable local completion, bounded synthetic rehearsal and explicit no-outbox boundary. WR-A01–08 and prior operational gates OPEN. Docs only NOT TESTED. See docs/WORK_RECORD_STORAGE_ARCHITECTURE.md. Next M10.7B synthetic domain/ports.
+
+## Checkpoint 058B — M10.7B work candidate domain/ports authored
+Independent exact fixture owner/work/revision IDs, typed immutable evidence/payload, retained history and terminal local completion policy, bounded scalars/history and text-only owner edit ports. 19 new Dart declarations NOT TESTED. No store/DI/API/grant/outbox. See docs/WORK_RECORD_CANDIDATE_CONTRACTS.md. Next M10.7C independent Drift memory schema. M10.2–M10.6 NOT ACCEPTED.

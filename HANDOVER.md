@@ -306,3 +306,6 @@ Read docs/FUEL_CALIBRATION_ACCEPTANCE_REVIEW.md, WORK_SESSION_MIGRATION.md, OFFL
 
 ## Checkpoint 058A — M10.7A authored, M10.7B next
 Read docs/WORK_RECORD_STORAGE_ARCHITECTURE.md, WORK_SESSION_MIGRATION.md, OFFLINE_ARCHITECTURE_PLAN.md and prior acceptance reviews. Independent fabricated work identity/revision and kind-specific capture, pinned evidence/manual unknown separation, optional BAST only, local terminal completion distinct from dispatch. B pure Dart synthetic contracts/ports and bounded policy; no demo migration, operational persistence/grant/API, generated output or outbox. WR-A01–08 and M10.2–M10.6/ESA/DOC gates open; no tests/analyzer/build/codegen/CI/deployment.
+
+## Checkpoint 058B — M10.7B authored, M10.7C next
+Read docs/WORK_RECORD_CANDIDATE_CONTRACTS.md, WORK_RECORD_STORAGE_ARCHITECTURE.md and prior reviews. Five pure Dart domain files, exact synthetic partition/work/revision and immutable append-only evidence, provisional terminal completion, 256 revisions/8 MiB per work, 19 tests NOT TESTED. C independent fixed-A typed memory schema and actual generated-output protections; root/aggregate budget and owner/CAS/receipt enforcement later. No actual store/API/DI/grant/outbox or generated placeholders. WR-A and prior gates open.
