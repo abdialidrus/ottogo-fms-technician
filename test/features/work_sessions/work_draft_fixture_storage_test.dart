@@ -1,0 +1,179 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ottogo_fms_technician/core/storage/domain/storage_identity.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/data/work_candidate_database.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/data/work_draft_fixture_storage.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/data/work_fixture_codec.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/domain/work_candidate_evidence.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/domain/work_candidate_history.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/domain/work_candidate_identity.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/domain/work_candidate_payload.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/domain/work_capture_requests.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/domain/work_capture_source.dart';
+
+final anchor = DateTime.utc(2026, 1, 1, 0, 0, 0, 0, 123);
+WorkCandidatePartition partition({String epoch = 'epoch-a'}) {
+  final b = WorkCandidateDatabase.fixtureBinding;
+  return WorkCandidatePartition(binding: b, workspace: WorkspaceIdentity(
+    owner: b.owner, organizationId: 'org-a', groupId: 'group-a', epoch: epoch));
+}
+CandidateWorkHistory start({String work = 'w1', String epoch = 'epoch-a',
+    CandidateWorkPayload? payload}) => CandidateWorkHistory.start(
+  initial: CandidateWorkRevisionId(work: CandidateWorkId(partition: partition(epoch: epoch),
+    value: work), value: 'r0'), recordedAt: anchor,
+  payload: payload ?? InstallationWorkPayload(checklistVersion: 'fixture-installation-v1',
+    checklist: [WorkChecklistEntry(key: 'identity', answer: WorkChecklistAnswer.incomplete)],
+    placement: '  fixture\n\t'), evidence: []);
+CandidateWorkHistory save(CandidateWorkHistory h, String next,
+    {CandidateWorkPayload? payload, Iterable<WorkEvidence> evidence = const []}) =>
+    h.apply(SaveCandidateWork(expected: h.current.identity,
+      next: CandidateWorkRevisionId(work: h.identity, value: next),
+      recordedAt: anchor, payload: payload ?? h.current.payload, appendEvidence: evidence));
+List<WorkEvidence> catalog(CandidateWorkHistory h) {
+  final items = [for (final s in WorkFixtureSelection.values)
+    CapturePinnedWorkEvidence(evidenceId: s.name, selection: s)];
+  final command = CaptureCandidateWorkEvidence(expected: h.current.identity,
+    next: CandidateWorkRevisionId(work: h.identity, value: 'r1'), items: items);
+  return [for (final item in items) WorkFixtureCatalog.evidence(
+    WorkCaptureObservationRequest(command: command, item: item, observedAt: anchor)),
+    ManualWorkEvidence(partition: h.identity.partition, evidenceId: 'manual',
+      capturedAt: anchor, namespace: WorkManualNamespace.vehicleLabel, literal: '  fixture\n')];
+}
+
+void main() {
+  late WorkCandidateDatabase db;
+  void guard() {}
+  Future<void> publish(CandidateWorkHistory next, [CandidateWorkHistory? prior]) =>
+      db.transaction(() async {
+        await WorkDraftFixtureStorage.requireBinding(db, next.identity.partition, guard);
+        final actual = await WorkDraftFixtureStorage.readCurrent(db, next.identity, guard);
+        if (prior == null) {
+          expect(actual, isNull);
+          await WorkDraftFixtureStorage.insertRoot(db, next, guard);
+        } else {
+          WorkFixtureCodec.requireEquivalent(prior, actual!);
+        }
+        await WorkDraftFixtureStorage.insertRevision(db, next, guard);
+        final candidate = await WorkDraftFixtureStorage.reconstruct(db, next.identity, guard);
+        WorkFixtureCodec.requireEquivalent(next, candidate);
+        await WorkDraftFixtureStorage.switchPointer(db, next, prior?.current.identity, guard);
+      });
+
+  setUp(() {
+    db = WorkCandidateDatabase.syntheticMemory();
+    addTearDown(db.close);
+  });
+
+  test('all kind payloads round trip without normalization', () async {
+    final payloads = <CandidateWorkPayload>[
+      InstallationWorkPayload(checklistVersion: 'v1', checklist: [
+        WorkChecklistEntry(key: 'b', answer: WorkChecklistAnswer.notApplicable, reason: 'fixture'),
+        WorkChecklistEntry(key: 'a', answer: WorkChecklistAnswer.recorded)],
+        placement: '  fixture\n'),
+      MaintenanceWorkPayload(condition: '  condition\t'),
+      CalibrationWorkPayload(pendingVolume: '1,', pendingReading: ' ', pendingCapacity: '-'),
+    ];
+    for (var i = 0; i < payloads.length; i++) {
+      final h = start(work: 'w$i', payload: payloads[i]);
+      await publish(h);
+      WorkFixtureCodec.requireEquivalent(h,
+        (await WorkDraftFixtureStorage.readCurrent(db, h.identity, guard))!);
+    }
+  });
+
+  test('all evidence variants and tagged integer survive normalized storage', () async {
+    final h = start();
+    await publish(h);
+    final next = save(h, 'r1', evidence: catalog(h));
+    await publish(next, h);
+    final later = save(next, 'r2');
+    await publish(later, next);
+    final rebuilt = (await WorkDraftFixtureStorage.readCurrent(db, h.identity, guard))!;
+    WorkFixtureCodec.requireEquivalent(later, rebuilt);
+    expect(rebuilt.revisions.first.evidence, isEmpty);
+    final meter = rebuilt.current.evidence['odometer']! as MeterWorkEvidence;
+    expect(meter.value, isA<int>());
+    expect(meter.value, 9007199254740993);
+    expect(await db.customSelect('SELECT * FROM work_evidence').get(), hasLength(13));
+  });
+
+  test('scope isolation permits identical work ID across fixture epochs', () async {
+    final a = start(), b = start(epoch: 'epoch-b');
+    await publish(a);
+    await publish(b);
+    WorkFixtureCodec.requireEquivalent(a,
+      (await WorkDraftFixtureStorage.readCurrent(db, a.identity, guard))!);
+    WorkFixtureCodec.requireEquivalent(b,
+      (await WorkDraftFixtureStorage.readCurrent(db, b.identity, guard))!);
+  });
+
+  test('dangling root is not absence', () async {
+    final h = start();
+    await WorkDraftFixtureStorage.insertRoot(db, h, guard);
+    await expectLater(WorkDraftFixtureStorage.readCurrent(db, h.identity, guard),
+      throwsFormatException);
+  });
+
+  test('missing child payload and wrong declared bytes fail reconstruction', () async {
+    final h = start();
+    await publish(h);
+    await db.customStatement('UPDATE work_revisions SET logical_bytes = logical_bytes + 1');
+    await expectLater(WorkDraftFixtureStorage.reconstruct(db, h.identity, guard), throwsFormatException);
+    await db.customStatement('UPDATE work_revisions SET logical_bytes = logical_bytes - 1');
+    await db.customStatement('DELETE FROM work_revision_payloads');
+    await expectLater(WorkDraftFixtureStorage.reconstruct(db, h.identity, guard), throwsFormatException);
+  });
+
+  test('checklist position gaps fail semantic replay', () async {
+    final h = start();
+    await publish(h);
+    await db.customStatement('UPDATE work_revision_checklist SET position = 2');
+    await expectLater(WorkDraftFixtureStorage.reconstruct(db, h.identity, guard), throwsFormatException);
+  });
+
+  test('candidate cannot combine text changes and evidence capture', () async {
+    final h = start();
+    await publish(h);
+    final next = save(h, 'r1', payload: InstallationWorkPayload(checklistVersion: 'v2',
+      checklist: []), evidence: catalog(h));
+    await expectLater(db.transaction(() async {
+      await WorkDraftFixtureStorage.insertRevision(db, next, guard);
+      await WorkDraftFixtureStorage.reconstruct(db, h.identity, guard);
+    }), throwsFormatException);
+    WorkFixtureCodec.requireEquivalent(h,
+      (await WorkDraftFixtureStorage.readCurrent(db, h.identity, guard))!);
+  });
+
+  test('stale pointer CAS rolls back candidate and evidence', () async {
+    final h = start();
+    await publish(h);
+    final next = save(h, 'r1', evidence: catalog(h));
+    await publish(next, h);
+    final later = save(next, 'r2');
+    await expectLater(db.transaction(() async {
+      await WorkDraftFixtureStorage.insertRevision(db, later, guard);
+      // Simulate pointer discrepancy inside transaction.
+      await db.customStatement("UPDATE active_work_revisions SET revision_id = 'r0', ordinal = 0");
+      await WorkDraftFixtureStorage.switchPointer(db, later, next.current.identity, guard);
+    }), throwsFormatException);
+    WorkFixtureCodec.requireEquivalent(next,
+      (await WorkDraftFixtureStorage.readCurrent(db, h.identity, guard))!);
+  });
+
+  test('valid but altered prior text is detected by full-history equivalence', () async {
+    final h = start();
+    await publish(h);
+    await db.customStatement("UPDATE work_revision_payloads SET placement = '  fixturE\n\t'");
+    final changed = await WorkDraftFixtureStorage.readCurrent(db, h.identity, guard);
+    expect(() => WorkFixtureCodec.requireEquivalent(h, changed!), throwsFormatException);
+  });
+
+  test('failed guard after inserts rolls back all root and revision rows', () async {
+    final h = start();
+    await expectLater(db.transaction(() async {
+      await WorkDraftFixtureStorage.insertRoot(db, h, guard);
+      await WorkDraftFixtureStorage.insertRevision(db, h, guard);
+      throw StateError('fixture guard');
+    }), throwsStateError);
+    expect(await WorkDraftFixtureStorage.readCurrent(db, h.identity, guard), isNull);
+  });
+}

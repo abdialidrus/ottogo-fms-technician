@@ -349,3 +349,6 @@ Nine-table fixed-A memory schema, typed kind/evidence variants, exact draft ance
 
 ## Checkpoint 058D — M10.7D fabricated work evidence capture authored
 Closed fixture catalog and manual literal requests, exact response/variant validation, bounded append-only staged revision, ticket/current-history and busy/revoke/clock guards. 18 new Dart declarations NOT TESTED; 49 intended M10.7 Dart +2 CLI. See docs/WORK_RECORD_EVIDENCE_CAPTURE.md. Next M10.7E private memory draft owner and CAS/readback. M10.2–M10.6 NOT ACCEPTED.
+
+## Checkpoint 058E1 — M10.7E relational draft foundation authored (partial E)
+Typed codec and trusted transaction helper, bounded complete draft replay, normalized evidence introduction, exact prior/candidate semantic comparison and affected-row pointer CAS. 10 added Dart declarations NOT TESTED; 59 intended M10.7 Dart +2 CLI. See docs/WORK_RECORD_DRAFT_STORAGE.md. Next E2 private owner, receipts, budgets and lifecycle. M10.2–M10.6 NOT ACCEPTED.

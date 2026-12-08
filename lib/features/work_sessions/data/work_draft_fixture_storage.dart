@@ -1,0 +1,252 @@
+import 'package:drift/drift.dart';
+
+import '../domain/work_candidate_evidence.dart';
+import '../domain/work_candidate_history.dart';
+import '../domain/work_candidate_identity.dart';
+import 'work_candidate_database.dart';
+import 'work_fixture_codec.dart';
+
+/// Trusted fixture helper only. The future private owner must supply a
+/// serialized transaction and admission guard. No public operational API.
+abstract final class WorkDraftFixtureStorage {
+  static const _scopeColumns = ['store_id', 'organization_id', 'group_id', 'entitlement_epoch'];
+  static const _rootColumns = [..._scopeColumns, 'work_id'];
+  static const _scope = 'store_id = ? AND organization_id = ? AND group_id = ? AND entitlement_epoch = ?';
+  static const _root = '$_scope AND work_id = ?';
+  static const _revision = '$_root AND revision_id = ?';
+  static const _tables = ['work_roots', 'work_revisions', 'work_revision_payloads',
+    'work_revision_checklist', 'work_evidence', 'work_completion_markers', 'active_work_revisions'];
+
+  static Never _invalid() => WorkFixtureCodec.invalid();
+  static List<String> _scopeKey(WorkCandidatePartition p) => [
+    p.binding.storeId.value, p.workspace.organizationId, p.workspace.groupId, p.workspace.epoch,
+  ];
+  static List<String> _key(CandidateWorkId id) => [..._scopeKey(id.partition), id.value];
+  static Map<String, Object?> _rootFields(CandidateWorkId id) =>
+      Map<String, Object?>.fromIterables(_rootColumns, _key(id));
+
+  static Future<List<QueryRow>> _rows(WorkCandidateDatabase db, String table,
+      String predicate, List<String> key, int limit, void Function() guard,
+      {String? order}) async {
+    guard();
+    final rows = await db.customSelect('SELECT * FROM $table WHERE $predicate'
+      '${order == null ? '' : ' ORDER BY $order'} LIMIT ?',
+      variables: [...key.map(Variable<String>.new), Variable<int>(limit)]).get();
+    guard();
+    return rows;
+  }
+
+  static Future<void> _insert(WorkCandidateDatabase db, String table,
+      Map<String, Object?> row, void Function() guard) async {
+    guard();
+    await db.customStatement('INSERT INTO $table (${row.keys.join(', ')}) VALUES '
+      '(${List.filled(row.length, '?').join(', ')})', row.values.toList());
+    guard();
+  }
+
+  static Future<void> requireBinding(WorkCandidateDatabase db,
+      WorkCandidatePartition partition, void Function() guard) async {
+    guard();
+    final b = WorkCandidateDatabase.fixtureBinding;
+    if (partition.binding != b) _invalid();
+    final fk = await db.customSelect('PRAGMA foreign_keys').getSingle();
+    guard();
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
+    guard();
+    final sentinel = await db.customSelect('SELECT * FROM work_fixture_identity LIMIT 2').get();
+    guard();
+    if (sentinel.length != 1) _invalid();
+    WorkFixtureCodec.compare({'foreign_keys': 1}, fk.data);
+    WorkFixtureCodec.compare({'user_version': db.schemaVersion}, version.data);
+    WorkFixtureCodec.compare({'singleton': 1, 'store_id': b.storeId.value,
+      'environment': b.owner.environment.name, 'api_base': b.owner.apiBase.toString(),
+      'account_id': b.owner.accountId, 'schema_version': db.schemaVersion}, sentinel.single.data);
+    final violations = await db.customSelect(
+      'SELECT 1 AS violation FROM pragma_foreign_key_check LIMIT 1').get();
+    guard();
+    if (violations.isNotEmpty) _invalid();
+  }
+
+  static Future<void> requireAbsent(WorkCandidateDatabase db, CandidateWorkId id,
+      void Function() guard) async {
+    for (final table in _tables) {
+      if ((await _rows(db, table, _root, _key(id), 1, guard)).isNotEmpty) _invalid();
+    }
+  }
+
+  static Future<void> insertRoot(WorkCandidateDatabase db, CandidateWorkHistory h,
+      void Function() guard) async {
+    if (h.revisions.length != 1 || h.current.evidence.isNotEmpty ||
+        h.current.state != CandidateWorkState.draft) _invalid();
+    await requireAbsent(db, h.identity, guard);
+    guard();
+    await db.customStatement('INSERT INTO work_workspace_partitions '
+      '(store_id, organization_id, group_id, entitlement_epoch) VALUES (?, ?, ?, ?) '
+      'ON CONFLICT DO NOTHING', _scopeKey(h.identity.partition));
+    guard();
+    await _insert(db, 'work_roots', {..._rootFields(h.identity),
+      'kind': h.current.payload.kind.name}, guard);
+  }
+
+  /// Persist only the next draft revision and newly introduced evidence.
+  static Future<void> insertRevision(WorkCandidateDatabase db, CandidateWorkHistory h,
+      void Function() guard) async {
+    final r = h.current;
+    if (r.state != CandidateWorkState.draft) _invalid();
+    final root = _rootFields(h.identity);
+    final key = {...root, 'revision_id': r.identity.value};
+    await _insert(db, 'work_revisions', {...root, ...WorkFixtureCodec.revision(r)}, guard);
+    await _insert(db, 'work_revision_payloads', {...key, ...WorkFixtureCodec.payload(r.payload)}, guard);
+    final entries = WorkFixtureCodec.checklist(r.payload);
+    for (var i = 0; i < entries.length; i++) {
+      await _insert(db, 'work_revision_checklist',
+        {...key, ...WorkFixtureCodec.checklistRow(entries[i], i)}, guard);
+    }
+    final previous = r.ordinal == 0 ? null : h.revisions[r.ordinal - 1];
+    for (final entry in r.evidence.entries) {
+      if (previous?.evidence.containsKey(entry.key) ?? false) continue;
+      await _insert(db, 'work_evidence', {...root,
+        'introduced_revision_id': r.identity.value, 'introduced_ordinal': r.ordinal,
+        'introduced_state': 'draft', 'work_kind': r.payload.kind.name,
+        ...WorkFixtureCodec.evidence(entry.value)}, guard);
+    }
+  }
+
+  static Future<int> _count(WorkCandidateDatabase db, String table,
+      CandidateWorkId id, void Function() guard) async {
+    guard();
+    final row = await db.customSelect('SELECT COUNT(*) AS n FROM $table WHERE $_root',
+      variables: _key(id).map(Variable<String>.new).toList()).getSingle();
+    guard();
+    return WorkFixtureCodec.requiredValue<int>(row.data, 'n');
+  }
+
+  /// Rebuild every retained draft revision. Candidate reconstruction precedes
+  /// pointer switching. No terminal state is accepted until M10.7F.
+  static Future<CandidateWorkHistory> reconstruct(WorkCandidateDatabase db,
+      CandidateWorkId id, void Function() guard) async {
+    final key = _key(id), root = _rootFields(id);
+    final roots = await _rows(db, 'work_roots', _root, key, 2, guard);
+    if (roots.length != 1) _invalid();
+    WorkFixtureCodec.compare(root, roots.single.data);
+    final revisions = await _rows(db, 'work_revisions', _root, key,
+      WorkCandidateLimits.maxRevisions + 1, guard, order: 'ordinal');
+    if (revisions.isEmpty || revisions.length > WorkCandidateLimits.maxRevisions) _invalid();
+    final evidenceRows = await _rows(db, 'work_evidence', _root, key,
+      WorkCandidateLimits.maxEvidence + 1, guard, order: 'introduced_ordinal, evidence_id');
+    if (evidenceRows.length > WorkCandidateLimits.maxEvidence) _invalid();
+    var evidenceIndex = 0, checklistTotal = 0;
+    CandidateWorkHistory? history;
+    for (var i = 0; i < revisions.length; i++) {
+      guard();
+      final row = revisions[i].data;
+      WorkFixtureCodec.compare({...root, 'ordinal': i, 'state': 'draft'}, row);
+      final rid = CandidateWorkRevisionId(work: id,
+        value: WorkFixtureCodec.requiredValue<String>(row, 'revision_id'));
+      final rkey = [...key, rid.value];
+      final fields = {...root, 'revision_id': rid.value};
+      final payloads = await _rows(db, 'work_revision_payloads', _revision, rkey, 2, guard);
+      if (payloads.length != 1) _invalid();
+      WorkFixtureCodec.compare(fields, payloads.single.data);
+      final checklist = await _rows(db, 'work_revision_checklist', _revision, rkey,
+        WorkCandidateLimits.maxChecklist + 1, guard, order: 'position');
+      for (final c in checklist) {
+        WorkFixtureCodec.compare(fields, c.data);
+      }
+      checklistTotal += checklist.length;
+      final payload = WorkFixtureCodec.decodePayload(payloads.single.data,
+        checklist.map((r) => r.data).toList());
+      WorkFixtureCodec.compare({'kind': payload.kind.name}, roots.single.data);
+      final at = WorkFixtureCodec.time(row, 'recorded_at_us');
+      final additions = <WorkEvidence>[];
+      while (evidenceIndex < evidenceRows.length) {
+        final e = evidenceRows[evidenceIndex].data;
+        final ordinal = WorkFixtureCodec.requiredValue<int>(e, 'introduced_ordinal');
+        if (ordinal < i) _invalid();
+        if (ordinal > i) break;
+        WorkFixtureCodec.compare({...root, 'introduced_revision_id': rid.value,
+          'introduced_ordinal': i, 'introduced_state': 'draft',
+          'work_kind': payload.kind.name}, e);
+        final decoded = WorkFixtureCodec.decodeEvidence(id.partition, e);
+        if (decoded.capturedAt.isAfter(at) ||
+            (history != null && decoded.capturedAt.isBefore(history.current.recordedAt))) _invalid();
+        additions.add(decoded);
+        evidenceIndex++;
+      }
+      // Create port cannot introduce evidence at ordinal zero.
+      if (i == 0 && additions.isNotEmpty) _invalid();
+      final prior = history;
+      history = prior == null
+          ? CandidateWorkHistory.start(initial: rid, recordedAt: at, payload: payload, evidence: additions)
+          : prior.apply(SaveCandidateWork(expected: prior.current.identity, next: rid,
+            recordedAt: at, payload: payload, appendEvidence: additions));
+      // Capture is a separate command; it cannot simultaneously edit text.
+      if (prior != null && additions.isNotEmpty) {
+        WorkFixtureCodec.compare(WorkFixtureCodec.payload(prior.current.payload),
+          WorkFixtureCodec.payload(payload));
+        final a = WorkFixtureCodec.checklist(prior.current.payload);
+        final b = WorkFixtureCodec.checklist(payload);
+        if (a.length != b.length) _invalid();
+        for (var j = 0; j < a.length; j++) {
+          WorkFixtureCodec.compare(WorkFixtureCodec.checklistRow(a[j], j),
+            WorkFixtureCodec.checklistRow(b[j], j));
+        }
+      }
+      WorkFixtureCodec.compare(WorkFixtureCodec.revision(history.current), row);
+    }
+    if (evidenceIndex != evidenceRows.length) _invalid();
+    for (final e in {'work_revisions': revisions.length,
+      'work_revision_payloads': revisions.length, 'work_revision_checklist': checklistTotal,
+      'work_evidence': evidenceRows.length, 'work_completion_markers': 0}.entries) {
+      if (await _count(db, e.key, id, guard) != e.value) _invalid();
+    }
+    guard();
+    return history!;
+  }
+
+  static Map<String, Object?> _pointer(CandidateWorkHistory h) => {
+    ..._rootFields(h.identity), 'revision_id': h.current.identity.value,
+    'ordinal': h.current.ordinal, 'state': 'draft', 'completion_revision_id': null,
+  };
+
+  static Future<CandidateWorkHistory?> readCurrent(WorkCandidateDatabase db,
+      CandidateWorkId id, void Function() guard) async {
+    final rows = await _rows(db, 'active_work_revisions', _root, _key(id), 2, guard);
+    if (rows.isEmpty) {
+      await requireAbsent(db, id, guard);
+      return null;
+    }
+    if (rows.length != 1) _invalid();
+    final h = await reconstruct(db, id, guard);
+    WorkFixtureCodec.compare(_pointer(h), rows.single.data);
+    guard();
+    return h;
+  }
+
+  /// Compare exact prior identity/ordinal/state, publish pointer last, and
+  /// check affected row count. Caller must have reconstructed prior state.
+  static Future<void> switchPointer(WorkCandidateDatabase db,
+      CandidateWorkHistory next, CandidateWorkRevisionId? expected,
+      void Function() guard) async {
+    final r = next.current;
+    if (r.state != CandidateWorkState.draft || r.predecessor != expected) _invalid();
+    if (expected == null) {
+      if (r.ordinal != 0) _invalid();
+      await _insert(db, 'active_work_revisions', _pointer(next), guard);
+    } else {
+      guard();
+      final changed = await db.customUpdate('UPDATE active_work_revisions SET revision_id = ?, '
+        'ordinal = ? WHERE $_root AND revision_id = ? AND ordinal = ? '
+        "AND state = 'draft' AND completion_revision_id IS NULL",
+        variables: [Variable<String>(r.identity.value), Variable<int>(r.ordinal),
+          ..._key(next.identity).map(Variable<String>.new), Variable<String>(expected.value),
+          Variable<int>(r.ordinal - 1)]);
+      guard();
+      if (changed != 1) _invalid();
+    }
+    final rows = await _rows(db, 'active_work_revisions', _root, _key(next.identity), 2, guard);
+    if (rows.length != 1) _invalid();
+    WorkFixtureCodec.compare(_pointer(next), rows.single.data);
+    guard();
+  }
+}
