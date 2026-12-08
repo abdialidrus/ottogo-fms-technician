@@ -343,3 +343,6 @@ Reconciled legacy WorkSession/WorkRepository/SQLite/editor and prior inventory/f
 
 ## Checkpoint 058B — M10.7B work candidate domain/ports authored
 Independent exact fixture owner/work/revision IDs, typed immutable evidence/payload, retained history and terminal local completion policy, bounded scalars/history and text-only owner edit ports. 19 new Dart declarations NOT TESTED. No store/DI/API/grant/outbox. See docs/WORK_RECORD_CANDIDATE_CONTRACTS.md. Next M10.7C independent Drift memory schema. M10.2–M10.6 NOT ACCEPTED.
+
+## Checkpoint 058C — M10.7C work candidate Drift schema authored
+Nine-table fixed-A memory schema, typed kind/evidence variants, exact draft ancestry and introduction, completion marker and per-work pointer. 12 new Dart +2 CLI declarations NOT TESTED; 31 intended M10.7 Dart. Required/protected actual work schema/generated pair; generated absent. See docs/WORK_RECORD_SCHEMA_FOUNDATION.md. Next M10.7D fabricated evidence capture. M10.2–M10.6 NOT ACCEPTED.

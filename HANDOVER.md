@@ -309,3 +309,6 @@ Read docs/WORK_RECORD_STORAGE_ARCHITECTURE.md, WORK_SESSION_MIGRATION.md, OFFLIN
 
 ## Checkpoint 058B — M10.7B authored, M10.7C next
 Read docs/WORK_RECORD_CANDIDATE_CONTRACTS.md, WORK_RECORD_STORAGE_ARCHITECTURE.md and prior reviews. Five pure Dart domain files, exact synthetic partition/work/revision and immutable append-only evidence, provisional terminal completion, 256 revisions/8 MiB per work, 19 tests NOT TESTED. C independent fixed-A typed memory schema and actual generated-output protections; root/aggregate budget and owner/CAS/receipt enforcement later. No actual store/API/DI/grant/outbox or generated placeholders. WR-A and prior gates open.
+
+## Checkpoint 058C — M10.7C authored, M10.7D next
+Read docs/WORK_RECORD_SCHEMA_FOUNDATION.md, WORK_RECORD_CANDIDATE_CONTRACTS.md, WORK_RECORD_STORAGE_ARCHITECTURE.md and prior reviews. Nine-table independent fixed-A memory schema, typed null shapes, draft-only predecessor/introduction, exact terminal marker/pointer. 12 added Dart +2 CLI, 31 intended M10.7 Dart NOT TESTED. Actual work_candidate_database.g.dart absent; required/protected. D fabricated evidence requests/staging; E/F enforce reconstruction, immutable history, counts, time, CAS, budgets and completion transaction. No real store/API/DI/grant/outbox or generated placeholders. WR-A and prior gates open.

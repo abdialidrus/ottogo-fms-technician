@@ -29,6 +29,8 @@ if args == ['dart','run','build_runner','build'] and os.environ.get('FMS_FIXTURE
     Path('lib/features/inventory/data/inventory_candidate_database.g.dart').write_text('changed synthetic inventory drift')
 if args == ['dart','run','build_runner','build'] and os.environ.get('FMS_FIXTURE_DRIFT_FUEL'):
     Path('lib/features/fuel_calibration/data/fuel_candidate_database.g.dart').write_text('changed synthetic fuel drift')
+if args == ['dart','run','build_runner','build'] and os.environ.get('FMS_FIXTURE_DRIFT_WORK'):
+    Path('lib/features/work_sessions/data/work_candidate_database.g.dart').write_text('changed synthetic work drift')
 if args == ['flutter','test','--coverage']:
     Path('coverage/lcov.info').write_text('SF:lib/main.dart\\nDA:1,1\\nLF:1\\nLH:1\\nend_of_record\\n')
 """
@@ -65,6 +67,8 @@ class CliFixtures(unittest.TestCase):
             "lib/features/inventory/data/inventory_candidate_database.g.dart": "synthetic generated inventory drift",
             "lib/features/fuel_calibration/data/fuel_candidate_schema.drift": "synthetic fuel schema",
             "lib/features/fuel_calibration/data/fuel_candidate_database.g.dart": "synthetic generated fuel drift",
+            "lib/features/work_sessions/data/work_candidate_schema.drift": "synthetic work schema",
+            "lib/features/work_sessions/data/work_candidate_database.g.dart": "synthetic generated work drift",
             "lib/main.dart": "void main() {}\n",
             ".gitignore": ".fvm/\ncoverage/\n__pycache__/\n",
         }
@@ -84,7 +88,7 @@ class CliFixtures(unittest.TestCase):
         self.log = self.outer / "commands.jsonl"
         self.env = dict(os.environ, PATH=str(fake) + os.pathsep + os.environ["PATH"],
                         FMS_FIXTURE_LOG=str(self.log), PYTHONDONTWRITEBYTECODE="1")
-        for key in ("FMS_FIXTURE_FAIL", "FMS_FIXTURE_DRIFT", "FMS_FIXTURE_DRIFT_SCHEMA", "FMS_FIXTURE_DRIFT_MASTER", "FMS_FIXTURE_DRIFT_INVENTORY", "FMS_FIXTURE_DRIFT_FUEL"):
+        for key in ("FMS_FIXTURE_FAIL", "FMS_FIXTURE_DRIFT", "FMS_FIXTURE_DRIFT_SCHEMA", "FMS_FIXTURE_DRIFT_MASTER", "FMS_FIXTURE_DRIFT_INVENTORY", "FMS_FIXTURE_DRIFT_FUEL", "FMS_FIXTURE_DRIFT_WORK"):
             self.env.pop(key, None)
         # Isolate Git identity/config and never write global configuration.
         for key in list(self.env):
@@ -218,6 +222,23 @@ class CliFixtures(unittest.TestCase):
         self.assertEqual(
             (self.root / "lib/features/fuel_calibration/data/fuel_candidate_database.g.dart").read_text(),
             "changed synthetic fuel drift")
+        self.assertIn("Protected drift", result.stderr)
+
+    def test_missing_generated_work_drift_blocks_before_sdk(self):
+        (self.root / "lib/features/work_sessions/data/work_candidate_database.g.dart").unlink()
+        result = self.invoke()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.commands(), [])
+        self.assertIn("work_candidate_database.g.dart", result.stderr)
+
+    def test_work_generator_change_stops_before_format(self):
+        result = self.invoke(extra={"FMS_FIXTURE_DRIFT_WORK": "1"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.commands()[-1]["args"],
+                         ["dart", "run", "build_runner", "build"])
+        self.assertEqual(
+            (self.root / "lib/features/work_sessions/data/work_candidate_database.g.dart").read_text(),
+            "changed synthetic work drift")
         self.assertIn("Protected drift", result.stderr)
 
 

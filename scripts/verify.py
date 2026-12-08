@@ -21,6 +21,7 @@ PROTECTED = (
     "lib/features/master_data/data/master_bundle_schema.drift", "lib/features/master_data/data/master_bundle_database.g.dart",
     "lib/features/inventory/data/inventory_candidate_schema.drift", "lib/features/inventory/data/inventory_candidate_database.g.dart",
     "lib/features/fuel_calibration/data/fuel_candidate_schema.drift", "lib/features/fuel_calibration/data/fuel_candidate_database.g.dart",
+    "lib/features/work_sessions/data/work_candidate_schema.drift", "lib/features/work_sessions/data/work_candidate_database.g.dart",
 )
 REQUIRED = (
     ".fvmrc", "pubspec.yaml", "pubspec.lock", "analysis_options.yaml",
@@ -33,6 +34,7 @@ REQUIRED = (
     "lib/features/master_data/data/master_bundle_schema.drift", "lib/features/master_data/data/master_bundle_database.g.dart",
     "lib/features/inventory/data/inventory_candidate_schema.drift", "lib/features/inventory/data/inventory_candidate_database.g.dart",
     "lib/features/fuel_calibration/data/fuel_candidate_schema.drift", "lib/features/fuel_calibration/data/fuel_candidate_database.g.dart",
+    "lib/features/work_sessions/data/work_candidate_schema.drift", "lib/features/work_sessions/data/work_candidate_database.g.dart",
 )
 
 

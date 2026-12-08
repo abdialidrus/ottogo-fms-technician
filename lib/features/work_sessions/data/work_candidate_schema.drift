@@ -1,0 +1,187 @@
+-- M10.7C isolated synthetic work schema v1. No operational migration.
+-- Typed local revisions, UTC microseconds, no outbox or server status.
+
+CREATE TABLE work_fixture_identity (
+  singleton INTEGER NOT NULL PRIMARY KEY CHECK (singleton = 1),
+  store_id TEXT NOT NULL UNIQUE CHECK (store_id = '12121212121212121212121212121212'),
+  environment TEXT NOT NULL CHECK (environment = 'development'),
+  api_base TEXT NOT NULL CHECK (api_base = 'https://work-fixture.example.invalid/api/'),
+  account_id TEXT NOT NULL CHECK (account_id = 'synthetic-work-a'),
+  schema_version INTEGER NOT NULL CHECK (schema_version = 1)
+);
+
+CREATE TABLE work_workspace_partitions (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch),
+  FOREIGN KEY (store_id) REFERENCES work_fixture_identity (store_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE work_roots (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  work_id TEXT NOT NULL CHECK ((typeof(work_id) = 'text' AND length(CAST(work_id AS BLOB)) BETWEEN 1 AND 128 AND length(work_id) = length(CAST(work_id AS BLOB)) AND work_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND work_id NOT IN ('.', '..'))),
+  kind TEXT NOT NULL CHECK ((kind IN ('installation', 'maintenance', 'calibration'))),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, work_id),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, work_id, kind),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch) REFERENCES work_workspace_partitions (store_id, organization_id, group_id, entitlement_epoch) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE work_revisions (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  work_id TEXT NOT NULL CHECK ((typeof(work_id) = 'text' AND length(CAST(work_id AS BLOB)) BETWEEN 1 AND 128 AND length(work_id) = length(CAST(work_id AS BLOB)) AND work_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND work_id NOT IN ('.', '..'))),
+  revision_id TEXT NOT NULL CHECK ((typeof(revision_id) = 'text' AND length(CAST(revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(revision_id) = length(CAST(revision_id AS BLOB)) AND revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND revision_id NOT IN ('.', '..'))),
+  kind TEXT NOT NULL CHECK ((kind IN ('installation', 'maintenance', 'calibration'))),
+  ordinal INTEGER NOT NULL CHECK ((typeof(ordinal) = 'integer' AND ordinal BETWEEN 0 AND 255)),
+  state TEXT NOT NULL CHECK ((state IN ('draft', 'completedLocally'))),
+  recorded_at_us INTEGER NOT NULL CHECK ((typeof(recorded_at_us) = 'integer' AND recorded_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  previous_revision_id TEXT CHECK (previous_revision_id IS NULL OR (typeof(previous_revision_id) = 'text' AND length(CAST(previous_revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(previous_revision_id) = length(CAST(previous_revision_id AS BLOB)) AND previous_revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND previous_revision_id NOT IN ('.', '..'))),
+  previous_ordinal INTEGER CHECK (previous_ordinal IS NULL OR (typeof(previous_ordinal) = 'integer' AND previous_ordinal BETWEEN 0 AND 254)),
+  previous_state TEXT CHECK (previous_state IS NULL OR (previous_state IN ('draft'))),
+  checklist_count INTEGER NOT NULL CHECK ((typeof(checklist_count) = 'integer' AND checklist_count BETWEEN 0 AND 32)),
+  evidence_count INTEGER NOT NULL CHECK ((typeof(evidence_count) = 'integer' AND evidence_count BETWEEN 0 AND 32)),
+  logical_bytes INTEGER NOT NULL CHECK ((typeof(logical_bytes) = 'integer' AND logical_bytes BETWEEN 1 AND 8388608)),
+  CHECK ((ordinal = 0 AND previous_revision_id IS NULL AND previous_ordinal IS NULL AND previous_state IS NULL AND state = 'draft') OR (ordinal > 0 AND previous_revision_id IS NOT NULL AND previous_ordinal IS NOT NULL AND previous_state IS NOT NULL AND previous_ordinal = ordinal - 1 AND previous_revision_id <> revision_id)),
+  CHECK (kind = 'installation' OR checklist_count = 0),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, work_id, ordinal),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, ordinal, state),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, kind),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, ordinal, kind, state),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, previous_revision_id, previous_ordinal, state, recorded_at_us),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, work_id, kind) REFERENCES work_roots (store_id, organization_id, group_id, entitlement_epoch, work_id, kind) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, work_id, previous_revision_id, previous_ordinal, previous_state) REFERENCES work_revisions (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, ordinal, state) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE work_revision_payloads (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  work_id TEXT NOT NULL CHECK ((typeof(work_id) = 'text' AND length(CAST(work_id AS BLOB)) BETWEEN 1 AND 128 AND length(work_id) = length(CAST(work_id AS BLOB)) AND work_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND work_id NOT IN ('.', '..'))),
+  revision_id TEXT NOT NULL CHECK ((typeof(revision_id) = 'text' AND length(CAST(revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(revision_id) = length(CAST(revision_id AS BLOB)) AND revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND revision_id NOT IN ('.', '..'))),
+  kind TEXT NOT NULL CHECK ((kind IN ('installation', 'maintenance', 'calibration'))),
+  checklist_version TEXT CHECK (checklist_version IS NULL OR (typeof(checklist_version) = 'text' AND length(CAST(checklist_version AS BLOB)) BETWEEN 1 AND 128 AND length(checklist_version) = length(CAST(checklist_version AS BLOB)) AND checklist_version NOT GLOB '*[^A-Za-z0-9._~-]*' AND checklist_version NOT IN ('.', '..'))),
+  placement TEXT CHECK (placement IS NULL OR (typeof(placement) = 'text' AND length(CAST(placement AS BLOB)) <= 4096 AND instr(placement, char(0)) = 0)),
+  connections TEXT CHECK (connections IS NULL OR (typeof(connections) = 'text' AND length(CAST(connections AS BLOB)) <= 4096 AND instr(connections, char(0)) = 0)),
+  installation_notes TEXT CHECK (installation_notes IS NULL OR (typeof(installation_notes) = 'text' AND length(CAST(installation_notes AS BLOB)) <= 4096 AND instr(installation_notes, char(0)) = 0)),
+  external_documentation TEXT CHECK (external_documentation IS NULL OR (typeof(external_documentation) = 'text' AND length(CAST(external_documentation AS BLOB)) <= 4096 AND instr(external_documentation, char(0)) = 0)),
+  maintenance_category TEXT CHECK (maintenance_category IS NULL OR (maintenance_category IN ('inspection', 'troubleshooting', 'replacement', 'sensor', 'other'))),
+  condition_notes TEXT CHECK (condition_notes IS NULL OR (typeof(condition_notes) = 'text' AND length(CAST(condition_notes AS BLOB)) <= 4096 AND instr(condition_notes, char(0)) = 0)),
+  actions_notes TEXT CHECK (actions_notes IS NULL OR (typeof(actions_notes) = 'text' AND length(CAST(actions_notes AS BLOB)) <= 4096 AND instr(actions_notes, char(0)) = 0)),
+  result_notes TEXT CHECK (result_notes IS NULL OR (typeof(result_notes) = 'text' AND length(CAST(result_notes AS BLOB)) <= 4096 AND instr(result_notes, char(0)) = 0)),
+  calibration_notes TEXT CHECK (calibration_notes IS NULL OR (typeof(calibration_notes) = 'text' AND length(CAST(calibration_notes AS BLOB)) <= 4096 AND instr(calibration_notes, char(0)) = 0)),
+  pending_volume TEXT CHECK (pending_volume IS NULL OR (typeof(pending_volume) = 'text' AND length(CAST(pending_volume AS BLOB)) <= 4096 AND instr(pending_volume, char(0)) = 0)),
+  pending_reading TEXT CHECK (pending_reading IS NULL OR (typeof(pending_reading) = 'text' AND length(CAST(pending_reading AS BLOB)) <= 4096 AND instr(pending_reading, char(0)) = 0)),
+  pending_capacity TEXT CHECK (pending_capacity IS NULL OR (typeof(pending_capacity) = 'text' AND length(CAST(pending_capacity AS BLOB)) <= 4096 AND instr(pending_capacity, char(0)) = 0)),
+  CHECK ((kind = 'installation' AND checklist_version IS NOT NULL AND placement IS NOT NULL AND connections IS NOT NULL AND installation_notes IS NOT NULL AND external_documentation IS NOT NULL AND maintenance_category IS NULL AND condition_notes IS NULL AND actions_notes IS NULL AND result_notes IS NULL AND calibration_notes IS NULL AND pending_volume IS NULL AND pending_reading IS NULL AND pending_capacity IS NULL) OR (kind = 'maintenance' AND condition_notes IS NOT NULL AND actions_notes IS NOT NULL AND result_notes IS NOT NULL AND checklist_version IS NULL AND placement IS NULL AND connections IS NULL AND installation_notes IS NULL AND external_documentation IS NULL AND calibration_notes IS NULL AND pending_volume IS NULL AND pending_reading IS NULL AND pending_capacity IS NULL) OR (kind = 'calibration' AND calibration_notes IS NOT NULL AND pending_volume IS NOT NULL AND pending_reading IS NOT NULL AND pending_capacity IS NOT NULL AND checklist_version IS NULL AND placement IS NULL AND connections IS NULL AND installation_notes IS NULL AND external_documentation IS NULL AND maintenance_category IS NULL AND condition_notes IS NULL AND actions_notes IS NULL AND result_notes IS NULL)),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, kind) REFERENCES work_revisions (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, kind) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE work_revision_checklist (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  work_id TEXT NOT NULL CHECK ((typeof(work_id) = 'text' AND length(CAST(work_id AS BLOB)) BETWEEN 1 AND 128 AND length(work_id) = length(CAST(work_id AS BLOB)) AND work_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND work_id NOT IN ('.', '..'))),
+  revision_id TEXT NOT NULL CHECK ((typeof(revision_id) = 'text' AND length(CAST(revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(revision_id) = length(CAST(revision_id AS BLOB)) AND revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND revision_id NOT IN ('.', '..'))),
+  kind TEXT NOT NULL CHECK ((kind IN ('installation'))),
+  checklist_key TEXT NOT NULL CHECK ((typeof(checklist_key) = 'text' AND length(CAST(checklist_key AS BLOB)) BETWEEN 1 AND 128 AND length(checklist_key) = length(CAST(checklist_key AS BLOB)) AND checklist_key NOT GLOB '*[^A-Za-z0-9._~-]*' AND checklist_key NOT IN ('.', '..'))),
+  position INTEGER NOT NULL CHECK ((typeof(position) = 'integer' AND position BETWEEN 0 AND 31)),
+  answer TEXT NOT NULL CHECK ((answer IN ('recorded', 'notApplicable', 'incomplete'))),
+  reason TEXT NOT NULL CHECK ((typeof(reason) = 'text' AND length(CAST(reason AS BLOB)) <= 4096 AND instr(reason, char(0)) = 0)),
+  CHECK (answer <> 'notApplicable' OR length(trim(reason)) > 0),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, checklist_key),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, position),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, kind) REFERENCES work_revisions (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, kind) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE work_evidence (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  work_id TEXT NOT NULL CHECK ((typeof(work_id) = 'text' AND length(CAST(work_id AS BLOB)) BETWEEN 1 AND 128 AND length(work_id) = length(CAST(work_id AS BLOB)) AND work_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND work_id NOT IN ('.', '..'))),
+  evidence_id TEXT NOT NULL CHECK ((typeof(evidence_id) = 'text' AND length(CAST(evidence_id AS BLOB)) BETWEEN 1 AND 128 AND length(evidence_id) = length(CAST(evidence_id AS BLOB)) AND evidence_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND evidence_id NOT IN ('.', '..'))),
+  introduced_revision_id TEXT NOT NULL CHECK ((typeof(introduced_revision_id) = 'text' AND length(CAST(introduced_revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(introduced_revision_id) = length(CAST(introduced_revision_id AS BLOB)) AND introduced_revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND introduced_revision_id NOT IN ('.', '..'))),
+  introduced_ordinal INTEGER NOT NULL CHECK ((typeof(introduced_ordinal) = 'integer' AND introduced_ordinal BETWEEN 0 AND 255)),
+  introduced_state TEXT NOT NULL DEFAULT 'draft' CHECK (introduced_state = 'draft'),
+  work_kind TEXT NOT NULL CHECK ((work_kind IN ('installation', 'maintenance', 'calibration'))),
+  captured_at_us INTEGER NOT NULL CHECK ((typeof(captured_at_us) = 'integer' AND captured_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  evidence_kind TEXT NOT NULL CHECK ((evidence_kind IN ('manual', 'vehicle', 'gps', 'assignment', 'meter', 'fuelDraft', 'bast'))),
+  coverage TEXT NOT NULL CHECK ((coverage IN ('unverified', 'fixtureObserved'))),
+  manual_namespace TEXT CHECK (manual_namespace IS NULL OR (manual_namespace IN ('vehicleLabel', 'gpsLabel', 'bastLabel'))),
+  manual_literal TEXT CHECK (manual_literal IS NULL OR (typeof(manual_literal) = 'text' AND length(CAST(manual_literal AS BLOB)) <= 4096 AND instr(manual_literal, char(0)) = 0)),
+  generation_id TEXT CHECK (generation_id IS NULL OR (typeof(generation_id) = 'text' AND length(CAST(generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(generation_id) = length(CAST(generation_id AS BLOB)) AND generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND generation_id NOT IN ('.', '..'))),
+  observed_from_us INTEGER CHECK (observed_from_us IS NULL OR (typeof(observed_from_us) = 'integer' AND observed_from_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  observed_through_us INTEGER CHECK (observed_through_us IS NULL OR (typeof(observed_through_us) = 'integer' AND observed_through_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  vehicle_id TEXT CHECK (vehicle_id IS NULL OR (typeof(vehicle_id) = 'text' AND length(CAST(vehicle_id AS BLOB)) BETWEEN 1 AND 128 AND length(vehicle_id) = length(CAST(vehicle_id AS BLOB)) AND vehicle_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND vehicle_id NOT IN ('.', '..'))),
+  gps_id TEXT CHECK (gps_id IS NULL OR (typeof(gps_id) = 'text' AND length(CAST(gps_id AS BLOB)) BETWEEN 1 AND 128 AND length(gps_id) = length(CAST(gps_id AS BLOB)) AND gps_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND gps_id NOT IN ('.', '..'))),
+  gps_generation_id TEXT CHECK (gps_generation_id IS NULL OR (typeof(gps_generation_id) = 'text' AND length(CAST(gps_generation_id AS BLOB)) BETWEEN 1 AND 128 AND length(gps_generation_id) = length(CAST(gps_generation_id AS BLOB)) AND gps_generation_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND gps_generation_id NOT IN ('.', '..'))),
+  gps_from_us INTEGER CHECK (gps_from_us IS NULL OR (typeof(gps_from_us) = 'integer' AND gps_from_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  gps_through_us INTEGER CHECK (gps_through_us IS NULL OR (typeof(gps_through_us) = 'integer' AND gps_through_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  assignment_note TEXT CHECK (assignment_note IS NULL OR (assignment_note IN ('attach', 'detach', 'replacement', 'odometerSync'))),
+  expected_gps_id TEXT CHECK (expected_gps_id IS NULL OR (typeof(expected_gps_id) = 'text' AND length(CAST(expected_gps_id AS BLOB)) BETWEEN 1 AND 128 AND length(expected_gps_id) = length(CAST(expected_gps_id AS BLOB)) AND expected_gps_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND expected_gps_id NOT IN ('.', '..'))),
+  proposed_gps_id TEXT CHECK (proposed_gps_id IS NULL OR (typeof(proposed_gps_id) = 'text' AND length(CAST(proposed_gps_id AS BLOB)) BETWEEN 1 AND 128 AND length(proposed_gps_id) = length(CAST(proposed_gps_id AS BLOB)) AND proposed_gps_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND proposed_gps_id NOT IN ('.', '..'))),
+  meter_kind TEXT CHECK (meter_kind IS NULL OR (meter_kind IN ('hourmeter', 'odometer'))),
+  meter_value_kind TEXT CHECK (meter_value_kind IS NULL OR (meter_value_kind IN ('integer', 'binary64'))),
+  meter_integer INTEGER CHECK (meter_integer IS NULL OR (typeof(meter_integer) = 'integer' AND meter_integer BETWEEN 0 AND 9223372036854775807)),
+  meter_binary64 REAL CHECK (meter_binary64 IS NULL OR (typeof(meter_binary64) IN ('real', 'integer') AND meter_binary64 BETWEEN 0 AND 1.7976931348623157e308)),
+  measured_at_us INTEGER CHECK (measured_at_us IS NULL OR (typeof(measured_at_us) = 'integer' AND measured_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  calibration_id TEXT CHECK (calibration_id IS NULL OR (typeof(calibration_id) = 'text' AND length(CAST(calibration_id AS BLOB)) BETWEEN 1 AND 128 AND length(calibration_id) = length(CAST(calibration_id AS BLOB)) AND calibration_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND calibration_id NOT IN ('.', '..'))),
+  fuel_draft_id TEXT CHECK (fuel_draft_id IS NULL OR (typeof(fuel_draft_id) = 'text' AND length(CAST(fuel_draft_id AS BLOB)) BETWEEN 1 AND 128 AND length(fuel_draft_id) = length(CAST(fuel_draft_id AS BLOB)) AND fuel_draft_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND fuel_draft_id NOT IN ('.', '..'))),
+  fuel_revision_id TEXT CHECK (fuel_revision_id IS NULL OR (typeof(fuel_revision_id) = 'text' AND length(CAST(fuel_revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(fuel_revision_id) = length(CAST(fuel_revision_id AS BLOB)) AND fuel_revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND fuel_revision_id NOT IN ('.', '..'))),
+  bast_id TEXT CHECK (bast_id IS NULL OR (typeof(bast_id) = 'text' AND length(CAST(bast_id AS BLOB)) BETWEEN 1 AND 128 AND length(bast_id) = length(CAST(bast_id AS BLOB)) AND bast_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND bast_id NOT IN ('.', '..'))),
+  bast_revision_id TEXT CHECK (bast_revision_id IS NULL OR (typeof(bast_revision_id) = 'text' AND length(CAST(bast_revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(bast_revision_id) = length(CAST(bast_revision_id AS BLOB)) AND bast_revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND bast_revision_id NOT IN ('.', '..'))),
+  CHECK ((evidence_kind = 'manual' AND manual_namespace IS NOT NULL AND manual_literal IS NOT NULL AND generation_id IS NULL AND observed_from_us IS NULL AND observed_through_us IS NULL AND vehicle_id IS NULL AND gps_id IS NULL AND gps_generation_id IS NULL AND gps_from_us IS NULL AND gps_through_us IS NULL AND assignment_note IS NULL AND expected_gps_id IS NULL AND proposed_gps_id IS NULL AND meter_kind IS NULL AND meter_value_kind IS NULL AND meter_integer IS NULL AND meter_binary64 IS NULL AND measured_at_us IS NULL AND calibration_id IS NULL AND fuel_draft_id IS NULL AND fuel_revision_id IS NULL AND bast_id IS NULL AND bast_revision_id IS NULL) OR (evidence_kind = 'vehicle' AND generation_id IS NOT NULL AND observed_from_us IS NOT NULL AND observed_through_us IS NOT NULL AND vehicle_id IS NOT NULL AND manual_namespace IS NULL AND manual_literal IS NULL AND gps_id IS NULL AND gps_generation_id IS NULL AND gps_from_us IS NULL AND gps_through_us IS NULL AND assignment_note IS NULL AND expected_gps_id IS NULL AND proposed_gps_id IS NULL AND meter_kind IS NULL AND meter_value_kind IS NULL AND meter_integer IS NULL AND meter_binary64 IS NULL AND measured_at_us IS NULL AND calibration_id IS NULL AND fuel_draft_id IS NULL AND fuel_revision_id IS NULL AND bast_id IS NULL AND bast_revision_id IS NULL) OR (evidence_kind = 'gps' AND generation_id IS NOT NULL AND observed_from_us IS NOT NULL AND observed_through_us IS NOT NULL AND gps_id IS NOT NULL AND manual_namespace IS NULL AND manual_literal IS NULL AND vehicle_id IS NULL AND gps_generation_id IS NULL AND gps_from_us IS NULL AND gps_through_us IS NULL AND assignment_note IS NULL AND expected_gps_id IS NULL AND proposed_gps_id IS NULL AND meter_kind IS NULL AND meter_value_kind IS NULL AND meter_integer IS NULL AND meter_binary64 IS NULL AND measured_at_us IS NULL AND calibration_id IS NULL AND fuel_draft_id IS NULL AND fuel_revision_id IS NULL AND bast_id IS NULL AND bast_revision_id IS NULL) OR (evidence_kind = 'assignment' AND generation_id IS NOT NULL AND observed_from_us IS NOT NULL AND observed_through_us IS NOT NULL AND vehicle_id IS NOT NULL AND gps_generation_id IS NOT NULL AND gps_from_us IS NOT NULL AND gps_through_us IS NOT NULL AND assignment_note IS NOT NULL AND manual_namespace IS NULL AND manual_literal IS NULL AND gps_id IS NULL AND meter_kind IS NULL AND meter_value_kind IS NULL AND meter_integer IS NULL AND meter_binary64 IS NULL AND measured_at_us IS NULL AND calibration_id IS NULL AND fuel_draft_id IS NULL AND fuel_revision_id IS NULL AND bast_id IS NULL AND bast_revision_id IS NULL) OR (evidence_kind = 'meter' AND generation_id IS NOT NULL AND observed_from_us IS NOT NULL AND observed_through_us IS NOT NULL AND vehicle_id IS NOT NULL AND meter_kind IS NOT NULL AND meter_value_kind IS NOT NULL AND measured_at_us IS NOT NULL AND manual_namespace IS NULL AND manual_literal IS NULL AND gps_id IS NULL AND gps_generation_id IS NULL AND gps_from_us IS NULL AND gps_through_us IS NULL AND assignment_note IS NULL AND proposed_gps_id IS NULL AND calibration_id IS NULL AND fuel_draft_id IS NULL AND fuel_revision_id IS NULL AND bast_id IS NULL AND bast_revision_id IS NULL) OR (evidence_kind = 'fuelDraft' AND generation_id IS NOT NULL AND observed_from_us IS NOT NULL AND observed_through_us IS NOT NULL AND vehicle_id IS NOT NULL AND calibration_id IS NOT NULL AND fuel_draft_id IS NOT NULL AND fuel_revision_id IS NOT NULL AND manual_namespace IS NULL AND manual_literal IS NULL AND gps_id IS NULL AND gps_generation_id IS NULL AND gps_from_us IS NULL AND gps_through_us IS NULL AND assignment_note IS NULL AND expected_gps_id IS NULL AND proposed_gps_id IS NULL AND meter_kind IS NULL AND meter_value_kind IS NULL AND meter_integer IS NULL AND meter_binary64 IS NULL AND measured_at_us IS NULL AND bast_id IS NULL AND bast_revision_id IS NULL) OR (evidence_kind = 'bast' AND generation_id IS NOT NULL AND observed_from_us IS NOT NULL AND observed_through_us IS NOT NULL AND bast_id IS NOT NULL AND bast_revision_id IS NOT NULL AND manual_namespace IS NULL AND manual_literal IS NULL AND vehicle_id IS NULL AND gps_id IS NULL AND gps_generation_id IS NULL AND gps_from_us IS NULL AND gps_through_us IS NULL AND assignment_note IS NULL AND expected_gps_id IS NULL AND proposed_gps_id IS NULL AND meter_kind IS NULL AND meter_value_kind IS NULL AND meter_integer IS NULL AND meter_binary64 IS NULL AND measured_at_us IS NULL AND calibration_id IS NULL AND fuel_draft_id IS NULL AND fuel_revision_id IS NULL)),
+  CHECK (evidence_kind = 'vehicle' OR coverage = 'unverified'),
+  CHECK (evidence_kind = 'manual' OR (observed_from_us <= observed_through_us AND observed_through_us <= captured_at_us)),
+  CHECK (evidence_kind <> 'manual' OR length(trim(manual_literal)) > 0),
+  CHECK (work_kind = 'installation' OR (evidence_kind <> 'bast' AND (manual_namespace IS NULL OR manual_namespace <> 'bastLabel'))),
+  CHECK (evidence_kind <> 'assignment' OR (gps_from_us <= gps_through_us AND gps_through_us <= captured_at_us AND ((assignment_note = 'attach' AND proposed_gps_id IS NOT NULL) OR (assignment_note = 'replacement' AND expected_gps_id IS NOT NULL AND proposed_gps_id IS NOT NULL AND expected_gps_id <> proposed_gps_id) OR (assignment_note IN ('detach', 'odometerSync') AND expected_gps_id IS NOT NULL AND proposed_gps_id IS NULL)))),
+  CHECK (evidence_kind <> 'meter' OR (measured_at_us <= captured_at_us AND ((meter_value_kind = 'integer' AND meter_integer IS NOT NULL AND meter_binary64 IS NULL) OR (meter_value_kind = 'binary64' AND meter_integer IS NULL AND meter_binary64 IS NOT NULL)))),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, work_id, evidence_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, work_id, introduced_revision_id, introduced_ordinal, work_kind, introduced_state) REFERENCES work_revisions (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, ordinal, kind, state) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE work_completion_markers (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  work_id TEXT NOT NULL CHECK ((typeof(work_id) = 'text' AND length(CAST(work_id AS BLOB)) BETWEEN 1 AND 128 AND length(work_id) = length(CAST(work_id AS BLOB)) AND work_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND work_id NOT IN ('.', '..'))),
+  revision_id TEXT NOT NULL CHECK ((typeof(revision_id) = 'text' AND length(CAST(revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(revision_id) = length(CAST(revision_id AS BLOB)) AND revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND revision_id NOT IN ('.', '..'))),
+  reviewed_revision_id TEXT NOT NULL CHECK ((typeof(reviewed_revision_id) = 'text' AND length(CAST(reviewed_revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(reviewed_revision_id) = length(CAST(reviewed_revision_id AS BLOB)) AND reviewed_revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND reviewed_revision_id NOT IN ('.', '..'))),
+  reviewed_ordinal INTEGER NOT NULL CHECK ((typeof(reviewed_ordinal) = 'integer' AND reviewed_ordinal BETWEEN 0 AND 254)),
+  state TEXT NOT NULL CHECK ((state IN ('completedLocally'))),
+  completed_at_us INTEGER NOT NULL CHECK ((typeof(completed_at_us) = 'integer' AND completed_at_us BETWEEN -8640000000000000000 AND 8640000000000000000)),
+  policy_version TEXT NOT NULL CHECK ((policy_version IN ('fixture-work-completion-v1'))),
+  unverified_reviewed INTEGER NOT NULL CHECK ((typeof(unverified_reviewed) = 'integer' AND unverified_reviewed BETWEEN 1 AND 1)),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, work_id),
+  UNIQUE (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, reviewed_revision_id, reviewed_ordinal, state, completed_at_us) REFERENCES work_revisions (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, previous_revision_id, previous_ordinal, state, recorded_at_us) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE active_work_revisions (
+  store_id TEXT NOT NULL,
+  organization_id TEXT NOT NULL CHECK ((typeof(organization_id) = 'text' AND length(CAST(organization_id AS BLOB)) BETWEEN 1 AND 128 AND length(organization_id) = length(CAST(organization_id AS BLOB)) AND organization_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND organization_id NOT IN ('.', '..'))),
+  group_id TEXT NOT NULL CHECK ((typeof(group_id) = 'text' AND length(CAST(group_id AS BLOB)) BETWEEN 1 AND 128 AND length(group_id) = length(CAST(group_id AS BLOB)) AND group_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND group_id NOT IN ('.', '..'))),
+  entitlement_epoch TEXT NOT NULL CHECK ((typeof(entitlement_epoch) = 'text' AND length(CAST(entitlement_epoch AS BLOB)) BETWEEN 1 AND 128 AND length(entitlement_epoch) = length(CAST(entitlement_epoch AS BLOB)) AND entitlement_epoch NOT GLOB '*[^A-Za-z0-9._~-]*' AND entitlement_epoch NOT IN ('.', '..'))),
+  work_id TEXT NOT NULL CHECK ((typeof(work_id) = 'text' AND length(CAST(work_id AS BLOB)) BETWEEN 1 AND 128 AND length(work_id) = length(CAST(work_id AS BLOB)) AND work_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND work_id NOT IN ('.', '..'))),
+  revision_id TEXT NOT NULL CHECK ((typeof(revision_id) = 'text' AND length(CAST(revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(revision_id) = length(CAST(revision_id AS BLOB)) AND revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND revision_id NOT IN ('.', '..'))),
+  ordinal INTEGER NOT NULL CHECK ((typeof(ordinal) = 'integer' AND ordinal BETWEEN 0 AND 255)),
+  state TEXT NOT NULL CHECK ((state IN ('draft', 'completedLocally'))),
+  completion_revision_id TEXT CHECK (completion_revision_id IS NULL OR (typeof(completion_revision_id) = 'text' AND length(CAST(completion_revision_id AS BLOB)) BETWEEN 1 AND 128 AND length(completion_revision_id) = length(CAST(completion_revision_id AS BLOB)) AND completion_revision_id NOT GLOB '*[^A-Za-z0-9._~-]*' AND completion_revision_id NOT IN ('.', '..'))),
+  CHECK ((state = 'draft' AND completion_revision_id IS NULL) OR (state = 'completedLocally' AND completion_revision_id IS NOT NULL AND completion_revision_id = revision_id)),
+  PRIMARY KEY (store_id, organization_id, group_id, entitlement_epoch, work_id),
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, ordinal, state) REFERENCES work_revisions (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id, ordinal, state) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  FOREIGN KEY (store_id, organization_id, group_id, entitlement_epoch, work_id, completion_revision_id) REFERENCES work_completion_markers (store_id, organization_id, group_id, entitlement_epoch, work_id, revision_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
