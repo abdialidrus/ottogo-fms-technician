@@ -325,3 +325,6 @@ Twelve-table fixed A memory schema, tagged mV, exact target/snapshot/draft/revis
 
 ## Checkpoint 057D — M10.6D bounded fuel snapshot staging authored
 Three fabricated selected-target observations, exact vehicle/group/master checks, bounded preview validation and discard, dedicated points only/unverified, phase request echo, UTC intervals/failed completion clock, revoke/busy guards. 19 new Dart declarations NOT TESTED; 49 intended M10.6 Dart +2 CLI. See docs/FUEL_CALIBRATION_STAGED_REFRESH.md. Next M10.6E atomic snapshot publication. M10.2–M10.5 NOT ACCEPTED.
+
+## Checkpoint 057E — M10.6E atomic fuel snapshot publication authored
+Private fixed A owner, exact target CAS/absence and generation nonreuse, prior/candidate reconstruction and tagged measurement semantic readback, pointer last, retained generations, owner clock/fault/drain and metadata-only pinned receipt. 20 new Dart declarations NOT TESTED; 69 intended M10.6 Dart +2 CLI. See docs/FUEL_CALIBRATION_ATOMIC_PUBLICATION.md. Next M10.6F local draft transactions/recovery. M10.2–M10.5 NOT ACCEPTED.

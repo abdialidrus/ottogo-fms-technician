@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ottogo_fms_technician/core/storage/domain/storage_identity.dart';
+import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_snapshot.dart';
+import 'package:ottogo_fms_technician/features/fuel_calibration/data/fuel_fixture_storage.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/data/fuel_candidate_database.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -64,6 +67,13 @@ Future<void> ledger(FuelCandidateDatabase db, Fields key, {String id = 'l1',
 Future<void> edit(FuelCandidateDatabase db, Fields key, {String id = 'l1', Fields extra = const {}}) =>
     insert(db, 'fuel_revision_edits', {...key, 'local_id': id, 'retired': 0,
       ...measurement(), ...extra});
+FuelCandidateTarget fixtureTarget({String vehicle = 'v1'}) {
+  final binding = FuelCandidateDatabase.fixtureBinding;
+  return FuelCandidateTarget(partition: FuelCandidatePartition(binding: binding,
+    workspace: WorkspaceIdentity(owner: binding.owner, organizationId: 'org-a',
+      groupId: 'group-a', epoch: 'epoch-a')), vehicleId: vehicle, calibrationId: 'c1');
+}
+
 Matcher get rejected => throwsA(isA<SqliteException>());
 
 void main() {
@@ -274,5 +284,50 @@ void main() {
     expect(await db.customSelect('SELECT * FROM fuel_revisions').get(), hasLength(1));
     expect(await db.customSelect('SELECT * FROM fuel_revision_edits').get(), isEmpty);
     expect(await db.customSelect('SELECT * FROM fuel_revision_used_ids').get(), isEmpty);
+  });
+
+  test('confirmed absence refuses dangling target while allowing shared workspace', () async {
+    await setupTarget(db, target());
+    await db.transaction(() async {
+      await FuelFixtureStorage.requireBinding(db, fixtureTarget().partition, () {});
+      await FuelFixtureStorage.requireAbsent(db, fixtureTarget(vehicle: 'v2'), () {});
+      await expectLater(FuelFixtureStorage.requireAbsent(db, fixtureTarget(), () {}),
+        throwsFormatException);
+    });
+  });
+
+  test('reconstruction checks group ordinals and dedicated count before returning', () async {
+    final key = generation(target());
+    final id = FuelSnapshotIdentity(target: fixtureTarget(), generationId: 's1');
+    await setupTarget(db, target());
+    await snapshot(db, key);
+    await expectLater(db.transaction(() => FuelFixtureStorage.reconstruct(db, id, () {})),
+      throwsFormatException);
+    await group(db, key, position: 1);
+    await expectLater(db.transaction(() => FuelFixtureStorage.reconstruct(db, id, () {})),
+      throwsFormatException);
+    await db.customStatement('UPDATE fuel_snapshot_groups SET position = 0');
+    await point(db, key);
+    await expectLater(db.transaction(() => FuelFixtureStorage.reconstruct(db, id, () {})),
+      throwsFormatException);
+    await point(db, key, id: 'p2', values: measurement(kind: 'binary64', integer: null, binary64: 1.25));
+    final result = await db.transaction(() => FuelFixtureStorage.reconstruct(db, id, () {}));
+    expect(result.points['p1']!.measurement.mv, 9007199254740993);
+    expect(result.points['p2']!.measurement.integerMv, isFalse);
+    expect(result.manifest.completenessVerified, isFalse);
+  });
+
+  test('semantic readback catches same-size measurement substitution', () async {
+    final key = generation(target());
+    final id = FuelSnapshotIdentity(target: fixtureTarget(), generationId: 's1');
+    await setupTarget(db, target());
+    await snapshot(db, key, extra: {'point_count': 1});
+    await group(db, key);
+    await point(db, key);
+    final first = await db.transaction(() => FuelFixtureStorage.reconstruct(db, id, () {}));
+    await db.customStatement('UPDATE fuel_snapshot_points SET liters = 13.5');
+    final second = await db.transaction(() => FuelFixtureStorage.reconstruct(db, id, () {}));
+    expect(second.logicalBytes, first.logicalBytes);
+    expect(() => FuelFixtureStorage.requireEquivalent(first, second), throwsFormatException);
   });
 }

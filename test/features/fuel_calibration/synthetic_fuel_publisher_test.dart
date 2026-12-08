@@ -1,0 +1,348 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ottogo_fms_technician/core/domain/failure/failure.dart';
+import 'package:ottogo_fms_technician/core/domain/result/result.dart';
+import 'package:ottogo_fms_technician/core/storage/domain/storage_identity.dart';
+import 'package:ottogo_fms_technician/core/storage/domain/workspace_admission.dart';
+import 'package:ottogo_fms_technician/features/fuel_calibration/data/synthetic_fuel_publisher.dart';
+import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_limits.dart';
+import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_ports.dart';
+import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_snapshot.dart';
+import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_stage_observations.dart';
+
+final anchor = DateTime.utc(2026, 1, 1, 0, 0, 0, 0, 123);
+
+FuelCandidatePartition scope({String epoch = 'epoch-a'}) {
+  final binding = FuelCandidatePartition.fixtureBinding;
+  return FuelCandidatePartition(binding: binding,
+    workspace: WorkspaceIdentity(owner: binding.owner, organizationId: 'org-a',
+      groupId: 'group-a', epoch: epoch));
+}
+
+final class _Source implements SyntheticFuelObservationSource {
+  final requests = <FuelObservationRequest>[];
+  final signals = <FuelStageCancellation>[];
+  bool empty = false;
+  bool active = true;
+  FutureOr<Result<FuelVehicleResponse>> Function(FuelObservationRequest)? onVehicle;
+  FutureOr<Result<FuelPointsResponse>> Function(FuelObservationRequest)? onPoints;
+
+  FuelVehicleResponse vehicleResponse(FuelObservationRequest r) => FuelVehicleResponse(
+    request: r, vehicle: FuelCandidateVehicle(id: r.identity.target.vehicleId,
+      organizationId: r.identity.target.partition.workspace.organizationId,
+      groupIds: ['other', r.identity.target.partition.workspace.groupId], active: active));
+
+  @override
+  Future<Result<FuelVehicleResponse>> vehicle(
+    FuelObservationRequest request, FuelStageCancellation cancellation,
+  ) async {
+    requests.add(request);
+    signals.add(cancellation);
+    return onVehicle == null ? Result.ok(vehicleResponse(request)) : await onVehicle!(request);
+  }
+
+  @override
+  Future<Result<FuelMasterResponse>> master(
+    FuelObservationRequest request, FuelStageCancellation cancellation,
+  ) async {
+    requests.add(request);
+    signals.add(cancellation);
+    final t = request.identity.target;
+    return Result.ok(FuelMasterResponse(request: request, preview: [],
+      master: FuelCandidateMaster(id: t.calibrationId, vehicleId: t.vehicleId,
+        nestedVehicleId: t.vehicleId, organizationId: t.partition.workspace.organizationId,
+        active: active, vehicleActive: active, tankCapacityL: 120.25,
+        createdAt: anchor, plateNumber: '', vehicleName: null)));
+  }
+
+  @override
+  Future<Result<FuelPointsResponse>> points(
+    FuelObservationRequest request, FuelStageCancellation cancellation,
+  ) async {
+    requests.add(request);
+    signals.add(cancellation);
+    if (onPoints != null) return await onPoints!(request);
+    final c = request.identity.target.calibrationId;
+    return Result.ok(FuelPointsResponse(request: request, points: empty ? [] : [
+      FuelCandidatePoint(id: 'p2', calibrationId: c, active: false, createdAt: anchor,
+        measurement: FuelCandidateMeasurement(mv: 1250.25, liters: -1.25)),
+      FuelCandidatePoint(id: 'p1', calibrationId: c, active: true, createdAt: anchor,
+        measurement: FuelCandidateMeasurement(mv: 9007199254740993, liters: 0)),
+    ]));
+  }
+}
+
+final class _Fixture {
+  _Fixture({Future<void> Function()? beforePointer, Future<void> Function()? afterCommit,
+    Future<void> Function()? beforeReadReturn}) {
+    publisher = SyntheticFuelPublisher(source: source,
+      clock: () => clock?.call() ?? anchor.add(Duration(microseconds: ticks++)),
+      beforePointerForTest: beforePointer, afterCommitForTest: afterCommit,
+      beforeReadReturnForTest: beforeReadReturn);
+    ticket = publisher.activate(partition)!;
+    addTearDown(publisher.drainAndClose);
+  }
+  final partition = scope();
+  final source = _Source();
+  late final SyntheticFuelPublisher publisher;
+  late WorkspaceTicket ticket;
+  DateTime Function()? clock;
+  int ticks = 0;
+  FuelCandidateTarget target({String vehicle = 'v1', String calibration = 'c1',
+    FuelCandidatePartition? selected}) => FuelCandidateTarget(
+      partition: selected ?? partition, vehicleId: vehicle, calibrationId: calibration);
+  FuelSnapshotIdentity id(String id, {FuelCandidateTarget? selected}) =>
+      FuelSnapshotIdentity(target: selected ?? target(), generationId: id);
+  Future<Result<FuelSnapshotPublicationOutcome>> run(String next,
+    {String? previous, FuelCandidateTarget? selected}) =>
+      publisher.refreshAndPublish(ticket, FuelSnapshotPublicationRequest(
+        next: id(next, selected: selected),
+        expectedPrevious: previous == null ? null : id(previous, selected: selected)));
+  Future<FuelSnapshotPublicationOutcome> publish(String next,
+    {String? previous, FuelCandidateTarget? selected}) async =>
+      (await run(next, previous: previous, selected: selected)
+        as Ok<FuelSnapshotPublicationOutcome>).value;
+  Future<Result<FuelSnapshotReceipt?>> read({FuelCandidateTarget? selected}) =>
+      publisher.readActive(ticket, selected ?? target());
+  Future<FuelSnapshotReceipt> receipt({FuelCandidateTarget? selected}) async =>
+      (await read(selected: selected) as Ok<FuelSnapshotReceipt?>).value!;
+  Future<FuelSnapshotAudit> audit({FuelCandidateTarget? selected}) =>
+      publisher.auditForTest(selected ?? target());
+}
+
+void main() {
+  test('first publication reconstructs tagged points, ordered groups and metadata', () async {
+    final f = _Fixture();
+    expect(await f.publish('s1'), FuelSnapshotPublicationOutcome.committedCurrent);
+    final receipt = await f.receipt();
+    expect(receipt.identity, f.id('s1'));
+    expect(receipt.manifest.pointCount, 2);
+    expect(receipt.manifest.completenessVerified, isFalse);
+    expect(receipt.manifest.observedFrom, anchor);
+    expect(receipt.manifest.observedThrough, anchor.add(const Duration(microseconds: 5)));
+    expect(f.publisher.isCurrentReceipt(f.ticket, receipt), isTrue);
+    final audit = await f.audit();
+    expect(audit.activeGeneration, 's1');
+    expect(audit.generationCount, 1);
+    expect(audit.pointCount, 2);
+    expect(audit.groupCount, 2);
+  });
+
+  test('confirmed absence differs from observed empty and inactive snapshot', () async {
+    final f = _Fixture();
+    expect((await f.read() as Ok<FuelSnapshotReceipt?>).value, isNull);
+    f.source.empty = true;
+    f.source.active = false;
+    expect(await f.publish('s1'), FuelSnapshotPublicationOutcome.committedCurrent);
+    final r = await f.receipt();
+    expect(r.isEmpty, isTrue);
+    expect(r.calibrationActive, isFalse);
+    expect(r.vehicleActive, isFalse);
+    expect(r.manifest.coverage, FuelPointCoverage.unverified);
+  });
+
+  test('independent target CAS retains prior generations and other pointers', () async {
+    final f = _Fixture();
+    final other = f.target(vehicle: 'v2'), another = f.target(calibration: 'c2');
+    for (final t in [f.target(), other, another]) {
+      expect(await f.publish('s1', selected: t), FuelSnapshotPublicationOutcome.committedCurrent);
+    }
+    expect(await f.publish('s2', previous: 's1'), FuelSnapshotPublicationOutcome.committedCurrent);
+    final audit = await f.audit();
+    expect(audit.generationCount, 2);
+    expect(audit.pointCount, 4);
+    expect(audit.activeGeneration, 's2');
+    for (final t in [other, another]) {
+      expect((await f.audit(selected: t)).activeGeneration, 's1');
+      expect((await f.audit(selected: t)).generationCount, 1);
+    }
+  });
+
+  test('mismatch and retired generation reuse do not change persisted state', () async {
+    final f = _Fixture();
+    await f.publish('s1');
+    await f.publish('s2', previous: 's1');
+    expect(await f.publish('s3'), FuelSnapshotPublicationOutcome.previousMismatch);
+    expect(await f.publish('s3', previous: 's1'), FuelSnapshotPublicationOutcome.previousMismatch);
+    expect(await f.publish('s1', previous: 's2'), FuelSnapshotPublicationOutcome.previousMismatch);
+    expect((await f.audit()).generationCount, 2);
+    expect((await f.audit()).activeGeneration, 's2');
+    expect(f.publisher.reviewRequired, isFalse);
+  });
+
+  test('foreign epoch and old ticket denied without fetch or fallback', () async {
+    final f = _Fixture();
+    final other = f.target(selected: scope(epoch: 'epoch-b'));
+    expect(await f.publish('s1', selected: other), FuelSnapshotPublicationOutcome.denied);
+    expect(f.source.requests, isEmpty);
+    await f.publish('s1');
+    final first = await f.receipt();
+    f.ticket = f.publisher.activate(other.partition)!;
+    expect((await f.read(selected: other) as Ok<FuelSnapshotReceipt?>).value, isNull);
+    expect((await f.read() as Err<FuelSnapshotReceipt?>).failure, const AuthorizationFailure());
+    expect(f.publisher.isCurrentReceipt(f.ticket, first), isFalse);
+  });
+
+  test('new read and failed refresh invalidate receipt without deleting prior data', () async {
+    final f = _Fixture();
+    await f.publish('s1');
+    final first = await f.receipt();
+    final second = await f.receipt();
+    expect(f.publisher.isCurrentReceipt(f.ticket, first), isFalse);
+    expect(f.publisher.isCurrentReceipt(f.ticket, second), isTrue);
+    f.source.onPoints = (_) => const Result.error(NetworkFailure());
+    expect((await f.run('s2', previous: 's1') as Err<FuelSnapshotPublicationOutcome>).failure,
+      const NetworkFailure());
+    expect(f.publisher.isCurrentReceipt(f.ticket, second), isFalse);
+    expect((await f.receipt()).identity.generationId, 's1');
+    expect((await f.audit()).generationCount, 1);
+  });
+
+  test('receipt cannot cross owner or survive same workspace reentry', () async {
+    final f = _Fixture(), other = _Fixture();
+    await f.publish('s1');
+    await other.publish('s1');
+    final receipt = await f.receipt();
+    await other.receipt();
+    expect(other.publisher.isCurrentReceipt(other.ticket, receipt), isFalse);
+    final old = f.ticket;
+    f.ticket = f.publisher.activate(f.partition)!;
+    expect(f.publisher.isCurrentReceipt(f.ticket, receipt), isFalse);
+    expect((await f.publisher.readActive(old, f.target()) as Err<FuelSnapshotReceipt?>).failure,
+      const AuthorizationFailure());
+  });
+
+  test('current authorization failure blocks future admission and preserves cache', () async {
+    final f = _Fixture();
+    await f.publish('s1');
+    final receipt = await f.receipt();
+    f.source.onPoints = (_) => const Result.error(AuthorizationFailure());
+    expect((await f.run('s2', previous: 's1') as Err<FuelSnapshotPublicationOutcome>).failure,
+      const AuthorizationFailure());
+    expect(f.publisher.admissionFaulted, isTrue);
+    expect(f.publisher.reviewRequired, isFalse);
+    expect(f.publisher.activate(f.partition), isNull);
+    expect(f.publisher.isCurrentReceipt(f.ticket, receipt), isFalse);
+    expect((await f.audit()).activeGeneration, 's1');
+  });
+
+  test('owner clock high water spans targets and typed failed completion', () async {
+    final f = _Fixture();
+    await f.publish('s1');
+    f.clock = () => anchor.add(const Duration(seconds: 2));
+    f.source.onPoints = (_) {
+      f.clock = () => anchor.add(const Duration(seconds: 1));
+      return const Result.error(NetworkFailure());
+    };
+    final other = f.target(vehicle: 'v2');
+    expect((await f.run('s1', selected: other) as Err<FuelSnapshotPublicationOutcome>).failure,
+      const SecurityFailure());
+    expect(f.publisher.admissionFaulted, isTrue);
+    expect((await f.audit()).activeGeneration, 's1');
+    expect((await f.audit(selected: other)).generationCount, 0);
+  });
+
+  test('busy excludes other target and drain waits for pending source', () async {
+    final f = _Fixture();
+    final gate = Completer<Result<FuelVehicleResponse>>();
+    f.source.onVehicle = (_) => gate.future;
+    final pending = f.publish('s1');
+    expect(await f.publish('s1', selected: f.target(vehicle: 'v2')), FuelSnapshotPublicationOutcome.busy);
+    expect((await f.read() as Err<FuelSnapshotReceipt?>).failure, const InvalidOperationFailure());
+    final closing = f.publisher.drainAndClose();
+    expect(identical(closing, f.publisher.drainAndClose()), isTrue);
+    var closed = false;
+    unawaited(closing.then((_) { closed = true; }));
+    await f.source.signals.single.whenCancelled;
+    expect(closed, isFalse);
+    gate.complete(Result.ok(f.source.vehicleResponse(f.source.requests.single)));
+    expect(await pending, FuelSnapshotPublicationOutcome.denied);
+    expect(await closing, FuelFixtureCloseOutcome.closed);
+  });
+
+  test('prepointer fault preserves earlier pointer and latches review', () async {
+    var fail = false;
+    final f = _Fixture(beforePointer: () async {
+      if (fail) throw StateError('fixture prepointer fault');
+    });
+    await f.publish('s1');
+    fail = true;
+    expect(await f.publish('s2', previous: 's1'), FuelSnapshotPublicationOutcome.requiresReview);
+    expect((await f.audit()).activeGeneration, 's1');
+    expect((await f.audit()).generationCount, 1);
+    expect(f.publisher.reviewRequired, isTrue);
+    expect(f.publisher.activate(f.partition), isNull);
+  });
+
+  test('revocation before pointer requires review and no candidate root survives', () async {
+    final entered = Completer<void>(), release = Completer<void>();
+    final f = _Fixture(beforePointer: () async {
+      entered.complete();
+      await release.future;
+    });
+    final pending = f.publish('s1');
+    await entered.future;
+    f.publisher.revoke();
+    release.complete();
+    expect(await pending, FuelSnapshotPublicationOutcome.requiresReview);
+    expect((await f.audit()).generationCount, 0);
+    expect((await f.audit()).activeGeneration, isNull);
+  });
+
+  test('acknowledged commit after revocation is hidden without review', () async {
+    final entered = Completer<void>(), release = Completer<void>();
+    final f = _Fixture(afterCommit: () async {
+      entered.complete();
+      await release.future;
+    });
+    final pending = f.publish('s1');
+    await entered.future;
+    f.publisher.revoke();
+    release.complete();
+    expect(await pending, FuelSnapshotPublicationOutcome.committedHidden);
+    expect((await f.audit()).activeGeneration, 's1');
+    expect(f.publisher.reviewRequired, isFalse);
+  });
+
+  test('postcommit fault retains acknowledged snapshot but blocks owner', () async {
+    final f = _Fixture(afterCommit: () async => throw StateError('fixture postcommit fault'));
+    expect(await f.publish('s1'), FuelSnapshotPublicationOutcome.requiresReview);
+    expect((await f.audit()).activeGeneration, 's1');
+    expect(await f.publisher.drainAndClose(), FuelFixtureCloseOutcome.closedRequiresReview);
+  });
+
+  test('current programming fault propagates and blocks admission', () async {
+    final f = _Fixture();
+    await f.publish('s1');
+    f.source.onPoints = (_) => throw StateError('fixture bug');
+    await expectLater(f.run('s2', previous: 's1'), throwsStateError);
+    expect(f.publisher.admissionFaulted, isTrue);
+    expect(f.publisher.reviewRequired, isFalse);
+    expect((await f.audit()).activeGeneration, 's1');
+  });
+
+  test('late read after revoke discarded and drain waits', () async {
+    final entered = Completer<void>(), release = Completer<void>();
+    final f = _Fixture(beforeReadReturn: () async {
+      entered.complete();
+      await release.future;
+    });
+    await f.publish('s1');
+    final pending = f.read();
+    await entered.future;
+    expect(await f.publish('s2', previous: 's1'), FuelSnapshotPublicationOutcome.busy);
+    final closing = f.publisher.drainAndClose();
+    release.complete();
+    expect((await pending as Err<FuelSnapshotReceipt?>).failure, const CancelledFailure());
+    expect(await closing, FuelFixtureCloseOutcome.closed);
+  });
+
+  test('read-return fault latches review rather than reporting absence', () async {
+    final f = _Fixture(beforeReadReturn: () async => throw StateError('fixture read fault'));
+    await f.publish('s1');
+    expect((await f.read() as Err<FuelSnapshotReceipt?>).failure, const StorageFailure());
+    expect(f.publisher.reviewRequired, isTrue);
+    expect((await f.audit()).activeGeneration, 's1');
+  });
+}
