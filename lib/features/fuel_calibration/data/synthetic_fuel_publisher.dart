@@ -3,12 +3,14 @@ import 'dart:async';
 import '../../../core/domain/failure/failure.dart';
 import '../../../core/domain/result/result.dart';
 import '../../../core/storage/domain/workspace_admission.dart';
+import '../domain/fuel_candidate_draft.dart';
 import '../domain/fuel_candidate_ports.dart';
 import '../domain/fuel_candidate_snapshot.dart';
 import '../domain/fuel_stage_observations.dart';
 import '../domain/synthetic_fuel_staged_refresh.dart';
 import 'fuel_candidate_database.dart';
 import 'fuel_fixture_storage.dart';
+import 'fuel_draft_fixture_storage.dart';
 
 enum FuelFixtureCloseOutcome { closed, closedRequiresReview, closeUnconfirmed }
 
@@ -24,6 +26,20 @@ final class FuelSnapshotReceipt {
   bool get calibrationActive => _snapshot.master.active;
   @override
   String toString() => 'FuelSnapshotReceipt(redacted)';
+}
+
+/// Reconstructed local history metadata, not a server acknowledgement.
+final class FuelDraftReceipt {
+  FuelDraftReceipt._(this._history);
+  final FuelDraftHistory _history;
+  FuelDraftIdentity get identity => _history.identity;
+  FuelSnapshotIdentity get originalIdentity => _history.original.identity;
+  FuelRevisionIdentity get revision => _history.current.identity;
+  int get revisionCount => _history.revisions.length;
+  int get editCount => _history.current.edits.length;
+  int get retiredCount => _history.current.usedIds.values.where((e) => e.retired).length;
+  @override
+  String toString() => 'FuelDraftReceipt(redacted)';
 }
 
 final class FuelSnapshotAudit {
@@ -46,26 +62,30 @@ final class _ClockUncertain implements Exception {
 /// Sole owner of a fabricated memory database. No external executor or
 /// arbitrary snapshot input. Test barriers must settle and must not await
 /// the owner's drain or perform storage side effects.
-final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOwner {
+final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOwner, SyntheticFuelDraftOwner {
   SyntheticFuelPublisher({
     required SyntheticFuelObservationSource source,
     required DateTime Function() clock,
     Future<void> Function()? beforePointerForTest,
     Future<void> Function()? afterCommitForTest,
     Future<void> Function()? beforeReadReturnForTest,
+    Duration? fixtureMaximumAge,
   }) : _source = source, _clock = clock,
        _beforePointer = beforePointerForTest, _afterCommit = afterCommitForTest,
        _beforeReadReturn = beforeReadReturnForTest,
+       _fixtureMaximumAge = fixtureMaximumAge,
        _db = FuelCandidateDatabase.syntheticMemory();
 
   final SyntheticFuelObservationSource _source;
   final DateTime Function() _clock;
   final Future<void> Function()? _beforePointer, _afterCommit, _beforeReadReturn;
   final FuelCandidateDatabase _db;
+  final Duration? _fixtureMaximumAge;
   final _admission = WorkspaceAdmission();
   FuelCandidatePartition? _partition;
   SyntheticFuelStagedRefresh? _refresh;
   FuelSnapshotReceipt? _receipt;
+  FuelDraftReceipt? _draftReceipt;
   Completer<void>? _pending;
   Future<FuelFixtureCloseOutcome>? _close;
   DateTime? _highWater;
@@ -80,7 +100,7 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
   WorkspaceTicket? activate(FuelCandidatePartition partition) {
     if (_pending != null || _closing || _reviewRequired || _admissionFaulted ||
         partition.binding != FuelCandidateDatabase.fixtureBinding) return null;
-    _receipt = null;
+    _invalidateReceipts();
     _partition = partition;
     return _admission.activate(partition.workspace);
   }
@@ -93,8 +113,13 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
     if (!_current(ticket, partition)) throw const _Revoked();
   }
 
-  void revoke() {
+  void _invalidateReceipts() {
     _receipt = null;
+    _draftReceipt = null;
+  }
+
+  void revoke() {
+    _invalidateReceipts();
     _admission.invalidate();
     _partition = null;
     _refresh?.revoke();
@@ -132,7 +157,7 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
     final partition = next.target.partition;
     if (!_current(ticket, partition)) return const Result.ok(FuelSnapshotPublicationOutcome.denied);
     if (_pending != null) return const Result.ok(FuelSnapshotPublicationOutcome.busy);
-    _receipt = null;
+    _invalidateReceipts();
     final settled = Completer<void>();
     _pending = settled;
     var transactionStarted = false;
@@ -230,7 +255,7 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
     if (_reviewRequired) return const Result.error(StorageFailure());
     if (!_current(ticket, partition)) return const Result.error(AuthorizationFailure());
     if (_pending != null) return const Result.error(InvalidOperationFailure());
-    _receipt = null;
+    _invalidateReceipts();
     final settled = Completer<void>();
     _pending = settled;
     void guard() => _guard(ticket, partition);
@@ -263,6 +288,202 @@ final class SyntheticFuelPublisher implements SyntheticFuelSnapshotPublicationOw
   bool isCurrentReceipt(WorkspaceTicket ticket, FuelSnapshotReceipt receipt) =>
       _pending == null && identical(receipt, _receipt) &&
       _current(ticket, receipt.identity.target.partition);
+
+  bool isCurrentDraftReceipt(WorkspaceTicket ticket, FuelDraftReceipt receipt) =>
+      _pending == null && identical(receipt, _draftReceipt) &&
+      _current(ticket, receipt.identity.target.partition);
+
+  /// Rehearse recovery by reading the original and every persisted revision.
+  /// Historical edits are not expired or removed by a newer observation.
+  Future<Result<FuelDraftReceipt?>> readDraft(WorkspaceTicket ticket,
+    FuelCandidateTarget target,
+  ) async {
+    final partition = target.partition;
+    if (_reviewRequired) return const Result.error(StorageFailure());
+    if (!_current(ticket, partition)) return const Result.error(AuthorizationFailure());
+    if (_pending != null) return const Result.error(InvalidOperationFailure());
+    _invalidateReceipts();
+    final settled = Completer<void>();
+    _pending = settled;
+    void guard() => _guard(ticket, partition);
+    try {
+      final history = await _db.transaction(() async {
+        guard();
+        await FuelFixtureStorage.requireBinding(_db, partition, guard);
+        final latest = await _readPinned(target, guard);
+        guard();
+        final value = await FuelDraftFixtureStorage.readCurrent(_db, target, guard);
+        guard();
+        if (value != null && latest == null) FuelFixtureStorage.invalid();
+        return value;
+      });
+      guard();
+      await _beforeReadReturn?.call();
+      guard();
+      if (history == null) return const Result.ok(null);
+      final receipt = FuelDraftReceipt._(history);
+      _draftReceipt = receipt;
+      return Result.ok(receipt);
+    } on _Revoked {
+      return const Result.error(CancelledFailure());
+    } on Object {
+      _reviewRequired = true;
+      revoke();
+      return const Result.error(StorageFailure());
+    } finally {
+      _pending = null;
+      settled.complete();
+    }
+  }
+
+  bool _freshOriginal(WorkspaceTicket ticket, FuelCandidateSnapshot snapshot) {
+    final now = _observe(ticket, snapshot.identity.target.partition);
+    if (now.isBefore(snapshot.manifest.observedThrough)) {
+      _clockUncertain = true;
+      throw const _ClockUncertain();
+    }
+    final age = _fixtureMaximumAge;
+    if (age == null || age <= Duration.zero) return false;
+    return BigInt.from(now.microsecondsSinceEpoch) -
+        BigInt.from(snapshot.manifest.observedFrom.microsecondsSinceEpoch) <
+        BigInt.from(age.inMicroseconds);
+  }
+
+  @override
+  Future<Result<FuelDraftCommitOutcome>> createDraft(
+    WorkspaceTicket ticket, FuelDraftCreationRequest request,
+  ) async {
+    final target = request.original.target;
+    if (!_current(ticket, target.partition)) return const Result.ok(FuelDraftCommitOutcome.denied);
+    if (_pending != null) return const Result.ok(FuelDraftCommitOutcome.busy);
+    final receipt = _receipt;
+    if (receipt == null || receipt.identity != request.original) {
+      return const Result.ok(FuelDraftCommitOutcome.invalidIntent);
+    }
+    return _commitDraft(ticket, target, (guard) async {
+      final latest = await _readPinned(target, guard);
+      guard();
+      if (latest == null || latest.identity != request.original) {
+        return FuelDraftCommitOutcome.invalidIntent;
+      }
+      FuelFixtureStorage.requireEquivalent(receipt._snapshot, latest);
+      final prior = await FuelDraftFixtureStorage.readCurrent(_db, target, guard);
+      guard();
+      if (prior != null) return FuelDraftCommitOutcome.alreadyExists;
+      if (!latest.master.active || !latest.vehicle.active) {
+        return FuelDraftCommitOutcome.invalidIntent;
+      }
+      final history = FuelDraftHistory.start(identity: request.initial.draft,
+        original: latest, initial: request.initial);
+      await FuelDraftFixtureStorage.insertRoot(_db, history, guard);
+      await _publishRevision(history, null, guard);
+      return FuelDraftCommitOutcome.committedCurrent;
+    }, preflight: () => _freshOriginal(ticket, receipt._snapshot));
+  }
+
+  @override
+  Future<Result<FuelDraftCommitOutcome>> changeDraft(
+    WorkspaceTicket ticket, FuelRevisionStep step,
+  ) async {
+    final target = step.expected.draft.target;
+    if (!_current(ticket, target.partition)) return const Result.ok(FuelDraftCommitOutcome.denied);
+    if (_pending != null) return const Result.ok(FuelDraftCommitOutcome.busy);
+    final receipt = _draftReceipt;
+    if (receipt == null || receipt.revision != step.expected) {
+      return const Result.ok(FuelDraftCommitOutcome.staleRevision);
+    }
+    return _commitDraft(ticket, target, (guard) async {
+      final latest = await _readPinned(target, guard);
+      if (latest == null) FuelFixtureStorage.invalid();
+      final prior = await FuelDraftFixtureStorage.readCurrent(_db, target, guard);
+      guard();
+      if (prior == null || prior.current.identity != step.expected) {
+        return FuelDraftCommitOutcome.staleRevision;
+      }
+      FuelDraftFixtureStorage.requireEquivalent(receipt._history, prior);
+      final FuelDraftHistory next;
+      try {
+        next = prior.apply(step);
+      } on ArgumentError {
+        return FuelDraftCommitOutcome.invalidIntent;
+      }
+      await _publishRevision(next, prior.current.identity, guard);
+      return FuelDraftCommitOutcome.committedCurrent;
+    }, preflight: () {
+      // A retained original may be old; local edits never imply current
+      // server eligibility. Still reject an uncertain owner clock.
+      _observe(ticket, target.partition);
+      return true;
+    });
+  }
+
+  Future<void> _publishRevision(FuelDraftHistory next,
+    FuelRevisionIdentity? previous, void Function() guard,
+  ) async {
+    await FuelDraftFixtureStorage.insertRevision(_db, next, guard);
+    final readback = await FuelDraftFixtureStorage.reconstruct(_db, next.identity.target, guard);
+    FuelDraftFixtureStorage.requireEquivalent(next, readback);
+    guard();
+    await _beforePointer?.call();
+    guard();
+    await FuelDraftFixtureStorage.switchPointer(_db, next, previous, guard);
+    guard();
+  }
+
+  Future<Result<FuelDraftCommitOutcome>> _commitDraft(
+    WorkspaceTicket ticket, FuelCandidateTarget target,
+    Future<FuelDraftCommitOutcome> Function(void Function()) work,
+    {bool Function()? preflight},
+  ) async {
+    final partition = target.partition;
+    _invalidateReceipts();
+    final settled = Completer<void>();
+    _pending = settled;
+    var transactionStarted = false;
+    void guard() => _guard(ticket, partition);
+    try {
+      guard();
+      if (preflight != null && !preflight()) {
+        return const Result.ok(FuelDraftCommitOutcome.invalidIntent);
+      }
+      guard();
+      transactionStarted = true;
+      final outcome = await _db.transaction(() async {
+        guard();
+        await FuelFixtureStorage.requireBinding(_db, partition, guard);
+        final value = await work(guard);
+        guard();
+        return value;
+      });
+      if (outcome != FuelDraftCommitOutcome.committedCurrent) {
+        return Result.ok(_current(ticket, partition) ? outcome : FuelDraftCommitOutcome.denied);
+      }
+      await _afterCommit?.call();
+      return Result.ok(_current(ticket, partition) ? FuelDraftCommitOutcome.committedCurrent
+          : FuelDraftCommitOutcome.committedHidden);
+    } on _ClockUncertain {
+      if (transactionStarted) {
+        _reviewRequired = true;
+        revoke();
+        return const Result.ok(FuelDraftCommitOutcome.requiresReview);
+      }
+      if (!_current(ticket, partition)) return const Result.ok(FuelDraftCommitOutcome.denied);
+      _blockAdmission();
+      return const Result.error(SecurityFailure());
+    } on Object {
+      if (!transactionStarted) {
+        if (!_current(ticket, partition)) return const Result.ok(FuelDraftCommitOutcome.denied);
+        _blockAdmission();
+        rethrow;
+      }
+      _reviewRequired = true;
+      revoke();
+      return const Result.ok(FuelDraftCommitOutcome.requiresReview);
+    } finally {
+      _pending = null;
+      settled.complete();
+    }
+  }
 
   Future<FuelFixtureCloseOutcome> drainAndClose() {
     final existing = _close;

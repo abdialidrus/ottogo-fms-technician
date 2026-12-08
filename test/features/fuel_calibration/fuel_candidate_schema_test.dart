@@ -2,6 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ottogo_fms_technician/core/storage/domain/storage_identity.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_snapshot.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/data/fuel_fixture_storage.dart';
+import 'package:ottogo_fms_technician/features/fuel_calibration/data/fuel_draft_fixture_storage.dart';
+import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_draft.dart';
+import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_limits.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/data/fuel_candidate_database.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -72,6 +75,31 @@ FuelCandidateTarget fixtureTarget({String vehicle = 'v1'}) {
   return FuelCandidateTarget(partition: FuelCandidatePartition(binding: binding,
     workspace: WorkspaceIdentity(owner: binding.owner, organizationId: 'org-a',
       groupId: 'group-a', epoch: 'epoch-a')), vehicleId: vehicle, calibrationId: 'c1');
+}
+
+Future<FuelDraftHistory> validHistory(FuelCandidateDatabase db) async {
+  final t = fixtureTarget();
+  final key = generation(target());
+  await setupTarget(db, target());
+  await snapshot(db, key, extra: {'point_count': 1});
+  await group(db, key);
+  await point(db, key);
+  await insert(db, 'active_fuel_snapshots', key);
+  final original = await FuelFixtureStorage.reconstruct(db,
+    FuelSnapshotIdentity(target: t, generationId: 's1'), () {});
+  final identity = FuelDraftIdentity(target: t, draftId: 'd1');
+  final start = FuelDraftHistory.start(identity: identity, original: original,
+    initial: FuelRevisionIdentity(draft: identity, revisionId: 'r0'));
+  await FuelDraftFixtureStorage.insertRoot(db, start, () {});
+  await FuelDraftFixtureStorage.insertRevision(db, start, () {});
+  await FuelDraftFixtureStorage.switchPointer(db, start, null, () {});
+  final next = start.apply(FuelRevisionStep(expected: start.current.identity,
+    next: FuelRevisionIdentity(draft: identity, revisionId: 'r1'),
+    change: FuelUpsertEdit(FuelLocalEdit.correction(id: FuelLocalEditId('l1'),
+      targetPointId: 'p1', measurement: FuelCandidateMeasurement(mv: 1250.25, liters: 15.5)))));
+  await FuelDraftFixtureStorage.insertRevision(db, next, () {});
+  await FuelDraftFixtureStorage.switchPointer(db, next, start.current.identity, () {});
+  return next;
 }
 
 Matcher get rejected => throwsA(isA<SqliteException>());
@@ -329,5 +357,53 @@ void main() {
     final second = await db.transaction(() => FuelFixtureStorage.reconstruct(db, id, () {}));
     expect(second.logicalBytes, first.logicalBytes);
     expect(() => FuelFixtureStorage.requireEquivalent(first, second), throwsFormatException);
+  });
+
+  test('draft replay verifies actual persisted measurement and ledger values', () async {
+    final expected = await db.transaction(() => validHistory(db));
+    final result = await db.transaction(() =>
+      FuelDraftFixtureStorage.readCurrent(db, fixtureTarget(), () {}));
+    final restored = result!;
+    FuelDraftFixtureStorage.requireEquivalent(expected, restored);
+    expect(restored.current.edits[FuelLocalEditId('l1')]!.measurement.liters, 15.5);
+    expect(restored.current.edits[FuelLocalEditId('l1')]!.targetPointId, 'p1');
+    await db.customStatement("UPDATE fuel_revision_edits SET liters = 16.5 WHERE revision_id = 'r1'");
+    await expectLater(db.transaction(() =>
+      FuelDraftFixtureStorage.readCurrent(db, fixtureTarget(), () {})), throwsFormatException);
+  });
+
+  test('draft reconstruction rejects valid FK but contradictory ledger target', () async {
+    await db.transaction(() => validHistory(db));
+    await db.customStatement("UPDATE fuel_revision_used_ids SET target_point_id = NULL, target_active = NULL WHERE revision_id = 'r1'");
+    await expectLater(db.transaction(() =>
+      FuelDraftFixtureStorage.readCurrent(db, fixtureTarget(), () {})), throwsFormatException);
+  });
+
+  test('missing or historical draft pointer cannot masquerade as current history', () async {
+    await db.transaction(() => validHistory(db));
+    await db.customStatement("UPDATE active_fuel_revisions SET revision_id = 'r0'");
+    await expectLater(db.transaction(() =>
+      FuelDraftFixtureStorage.readCurrent(db, fixtureTarget(), () {})), throwsFormatException);
+    await db.customStatement('DELETE FROM active_fuel_revisions');
+    await expectLater(db.transaction(() =>
+      FuelDraftFixtureStorage.readCurrent(db, fixtureTarget(), () {})), throwsFormatException);
+  });
+
+  test('draft revision failure rolls back new intent and preserves committed measurements', () async {
+    final expected = await db.transaction(() => validHistory(db));
+    final next = expected.apply(FuelRevisionStep(expected: expected.current.identity,
+      next: FuelRevisionIdentity(draft: expected.identity, revisionId: 'r2'),
+      change: FuelDiscardEdit(FuelLocalEditId('l1'))));
+    await expectLater(db.transaction(() async {
+      await FuelDraftFixtureStorage.insertRevision(db, next, () {});
+      await FuelDraftFixtureStorage.switchPointer(db, next, expected.current.identity, () {});
+      throw StateError('fixture transaction failure');
+    }), throwsStateError);
+    final recovered = await db.transaction(() =>
+      FuelDraftFixtureStorage.readCurrent(db, fixtureTarget(), () {}));
+    final restored = recovered!;
+    FuelDraftFixtureStorage.requireEquivalent(expected, restored);
+    expect(restored.current.edits[FuelLocalEditId('l1')]!.measurement.liters, 15.5);
+    expect(restored.current.usedIds[FuelLocalEditId('l1')]!.retired, isFalse);
   });
 }

@@ -328,3 +328,6 @@ Three fabricated selected-target observations, exact vehicle/group/master checks
 
 ## Checkpoint 057E — M10.6E atomic fuel snapshot publication authored
 Private fixed A owner, exact target CAS/absence and generation nonreuse, prior/candidate reconstruction and tagged measurement semantic readback, pointer last, retained generations, owner clock/fault/drain and metadata-only pinned receipt. 20 new Dart declarations NOT TESTED; 69 intended M10.6 Dart +2 CLI. See docs/FUEL_CALIBRATION_ATOMIC_PUBLICATION.md. Next M10.6F local draft transactions/recovery. M10.2–M10.5 NOT ACCEPTED.
+
+## Checkpoint 057F — M10.6F local draft persistence/recovery rehearsal authored
+Same private owner, fresh current original creation, typed revision CAS and retained intent/edit/ledger, full deterministic replay and semantic readback, draft pointer last, guarded metadata receipt and hidden commit recovery within open memory DB. 15 new Dart declarations NOT TESTED; 84 intended M10.6 Dart +2 CLI. See docs/FUEL_CALIBRATION_DRAFT_PERSISTENCE.md. Next M10.6G original/latest review and security. M10.2–M10.5 NOT ACCEPTED.

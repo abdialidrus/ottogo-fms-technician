@@ -7,6 +7,7 @@ import 'package:ottogo_fms_technician/core/storage/domain/storage_identity.dart'
 import 'package:ottogo_fms_technician/core/storage/domain/workspace_admission.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/data/synthetic_fuel_publisher.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_limits.dart';
+import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_draft.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_ports.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_candidate_snapshot.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/domain/fuel_stage_observations.dart';
@@ -75,11 +76,12 @@ final class _Source implements SyntheticFuelObservationSource {
 
 final class _Fixture {
   _Fixture({Future<void> Function()? beforePointer, Future<void> Function()? afterCommit,
-    Future<void> Function()? beforeReadReturn}) {
+    Future<void> Function()? beforeReadReturn,
+    Duration? maximumAge = const Duration(minutes: 5)}) {
     publisher = SyntheticFuelPublisher(source: source,
       clock: () => clock?.call() ?? anchor.add(Duration(microseconds: ticks++)),
       beforePointerForTest: beforePointer, afterCommitForTest: afterCommit,
-      beforeReadReturnForTest: beforeReadReturn);
+      beforeReadReturnForTest: beforeReadReturn, fixtureMaximumAge: maximumAge);
     ticket = publisher.activate(partition)!;
     addTearDown(publisher.drainAndClose);
   }
@@ -109,7 +111,37 @@ final class _Fixture {
       (await read(selected: selected) as Ok<FuelSnapshotReceipt?>).value!;
   Future<FuelSnapshotAudit> audit({FuelCandidateTarget? selected}) =>
       publisher.auditForTest(selected ?? target());
+  FuelDraftCreationRequest creation({String original = 's1', String draft = 'd1',
+    FuelCandidateTarget? selected}) => FuelDraftCreationRequest(
+      original: id(original, selected: selected),
+      initial: FuelRevisionIdentity(draft: FuelDraftIdentity(target: selected ?? target(),
+        draftId: draft), revisionId: 'r0'));
+  Future<FuelDraftCommitOutcome> create({String original = 's1', String draft = 'd1',
+    FuelCandidateTarget? selected}) async =>
+      (await publisher.createDraft(ticket, creation(original: original, draft: draft,
+        selected: selected)) as Ok<FuelDraftCommitOutcome>).value;
+  Future<Result<FuelDraftReceipt?>> readDraft({FuelCandidateTarget? selected}) =>
+      publisher.readDraft(ticket, selected ?? target());
+  Future<FuelDraftReceipt> draftReceipt({FuelCandidateTarget? selected}) async =>
+      (await readDraft(selected: selected) as Ok<FuelDraftReceipt?>).value!;
+  Future<void> startDraft() async {
+    expect(await publish('s1'), FuelSnapshotPublicationOutcome.committedCurrent);
+    await receipt();
+    expect(await create(), FuelDraftCommitOutcome.committedCurrent);
+  }
+  FuelRevisionStep step(FuelDraftReceipt r, String next, FuelLocalChange change) =>
+      FuelRevisionStep(expected: r.revision, next: FuelRevisionIdentity(
+        draft: r.identity, revisionId: next), change: change);
+  Future<FuelDraftCommitOutcome> change(FuelRevisionStep step) async =>
+      (await publisher.changeDraft(ticket, step) as Ok<FuelDraftCommitOutcome>).value;
 }
+
+FuelUpsertEdit appendEdit(String id, {num liters = 15}) => FuelUpsertEdit(
+  FuelLocalEdit.append(id: FuelLocalEditId(id),
+    measurement: FuelCandidateMeasurement(mv: 9007199254740993, liters: liters)));
+FuelUpsertEdit correctEdit(String id, String point, {num liters = 15}) => FuelUpsertEdit(
+  FuelLocalEdit.correction(id: FuelLocalEditId(id), targetPointId: point,
+    measurement: FuelCandidateMeasurement(mv: 1250.25, liters: liters)));
 
 void main() {
   test('first publication reconstructs tagged points, ordered groups and metadata', () async {
@@ -344,5 +376,197 @@ void main() {
     expect((await f.read() as Err<FuelSnapshotReceipt?>).failure, const StorageFailure());
     expect(f.publisher.reviewRequired, isTrue);
     expect((await f.audit()).activeGeneration, 's1');
+  });
+
+  test('draft creation requires fresh current original and distinguishes absent from empty', () async {
+    final f = _Fixture();
+    expect((await f.readDraft() as Ok<FuelDraftReceipt?>).value, isNull);
+    await f.publish('s1');
+    expect(await f.create(), FuelDraftCommitOutcome.invalidIntent);
+    final receipt = await f.receipt();
+    expect(await f.create(), FuelDraftCommitOutcome.committedCurrent);
+    expect(f.publisher.isCurrentReceipt(f.ticket, receipt), isFalse);
+    final draft = await f.draftReceipt();
+    expect(draft.originalIdentity, f.id('s1'));
+    expect(draft.revision.revisionId, 'r0');
+    expect(draft.revisionCount, 1);
+    expect(draft.editCount, 0);
+    expect(f.publisher.isCurrentDraftReceipt(f.ticket, draft), isTrue);
+    await f.receipt();
+    expect(await f.create(draft: 'd2'), FuelDraftCommitOutcome.alreadyExists);
+  });
+
+  test('unknown age, expired original and inactive original withhold creation', () async {
+    final unknown = _Fixture(maximumAge: null);
+    await unknown.publish('s1');
+    await unknown.receipt();
+    expect(await unknown.create(), FuelDraftCommitOutcome.invalidIntent);
+    expect((await unknown.readDraft() as Ok<FuelDraftReceipt?>).value, isNull);
+    final expired = _Fixture(maximumAge: const Duration(seconds: 1));
+    await expired.publish('s1');
+    final original = await expired.receipt();
+    expired.clock = () => original.manifest.observedFrom.add(const Duration(seconds: 1));
+    expect(await expired.create(), FuelDraftCommitOutcome.invalidIntent);
+    final inactive = _Fixture();
+    inactive.source.active = false;
+    await inactive.publish('s1');
+    await inactive.receipt();
+    expect(await inactive.create(), FuelDraftCommitOutcome.invalidIntent);
+  });
+
+  test('revision replay preserves original after refresh and retired IDs', () async {
+    final f = _Fixture();
+    await f.startDraft();
+    final r0 = await f.draftReceipt();
+    expect(await f.change(f.step(r0, 'r1', appendEdit('l1'))), FuelDraftCommitOutcome.committedCurrent);
+    final r1 = await f.draftReceipt();
+    expect(await f.change(f.step(r1, 'r2', correctEdit('l2', 'p1'))), FuelDraftCommitOutcome.committedCurrent);
+    final r2 = await f.draftReceipt();
+    expect(await f.change(f.step(r2, 'r3', FuelDiscardEdit(FuelLocalEditId('l2')))),
+      FuelDraftCommitOutcome.committedCurrent);
+    f.source.empty = true;
+    f.source.active = false;
+    expect(await f.publish('s2', previous: 's1'), FuelSnapshotPublicationOutcome.committedCurrent);
+    final recovered = await f.draftReceipt();
+    expect(recovered.originalIdentity, f.id('s1'));
+    expect(recovered.revision.revisionId, 'r3');
+    expect(recovered.revisionCount, 4);
+    expect(recovered.editCount, 1);
+    expect(recovered.retiredCount, 1);
+    expect(await f.change(f.step(recovered, 'r4', correctEdit('l2', 'p1'))),
+      FuelDraftCommitOutcome.invalidIntent);
+    final again = await f.draftReceipt();
+    expect(await f.change(f.step(again, 'r4', correctEdit('l3', 'p1'))),
+      FuelDraftCommitOutcome.committedCurrent);
+    expect((await f.draftReceipt()).editCount, 2);
+    expect((await f.audit()).activeGeneration, 's2');
+  });
+
+  test('stale revision and retired revision ID cannot overwrite committed edits', () async {
+    final f = _Fixture();
+    await f.startDraft();
+    final r0 = await f.draftReceipt();
+    final step = f.step(r0, 'r1', appendEdit('l1'));
+    expect(await f.change(step), FuelDraftCommitOutcome.committedCurrent);
+    expect(await f.change(step), FuelDraftCommitOutcome.staleRevision);
+    final r1 = await f.draftReceipt();
+    expect(await f.change(step), FuelDraftCommitOutcome.staleRevision);
+    expect(await f.change(f.step(r1, 'r0', appendEdit('l2'))), FuelDraftCommitOutcome.invalidIntent);
+    final recovered = await f.draftReceipt();
+    expect(recovered.revision, r1.revision);
+    expect(recovered.editCount, 1);
+  });
+
+  test('inactive original target, retarget and duplicate correction rejected', () async {
+    final f = _Fixture();
+    await f.startDraft();
+    expect(await f.change(f.step(await f.draftReceipt(), 'r1', correctEdit('l1', 'p2'))),
+      FuelDraftCommitOutcome.invalidIntent);
+    expect(await f.change(f.step(await f.draftReceipt(), 'r1', correctEdit('l1', 'p1'))),
+      FuelDraftCommitOutcome.committedCurrent);
+    expect(await f.change(f.step(await f.draftReceipt(), 'r2', appendEdit('l1'))),
+      FuelDraftCommitOutcome.invalidIntent);
+    expect(await f.change(f.step(await f.draftReceipt(), 'r2', correctEdit('l2', 'p1'))),
+      FuelDraftCommitOutcome.invalidIntent);
+    expect((await f.draftReceipt()).revisionCount, 2);
+  });
+
+  test('receipt invalidation and epoch isolation preserve local history', () async {
+    final f = _Fixture();
+    await f.startDraft();
+    final r0 = await f.draftReceipt();
+    await f.change(f.step(r0, 'r1', appendEdit('l1')));
+    final r1 = await f.draftReceipt();
+    await f.read();
+    expect(f.publisher.isCurrentDraftReceipt(f.ticket, r1), isFalse);
+    expect(await f.change(f.step(r1, 'r2', appendEdit('l2'))), FuelDraftCommitOutcome.staleRevision);
+    final other = f.target(selected: scope(epoch: 'epoch-b'));
+    f.ticket = f.publisher.activate(other.partition)!;
+    expect((await f.readDraft(selected: other) as Ok<FuelDraftReceipt?>).value, isNull);
+    expect(await f.change(f.step(r1, 'r2', appendEdit('l2'))), FuelDraftCommitOutcome.denied);
+    f.ticket = f.publisher.activate(f.partition)!;
+    final restored = await f.draftReceipt();
+    expect(restored.revision, r1.revision);
+    expect(restored.editCount, 1);
+  });
+
+  test('clock rollback blocks edit admission without consuming a revision', () async {
+    final f = _Fixture();
+    await f.startDraft();
+    final r0 = await f.draftReceipt();
+    f.clock = () => anchor;
+    final result = await f.publisher.changeDraft(f.ticket, f.step(r0, 'r1', appendEdit('l1')));
+    expect((result as Err<FuelDraftCommitOutcome>).failure, const SecurityFailure());
+    expect(f.publisher.admissionFaulted, isTrue);
+    expect(f.publisher.reviewRequired, isFalse);
+  });
+
+  test('old original remains editable locally under same current fixture admission', () async {
+    final f = _Fixture(maximumAge: const Duration(seconds: 1));
+    await f.startDraft();
+    f.clock = () => anchor.add(const Duration(days: 1));
+    final r0 = await f.draftReceipt();
+    expect(await f.change(f.step(r0, 'r1', appendEdit('l1'))), FuelDraftCommitOutcome.committedCurrent);
+    expect((await f.draftReceipt()).editCount, 1);
+  });
+
+  test('draft prepointer fault requires review and blocks read or retry', () async {
+    var fail = false;
+    final f = _Fixture(beforePointer: () async {
+      if (fail) throw StateError('fixture draft failure');
+    });
+    await f.startDraft();
+    final r0 = await f.draftReceipt();
+    fail = true;
+    final step = f.step(r0, 'r1', appendEdit('l1'));
+    expect(await f.change(step), FuelDraftCommitOutcome.requiresReview);
+    expect(f.publisher.reviewRequired, isTrue);
+    expect(await f.change(step), FuelDraftCommitOutcome.denied);
+    expect((await f.readDraft() as Err<FuelDraftReceipt?>).failure, const StorageFailure());
+    expect((await f.audit()).activeGeneration, 's1');
+  });
+
+  test('draft acknowledged hidden commit can be reconstructed after reentry', () async {
+    var pause = false;
+    final entered = Completer<void>(), release = Completer<void>();
+    final f = _Fixture(afterCommit: () async {
+      if (pause) {
+        entered.complete();
+        await release.future;
+      }
+    });
+    await f.startDraft();
+    final r0 = await f.draftReceipt();
+    pause = true;
+    final pending = f.change(f.step(r0, 'r1', appendEdit('l1')));
+    await entered.future;
+    expect(await f.publish('s2', previous: 's1'), FuelSnapshotPublicationOutcome.busy);
+    f.publisher.revoke();
+    release.complete();
+    expect(await pending, FuelDraftCommitOutcome.committedHidden);
+    expect(f.publisher.reviewRequired, isFalse);
+    f.ticket = f.publisher.activate(f.partition)!;
+    final recovered = await f.draftReceipt();
+    expect(recovered.revision.revisionId, 'r1');
+    expect(recovered.editCount, 1);
+  });
+
+  test('draft read revocation discards late result and drains', () async {
+    var pause = false;
+    final entered = Completer<void>(), release = Completer<void>();
+    final f = _Fixture(beforeReadReturn: () async {
+      if (pause) {
+        entered.complete();
+        await release.future;
+      }
+    });
+    await f.startDraft();
+    pause = true;
+    final pending = f.readDraft();
+    await entered.future;
+    final closing = f.publisher.drainAndClose();
+    release.complete();
+    expect((await pending as Err<FuelDraftReceipt?>).failure, const CancelledFailure());
+    expect(await closing, FuelFixtureCloseOutcome.closed);
   });
 }
