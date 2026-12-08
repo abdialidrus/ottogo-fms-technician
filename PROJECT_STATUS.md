@@ -322,3 +322,6 @@ Exact fabricated partition/target/snapshot/draft/revision identity, finite tagge
 
 ## Checkpoint 057C — M10.6C fuel candidate Drift schema authored
 Twelve-table fixed A memory schema, tagged mV, exact target/snapshot/draft/revision relationships, original-active correction FK, predecessor ordinal, per-revision ledger and independent pointers. 12 new Dart +2 CLI declarations NOT TESTED; 30 intended M10.6 Dart. Required/protected actual fuel schema/generated output; generated absent. See docs/FUEL_CALIBRATION_SCHEMA_FOUNDATION.md. Next M10.6D fabricated snapshot staging. M10.2–M10.5 NOT ACCEPTED.
+
+## Checkpoint 057D — M10.6D bounded fuel snapshot staging authored
+Three fabricated selected-target observations, exact vehicle/group/master checks, bounded preview validation and discard, dedicated points only/unverified, phase request echo, UTC intervals/failed completion clock, revoke/busy guards. 19 new Dart declarations NOT TESTED; 49 intended M10.6 Dart +2 CLI. See docs/FUEL_CALIBRATION_STAGED_REFRESH.md. Next M10.6E atomic snapshot publication. M10.2–M10.5 NOT ACCEPTED.
