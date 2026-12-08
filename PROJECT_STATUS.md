@@ -346,3 +346,6 @@ Independent exact fixture owner/work/revision IDs, typed immutable evidence/payl
 
 ## Checkpoint 058C — M10.7C work candidate Drift schema authored
 Nine-table fixed-A memory schema, typed kind/evidence variants, exact draft ancestry and introduction, completion marker and per-work pointer. 12 new Dart +2 CLI declarations NOT TESTED; 31 intended M10.7 Dart. Required/protected actual work schema/generated pair; generated absent. See docs/WORK_RECORD_SCHEMA_FOUNDATION.md. Next M10.7D fabricated evidence capture. M10.2–M10.6 NOT ACCEPTED.
+
+## Checkpoint 058D — M10.7D fabricated work evidence capture authored
+Closed fixture catalog and manual literal requests, exact response/variant validation, bounded append-only staged revision, ticket/current-history and busy/revoke/clock guards. 18 new Dart declarations NOT TESTED; 49 intended M10.7 Dart +2 CLI. See docs/WORK_RECORD_EVIDENCE_CAPTURE.md. Next M10.7E private memory draft owner and CAS/readback. M10.2–M10.6 NOT ACCEPTED.

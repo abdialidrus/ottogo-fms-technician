@@ -3,6 +3,7 @@ import '../../../core/storage/domain/workspace_admission.dart';
 import 'work_candidate_history.dart';
 import 'work_candidate_identity.dart';
 import 'work_candidate_payload.dart';
+import 'work_capture_requests.dart';
 
 /// Caller-implementable handle; the owner must use identical(), never fields,
 /// to compare against its current receipt. No authority is minted here.
@@ -19,7 +20,7 @@ final class CreateCandidateWork {
 }
 
 /// Caller may edit text; only the owner constructs evidence-bearing transitions.
-/// Future capture commands are intentionally not defined until M10.7D.
+/// Capture requests use a separate typed command.
 final class EditCandidateWork {
   EditCandidateWork({required this.expected, required this.next,
     required DateTime recordedAt, required this.payload})
@@ -50,6 +51,13 @@ abstract interface class SyntheticWorkRecordOwner {
   /// Caller cannot supply evidence values through this interface.
   Future<Result<CandidateWorkCommitOutcome>> changeDraft(
     WorkspaceTicket ticket, EditCandidateWork change,
+    {required CandidateWorkReadToken? receipt},
+  );
+
+  /// Owner stages the closed fixture selection itself after exact receipt
+  /// admission; caller cannot submit a staged candidate as a commit.
+  Future<Result<CandidateWorkCommitOutcome>> captureEvidence(
+    WorkspaceTicket ticket, CaptureCandidateWorkEvidence command,
     {required CandidateWorkReadToken? receipt},
   );
 
