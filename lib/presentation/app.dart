@@ -62,7 +62,8 @@ class LockedApp extends StatelessWidget {
 
 class TechnicianApp extends StatelessWidget {
   const TechnicianApp({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder,
-    this.vehicleActionsBuilder, this.installationDocumentsBuilder, this.masterReferencesBuilder, this.vehicleBrowserBuilder});
+    this.vehicleActionsBuilder, this.installationDocumentsBuilder, this.masterReferencesBuilder, this.vehicleBrowserBuilder, this.gpsBrowserBuilder});
+  final Widget Function(BuildContext, String?)? gpsBrowserBuilder;
   final WidgetBuilder? vehicleBrowserBuilder;
   final WidgetBuilder? masterReferencesBuilder;
   final WidgetBuilder? documentsBuilder;
@@ -78,6 +79,7 @@ class TechnicianApp extends StatelessWidget {
       installationDocumentsBuilder: installationDocumentsBuilder,
       masterReferencesBuilder: masterReferencesBuilder,
       vehicleBrowserBuilder: vehicleBrowserBuilder,
+      gpsBrowserBuilder: gpsBrowserBuilder,
       settingsBuilder: (_) => const PreviewSettingsPage());
     return BlocProvider(
       create: (_) => PreviewPreferencesCubit(),
@@ -96,7 +98,8 @@ class TechnicianApp extends StatelessWidget {
 class TechnicianShell extends StatefulWidget {
   const TechnicianShell({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder,
     this.vehicleActionsBuilder, this.installationDocumentsBuilder, this.settingsBuilder,
-    this.masterReferencesBuilder, this.vehicleBrowserBuilder});
+    this.masterReferencesBuilder, this.vehicleBrowserBuilder, this.gpsBrowserBuilder});
+  final Widget Function(BuildContext, String?)? gpsBrowserBuilder;
   final WidgetBuilder? vehicleBrowserBuilder;
   final WidgetBuilder? masterReferencesBuilder;
   final WidgetBuilder? settingsBuilder;
@@ -131,6 +134,18 @@ class _TechnicianShellState extends State<TechnicianShell> {
   bool _settingsActive = false;
   bool _masterReferencesActive = false;
   bool _vehicleBrowserActive = false;
+  bool _gpsBrowserActive = false;
+
+  Future<void> _openGpsBrowser() async {
+    final builder = widget.gpsBrowserBuilder;
+    if (builder == null || _gpsBrowserActive || ModalRoute.of(context)?.isCurrent != true) return;
+    setState(() => _gpsBrowserActive = true);
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (context) => builder(context, null)));
+    } finally {
+      if (mounted) setState(() => _gpsBrowserActive = false);
+    }
+  }
 
   Future<void> _openVehicleBrowser() async {
     final builder = widget.vehicleBrowserBuilder;
@@ -306,7 +321,8 @@ class _TechnicianShellState extends State<TechnicianShell> {
       if (!inventory.state.canSelect) await inventory.refresh();
       if (!mounted) return;
       final selection = await Navigator.of(context).push<ScanSelection>(
-        MaterialPageRoute(builder: (_) => ScanResolutionScreen(identifier: value)));
+        MaterialPageRoute(builder: (_) => ScanResolutionScreen(identifier: value,
+          gpsReviewBuilder: widget.gpsBrowserBuilder)));
       if (!mounted || selection == null) return;
       final entry = selection.entry;
       if (!context.read<DemoWorkBloc>().state.canOpen ||
@@ -351,6 +367,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
             onBrowseFleet: widget.vehicleBrowserBuilder == null ? null : _openVehicleBrowser,
             vehicleActionsBuilder: widget.vehicleActionsBuilder, onStartWork: _startInventoryWork),
           2 => InventoryScreen(kind: InventoryKind.device,
+            onBrowseGps: widget.gpsBrowserBuilder == null ? null : _openGpsBrowser,
             vehicleActionsBuilder: widget.vehicleActionsBuilder, onStartWork: _startInventoryWork),
           3 => ActivityScreen(key: ValueKey(_activityEpoch), sessions: state.sessions,
             busy: !state.canOpen, onOpen: _open, initialState: _activityState),
@@ -409,7 +426,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
       });
     final completed = state.sessions.where((s) => s.state == WorkState.completedLocally).length;
     final routeBusy = _scanActive || _documentsActive || _fuelDemoActive ||
-      _vehicleToolsActive || _settingsActive || _inventoryWorkActive || _masterReferencesActive || _vehicleBrowserActive;
+      _vehicleToolsActive || _settingsActive || _inventoryWorkActive || _masterReferencesActive || _vehicleBrowserActive || _gpsBrowserActive;
     final workEnabled = state.canOpen && !routeBusy;
     return ListView(padding: const EdgeInsets.all(16), children: [
       AppMessage(message: '${strings.demoBannerTitle}\n${strings.demoBannerBody}',
@@ -440,6 +457,10 @@ class _TechnicianShellState extends State<TechnicianShell> {
       const SizedBox(height: 16),
       AppSectionHeader(title: strings.settingsWorkspaceTools),
       AdaptiveCards(children: [
+        if (widget.gpsBrowserBuilder != null)
+          Card(child: ListTile(leading: const Icon(Icons.sensors),
+            title: Text(strings.gpsBrowse), subtitle: Text(strings.gpsBrowseDashboard),
+            trailing: const Icon(Icons.chevron_right), onTap: routeBusy ? null : _openGpsBrowser)),
         if (widget.vehicleBrowserBuilder != null)
           Card(child: ListTile(leading: const Icon(Icons.local_shipping_outlined),
             title: Text(strings.vehicleBrowse), subtitle: Text(strings.vehicleBrowseDashboard),

@@ -116,6 +116,8 @@ final class OperationalReadWorkspace {
 
   WorkspaceIdentity get scope => _ticket.workspace;
   VehicleWorkspace get vehicleWorkspace => _workspace;
+  DeviceScope get gpsScope => DeviceScope(account: _workspace.account,
+    organizationId: scope.organizationId, groupId: scope.groupId);
   SessionFaultAction? get lastFault => _lastFault;
 
   bool _allows(TechnicianOperation operation) =>

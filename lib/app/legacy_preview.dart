@@ -33,6 +33,8 @@ import '../features/device_assignment/data/demo_vehicle_operations.dart';
 import '../features/master_data/data/demo_master_references.dart';
 import '../features/master_data/presentation/master_reference_page.dart';
 import '../features/vehicles/data/demo_vehicle_browser_source.dart';
+import '../features/gps_devices/data/demo_gps_browser_source.dart';
+import '../features/gps_devices/presentation/gps_browser_page.dart';
 import '../features/vehicles/presentation/vehicle_browser_page.dart';
 import '../features/fuel_calibration/data/demo_fuel_snapshot.dart';
 import '../domain/vehicle.dart';
@@ -71,6 +73,7 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
     // or infer identity from a matching plate/external ID.
     final catalog = DemoVehicleOperations();
     final references = DemoMasterReferences.catalog(catalog.workspace);
+    final gpsSource = DemoGpsBrowserSource(catalog);
     final inventory = await repository.inventory.list();
     for (final seed in catalog.inventorySeeds) {
       if (inventory.any((e) => e.id == seed.id ||
@@ -110,6 +113,8 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
         },
         child: TechnicianApp(
           masterReferencesBuilder: (_) => MasterReferencePage(catalog: references),
+          gpsBrowserBuilder: (_, scan) => GpsBrowserPage(source: gpsSource,
+            initialScan: scan, vehicleBuilder: (_, vehicle) => toolsPage(vehicleId: vehicle.id)),
           vehicleBrowserBuilder: (_) => VehicleBrowserPage(source: DemoVehicleBrowserSource(catalog),
             actionsBuilder: (context, vehicle) {
               if (!catalog.vehicles.any((sample) => identical(sample, vehicle))) {

@@ -406,3 +406,6 @@ Scoped reference catalog reuses minimal master rows, rejects conflicting embedde
 
 ## Checkpoint 061D — vehicle browser vertical slice
 VehicleBrowserSource, demo source, unregistered operational adapter and route-owned Cubit for scoped stage/detail/exact plate lookup. Explicit selection, scope/id/meter validation, local search/filter and read-only vehicle/GPS/meter summary. Demo entry from dashboard and vehicle inventory, links to pinned tools/fuel; legacy inventory/picker retained. No real API registration or storage, NOT TESTED. Next 061E GPS browser.
+
+## Checkpoint 061E — GPS browser vertical slice
+Scoped GPS browser snapshot validates full devices and unassigned intersection; observed vehicle links exact device ID with conflict/unknown semantics. Demo source shares fixture IDs and master references, route-owned Cubit, local search/filters/detail, literal external ID scan and explicit selection; dashboard/GPS inventory/scan resolution review links. Operational source unregistered, candidate publication explicitly denied regardless of future read admission. No real calls, configuration, mutation or storage. NOT TESTED. Next 061F assignment/meter read integration.

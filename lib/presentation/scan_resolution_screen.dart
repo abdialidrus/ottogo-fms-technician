@@ -21,7 +21,8 @@ class ScanSelection {
 }
 
 class ScanResolutionScreen extends StatefulWidget {
-  const ScanResolutionScreen({super.key, required this.identifier});
+  const ScanResolutionScreen({super.key, required this.identifier, this.gpsReviewBuilder});
+  final Widget Function(BuildContext, String?)? gpsReviewBuilder;
   final String identifier;
   @override
   State<ScanResolutionScreen> createState() => _ScanResolutionScreenState();
@@ -82,6 +83,12 @@ class _ScanResolutionScreenState extends State<ScanResolutionScreen> {
         AppMessage(message: message, tone: resolution.kind == ScanMatchKind.unique ? AppTone.info : AppTone.warning,
           icon: resolution.kind == ScanMatchKind.unique ? Icons.info_outline : Icons.warning_amber),
         Text(strings.scanLocalNotice),
+        if (widget.gpsReviewBuilder != null)
+          OutlinedButton.icon(onPressed: () {
+            if (_returning || ModalRoute.of(context)?.isCurrent != true) return;
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (context) =>
+              widget.gpsReviewBuilder!(context, resolution.identifier)));
+          }, icon: const Icon(Icons.sensors), label: Text(strings.gpsReviewScan)),
         if (state.busy) const LinearProgressIndicator(),
         if ((!state.canSelect || resolution.kind == ScanMatchKind.inconsistent) && !state.busy)
           OutlinedButton(onPressed: cubit.refresh, child: Text(strings.refreshInventory)),

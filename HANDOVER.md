@@ -372,3 +372,6 @@ MasterReferenceCatalog.fromVehicles projects selected organization plus observed
 
 ## Checkpoint 061D — vehicle read UI
 VehicleBrowserPage uses typed source and Cubit, transient snapshot; no auto selection, duplicate plate lookup blocked, late results discarded after revoke. OperationalVehicleBrowserSource delegates to deny-all OperationalReadWorkspace and remains unregistered. Only demo route mounted, explicit fixture identity tools/fuel links. Owner must synchronously revoke/remove future operational UI and drain on invalidation. No new dependencies/tests or execution. Next 061E GPS device management.
+
+## Checkpoint 061E — GPS management
+Read GPS_DEVICE_CONTRACT and PLAYABLE_PREVIEW_ROADMAP. GpsBrowserSource, GpsBrowserSnapshot and Cubit use exact scoped devices, candidate intersection, cross-scope guard and observed device-ID vehicle links. Demo fixture three GPS, two unassigned candidates; no physical or eligibility claim. Literal scanner matching shows all results, never selects automatically; existing work selection unchanged. Operational source delegates scoped staging/detail but blocks candidate publication, no registration. No tests/dependency changes or execution. Next 061F assignment/meter.

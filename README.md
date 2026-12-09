@@ -149,3 +149,5 @@ Checkpoint 061B: private guarded read-only workspace composition for organizatio
 Checkpoint 061C: scoped master reference projection and demo browser, shared vehicle model/type and GPS source references, model capacity display only. No global listing, operational activation or real request. NOT TESTED.
 
 Checkpoint 061D: vehicle browser with local search/filter, explicit exact plate lookup, vehicle/GPS/meter detail and demo tools/fuel shortcuts. Operational source authored but unregistered and denied. NOT TESTED.
+
+Checkpoint 061E: GPS browser, read-only device detail, exact external-ID search and scan review, unassigned candidate and observed relationship filters. Operational candidate publication remains blocked. NOT TESTED.
