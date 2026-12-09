@@ -301,7 +301,93 @@ void main() {
       CandidateWorkCommitOutcome.requiresReview);
   });
 
-  test('local completion remains disabled at E2', () async {
+  test('calibration completion requires exact receipt and review, then becomes terminal', () async {
+    final h = Harness();
+    await h.seed();
+    final first = await h.receipt();
+    final capture = h.capture();
+    expect(outcome(await h.owner.captureEvidence(h.ticket, capture, receipt: first)),
+      CandidateWorkCommitOutcome.committedCurrent);
+    final second = await h.receipt();
+    expect(outcome(await h.owner.changeDraft(h.ticket, EditCandidateWork(
+      expected: h.rev('r1'), next: h.rev('r2'), recordedAt: anchor,
+      payload: CalibrationWorkPayload(notes: 'fixture completed measurement')), receipt: second)),
+      CandidateWorkCommitOutcome.committedCurrent);
+    final third = await h.receipt();
+    CompleteCandidateWork finish(bool review, {String next = 'done'}) => CompleteCandidateWork(
+      expected: h.rev('r2'), next: h.rev(next), recordedAt: anchor,
+      policy: const SyntheticWorkCompletionPolicy(), unverifiedEvidenceReviewed: review);
+    expect(outcome(await h.owner.completeLocally(h.ticket, finish(true), receipt: second)),
+      CandidateWorkCommitOutcome.staleRevision);
+    expect(outcome(await h.owner.completeLocally(h.ticket, finish(false), receipt: third)),
+      CandidateWorkCommitOutcome.invalidIntent);
+    expect(await h.receipt(), same(third));
+    expect(outcome(await h.owner.completeLocally(h.ticket, finish(true), receipt: third)),
+      CandidateWorkCommitOutcome.committedCurrent);
+    final terminal = await h.receipt();
+    expect(terminal?.revision, h.rev('done'));
+    expect(terminal, isNot(same(third)));
+    expect(outcome(await h.owner.changeDraft(h.ticket,
+      h.edit(expected: 'done', next: 'later'), receipt: terminal)),
+      CandidateWorkCommitOutcome.staleRevision);
+    expect(outcome(await h.owner.captureEvidence(h.ticket,
+      h.capture(expected: 'done', next: 'later'), receipt: terminal)),
+      CandidateWorkCommitOutcome.staleRevision);
+    expect(outcome(await h.owner.completeLocally(h.ticket, finish(true), receipt: third)),
+      CandidateWorkCommitOutcome.staleRevision);
+    expect(outcome(await h.owner.createDraft(h.ticket, h.create())),
+      CandidateWorkCommitOutcome.alreadyExists);
+    expect(await h.receipt(), same(terminal));
+    await h.seed('other');
+  });
+
+  test('completion is rejected if terminal revision exceeds aggregate budget', () async {
+    final p = partition();
+    final identity = CandidateWorkId(partition: p, value: 'work-a');
+    CandidateWorkRevisionId rev(String value) => CandidateWorkRevisionId(work: identity, value: value);
+    final payload = CalibrationWorkPayload(notes: 'fixture');
+    final initial = CandidateWorkHistory.start(initial: rev('r0'), recordedAt: anchor,
+      payload: payload, evidence: []);
+    final item = CapturePinnedWorkEvidence(evidenceId: 'meter', selection: WorkFixtureSelection.hourmeter);
+    final command = CaptureCandidateWorkEvidence(expected: rev('r0'), next: rev('r1'), items: [item]);
+    final evidence = WorkFixtureCatalog.evidence(WorkCaptureObservationRequest(
+      command: command, item: item, observedAt: anchor));
+    final draft = initial.apply(SaveCandidateWork(expected: rev('r0'), next: rev('r1'),
+      recordedAt: anchor, payload: payload, appendEvidence: [evidence]));
+    final h = Harness(maxLogicalBytes: draft.logicalBytes);
+    expect(outcome(await h.owner.createDraft(h.ticket, CreateCandidateWork(
+      initial: rev('r0'), recordedAt: anchor, payload: payload))),
+      CandidateWorkCommitOutcome.committedCurrent);
+    expect(outcome(await h.owner.captureEvidence(h.ticket, command, receipt: await h.receipt())),
+      CandidateWorkCommitOutcome.committedCurrent);
+    final token = await h.receipt();
+    expect(outcome(await h.owner.completeLocally(h.ticket, CompleteCandidateWork(
+      expected: rev('r1'), next: rev('done'), recordedAt: anchor,
+      policy: const SyntheticWorkCompletionPolicy(), unverifiedEvidenceReviewed: true),
+      receipt: token)), CandidateWorkCommitOutcome.invalidIntent);
+    expect(await h.receipt(), same(token));
+  });
+
+  test('completion while capture is pending is busy, with no receipt rotation', () async {
+    final entered = Completer<WorkCaptureObservationRequest>();
+    final pending = Completer<Result<WorkCaptureObservationResponse>>();
+    final source = Source((r, _) { entered.complete(r); return pending.future; });
+    final h = Harness(source: source);
+    await h.seed();
+    final token = await h.receipt();
+    final result = h.owner.captureEvidence(h.ticket, h.capture(), receipt: token);
+    final request = await entered.future;
+    expect(outcome(await h.owner.completeLocally(h.ticket, CompleteCandidateWork(
+      expected: h.rev(), next: h.rev('done'), recordedAt: anchor,
+      policy: const SyntheticWorkCompletionPolicy(), unverifiedEvidenceReviewed: true),
+      receipt: token)), CandidateWorkCommitOutcome.busy);
+    pending.complete(Result.ok(WorkCaptureObservationResponse(request: request,
+      evidence: WorkFixtureCatalog.evidence(request))));
+    expect(outcome(await result), CandidateWorkCommitOutcome.committedCurrent);
+    expect((await h.receipt())?.revision, h.rev('r1'));
+  });
+
+  test('incomplete draft cannot complete and retains receipt', () async {
     final h = Harness();
     await h.seed();
     final token = await h.receipt();

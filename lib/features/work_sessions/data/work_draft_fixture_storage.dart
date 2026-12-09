@@ -6,7 +6,7 @@ import '../domain/work_candidate_identity.dart';
 import 'work_candidate_database.dart';
 import 'work_fixture_codec.dart';
 
-/// Trusted fixture helper only. The future private owner must supply a
+/// Trusted fixture helper only. The private owner must supply a
 /// serialized transaction and admission guard. No public operational API.
 abstract final class WorkDraftFixtureStorage {
   static const _scopeColumns = ['store_id', 'organization_id', 'group_id', 'entitlement_epoch'];
@@ -84,6 +84,9 @@ abstract final class WorkDraftFixtureStorage {
       guard();
       if (!identical(expected[h.identity], h)) _invalid();
       logicalBytes += h.logicalBytes;
+      if (h.current.state == CandidateWorkState.completedLocally) {
+        totals['work_completion_markers'] = totals['work_completion_markers']! + 1;
+      }
       totals['work_revisions'] = totals['work_revisions']! + h.revisions.length;
       totals['work_revision_payloads'] = totals['work_revision_payloads']! + h.revisions.length;
       totals['work_evidence'] = totals['work_evidence']! + h.current.evidence.length;
@@ -126,11 +129,12 @@ abstract final class WorkDraftFixtureStorage {
       'kind': h.current.payload.kind.name}, guard);
   }
 
-  /// Persist only the next draft revision and newly introduced evidence.
+  /// Persist the next revision and newly introduced draft evidence only.
+  /// For a terminal revision also insert its exact completion marker.
   static Future<void> insertRevision(WorkCandidateDatabase db, CandidateWorkHistory h,
       void Function() guard) async {
     final r = h.current;
-    if (r.state != CandidateWorkState.draft) _invalid();
+    if (r.state == CandidateWorkState.completedLocally && r.ordinal == 0) _invalid();
     final root = _rootFields(h.identity);
     final key = {...root, 'revision_id': r.identity.value};
     await _insert(db, 'work_revisions', {...root, ...WorkFixtureCodec.revision(r)}, guard);
@@ -143,10 +147,15 @@ abstract final class WorkDraftFixtureStorage {
     final previous = r.ordinal == 0 ? null : h.revisions[r.ordinal - 1];
     for (final entry in r.evidence.entries) {
       if (previous?.evidence.containsKey(entry.key) ?? false) continue;
+      if (r.state != CandidateWorkState.draft) _invalid();
       await _insert(db, 'work_evidence', {...root,
         'introduced_revision_id': r.identity.value, 'introduced_ordinal': r.ordinal,
         'introduced_state': 'draft', 'work_kind': r.payload.kind.name,
         ...WorkFixtureCodec.evidence(entry.value)}, guard);
+    }
+    if (r.state == CandidateWorkState.completedLocally) {
+      await _insert(db, 'work_completion_markers',
+        {...root, ...WorkFixtureCodec.completion(r)}, guard);
     }
   }
 
@@ -159,8 +168,8 @@ abstract final class WorkDraftFixtureStorage {
     return WorkFixtureCodec.requiredValue<int>(row.data, 'n');
   }
 
-  /// Rebuild every retained draft revision. Candidate reconstruction precedes
-  /// pointer switching. No terminal state is accepted until M10.7F.
+  /// Rebuild every retained revision including an exact terminal marker.
+  /// Candidate reconstruction precedes pointer switching.
   static Future<CandidateWorkHistory> reconstruct(WorkCandidateDatabase db,
       CandidateWorkId id, void Function() guard) async {
     final key = _key(id), root = _rootFields(id);
@@ -173,12 +182,19 @@ abstract final class WorkDraftFixtureStorage {
     final evidenceRows = await _rows(db, 'work_evidence', _root, key,
       WorkCandidateLimits.maxEvidence + 1, guard, order: 'introduced_ordinal, evidence_id');
     if (evidenceRows.length > WorkCandidateLimits.maxEvidence) _invalid();
+    final markers = await _rows(db, 'work_completion_markers', _root, key, 2, guard);
+    if (markers.length > 1) _invalid();
     var evidenceIndex = 0, checklistTotal = 0;
+    var terminalSeen = false;
     CandidateWorkHistory? history;
     for (var i = 0; i < revisions.length; i++) {
       guard();
       final row = revisions[i].data;
-      WorkFixtureCodec.compare({...root, 'ordinal': i, 'state': 'draft'}, row);
+      WorkFixtureCodec.compare({...root, 'ordinal': i}, row);
+      final state = WorkFixtureCodec.enumValue(CandidateWorkState.values,
+        WorkFixtureCodec.requiredValue<String>(row, 'state'));
+      final terminal = state == CandidateWorkState.completedLocally;
+      if (terminalSeen || (terminal && (i == 0 || i != revisions.length - 1))) _invalid();
       final rid = CandidateWorkRevisionId(work: id,
         value: WorkFixtureCodec.requiredValue<String>(row, 'revision_id'));
       final rkey = [...key, rid.value];
@@ -214,28 +230,36 @@ abstract final class WorkDraftFixtureStorage {
       // Create port cannot introduce evidence at ordinal zero.
       if (i == 0 && additions.isNotEmpty) _invalid();
       final prior = history;
-      history = prior == null
-          ? CandidateWorkHistory.start(initial: rid, recordedAt: at, payload: payload, evidence: additions)
-          : prior.apply(SaveCandidateWork(expected: prior.current.identity, next: rid,
-            recordedAt: at, payload: payload, appendEvidence: additions));
-      // Capture is a separate command; it cannot simultaneously edit text.
-      if (prior != null && additions.isNotEmpty) {
-        WorkFixtureCodec.compare(WorkFixtureCodec.payload(prior.current.payload),
-          WorkFixtureCodec.payload(payload));
-        final a = WorkFixtureCodec.checklist(prior.current.payload);
-        final b = WorkFixtureCodec.checklist(payload);
-        if (a.length != b.length) _invalid();
-        for (var j = 0; j < a.length; j++) {
-          WorkFixtureCodec.compare(WorkFixtureCodec.checklistRow(a[j], j),
-            WorkFixtureCodec.checklistRow(b[j], j));
+      if (terminal) {
+        if (prior == null || additions.isNotEmpty || markers.length != 1) _invalid();
+        final marker = markers.single.data;
+        // Replay the fixed policy, not a caller-supplied policy or a trusted marker bit.
+        WorkFixtureCodec.requirePayloadEquivalent(prior.current.payload, payload);
+        try {
+          history = prior.apply(CompleteCandidateWork(expected: prior.current.identity,
+            next: rid, recordedAt: at, policy: const SyntheticWorkCompletionPolicy(),
+            unverifiedEvidenceReviewed: true));
+        } on ArgumentError {
+          _invalid();
+        }
+        WorkFixtureCodec.compare({...root, ...WorkFixtureCodec.completion(history.current)}, marker);
+        terminalSeen = true;
+      } else {
+        history = prior == null
+            ? CandidateWorkHistory.start(initial: rid, recordedAt: at, payload: payload, evidence: additions)
+            : prior.apply(SaveCandidateWork(expected: prior.current.identity, next: rid,
+              recordedAt: at, payload: payload, appendEvidence: additions));
+        // Capture cannot simultaneously edit text.
+        if (prior != null && additions.isNotEmpty) {
+          WorkFixtureCodec.requirePayloadEquivalent(prior.current.payload, payload);
         }
       }
       WorkFixtureCodec.compare(WorkFixtureCodec.revision(history.current), row);
     }
-    if (evidenceIndex != evidenceRows.length) _invalid();
+    if (evidenceIndex != evidenceRows.length || markers.length != (terminalSeen ? 1 : 0)) _invalid();
     for (final e in {'work_revisions': revisions.length,
       'work_revision_payloads': revisions.length, 'work_revision_checklist': checklistTotal,
-      'work_evidence': evidenceRows.length, 'work_completion_markers': 0}.entries) {
+      'work_evidence': evidenceRows.length, 'work_completion_markers': markers.length}.entries) {
       if (await _count(db, e.key, id, guard) != e.value) _invalid();
     }
     guard();
@@ -244,7 +268,8 @@ abstract final class WorkDraftFixtureStorage {
 
   static Map<String, Object?> _pointer(CandidateWorkHistory h) => {
     ..._rootFields(h.identity), 'revision_id': h.current.identity.value,
-    'ordinal': h.current.ordinal, 'state': 'draft', 'completion_revision_id': null,
+    'ordinal': h.current.ordinal, 'state': h.current.state.name,
+    'completion_revision_id': h.current.completion == null ? null : h.current.identity.value,
   };
 
   static Future<CandidateWorkHistory?> readCurrent(WorkCandidateDatabase db,
@@ -267,16 +292,20 @@ abstract final class WorkDraftFixtureStorage {
       CandidateWorkHistory next, CandidateWorkRevisionId? expected,
       void Function() guard) async {
     final r = next.current;
-    if (r.state != CandidateWorkState.draft || r.predecessor != expected) _invalid();
+    if (r.predecessor != expected) _invalid();
     if (expected == null) {
-      if (r.ordinal != 0) _invalid();
+      if (r.ordinal != 0 || r.state != CandidateWorkState.draft) _invalid();
       await _insert(db, 'active_work_revisions', _pointer(next), guard);
     } else {
       guard();
+      final terminal = r.completion != null;
       final changed = await db.customUpdate('UPDATE active_work_revisions SET revision_id = ?, '
-        'ordinal = ? WHERE $_root AND revision_id = ? AND ordinal = ? '
+        'ordinal = ?, state = ?, completion_revision_id = ${terminal ? '?' : 'NULL'} '
+        'WHERE $_root AND revision_id = ? AND ordinal = ? '
         "AND state = 'draft' AND completion_revision_id IS NULL",
         variables: [Variable<String>(r.identity.value), Variable<int>(r.ordinal),
+          Variable<String>(r.state.name),
+          if (terminal) Variable<String>(r.identity.value),
           ..._key(next.identity).map(Variable<String>.new), Variable<String>(expected.value),
           Variable<int>(r.ordinal - 1)]);
       guard();

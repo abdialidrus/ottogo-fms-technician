@@ -380,7 +380,15 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
   Future<Result<CandidateWorkCommitOutcome>> completeLocally(WorkspaceTicket ticket,
       CompleteCandidateWork change, {required CandidateWorkReadToken? receipt}) =>
       _mutate(ticket, change.expected.work, () async {
-        // Intentionally disabled until terminal marker/recovery in M10.7F.
-        return const Result.ok(CandidateWorkCommitOutcome.invalidIntent);
+        final prior = _admitRevision(change.expected, change.next, receipt);
+        await _checkBefore(prior.identity, prior);
+        _checkRequestTime(change.recordedAt, prior);
+        // The owner always supplies the fixed policy. The caller only supplies
+        // the explicit review flag and the exact draft/next identities.
+        final next = _intent(() => prior.apply(CompleteCandidateWork(
+          expected: change.expected, next: change.next, recordedAt: change.recordedAt,
+          policy: const SyntheticWorkCompletionPolicy(),
+          unverifiedEvidenceReviewed: change.unverifiedEvidenceReviewed)));
+        return _commit(next, prior);
       });
 }

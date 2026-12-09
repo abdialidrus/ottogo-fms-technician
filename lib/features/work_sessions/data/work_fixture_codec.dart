@@ -228,20 +228,43 @@ abstract final class WorkFixtureCodec {
     return decoded;
   }
 
+  /// Fixed local policy evidence, not server acknowledgement or authorization.
+  static Map<String, Object?> completion(CandidateWorkRevision revision) {
+    final marker = revision.completion;
+    if (marker == null || revision.state != CandidateWorkState.completedLocally ||
+        revision.ordinal == 0 || revision.predecessor != marker.reviewedDraft ||
+        revision.recordedAt != marker.completedAt) invalid();
+    return {
+      'revision_id': revision.identity.value,
+      'reviewed_revision_id': marker.reviewedDraft.value,
+      'reviewed_ordinal': revision.ordinal - 1,
+      'state': revision.state.name,
+      'completed_at_us': marker.completedAt.microsecondsSinceEpoch,
+      'policy_version': marker.policyVersion,
+      'unverified_reviewed': marker.unverifiedEvidenceReviewed ? 1 : 0,
+    };
+  }
+
+  static void requirePayloadEquivalent(CandidateWorkPayload a, CandidateWorkPayload b) {
+    compare(payload(a), payload(b));
+    final ac = checklist(a), bc = checklist(b);
+    if (ac.length != bc.length) invalid();
+    for (var i = 0; i < ac.length; i++) {
+      compare(checklistRow(ac[i], i), checklistRow(bc[i], i));
+    }
+  }
+
   static void requireEquivalent(CandidateWorkHistory a, CandidateWorkHistory b) {
     if (a.identity != b.identity || a.logicalBytes != b.logicalBytes ||
         a.revisions.length != b.revisions.length) invalid();
     for (var i = 0; i < a.revisions.length; i++) {
       final x = a.revisions[i], y = b.revisions[i];
-      // E1 supports draft history only. Terminal marker reconstruction in F.
-      if (x.state != CandidateWorkState.draft || y.state != CandidateWorkState.draft) invalid();
       compare(revision(x), revision(y));
-      compare(payload(x.payload), payload(y.payload));
-      final xc = checklist(x.payload), yc = checklist(y.payload);
-      if (xc.length != yc.length || x.evidence.length != y.evidence.length) invalid();
-      for (var j = 0; j < xc.length; j++) {
-        compare(checklistRow(xc[j], j), checklistRow(yc[j], j));
+      requirePayloadEquivalent(x.payload, y.payload);
+      if (x.state == CandidateWorkState.completedLocally) {
+        compare(completion(x), completion(y));
       }
+      if (x.evidence.length != y.evidence.length) invalid();
       for (final entry in x.evidence.entries) {
         final other = y.evidence[entry.key];
         if (other == null || entry.value.partition != other.partition) invalid();

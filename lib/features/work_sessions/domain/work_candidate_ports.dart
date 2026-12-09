@@ -48,7 +48,7 @@ enum CandidateWorkCommitOutcome {
 /// absence/CAS, retain prior history and enforce root/store-wide budgets.
 /// Synthetic only. No actual authorization or transport.
 abstract interface class SyntheticWorkRecordOwner {
-  /// Confirm exact current persisted draft and return metadata only.
+  /// Confirm exact current persisted revision and return metadata only.
   Future<Result<CandidateWorkReceipt?>> readReceipt(
     WorkspaceTicket ticket, CandidateWorkId id,
   );

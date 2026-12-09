@@ -355,3 +355,6 @@ Typed codec and trusted transaction helper, bounded complete draft replay, norma
 
 ## Checkpoint 058E2 — M10.7E private draft owner authored
 Fixed-A private memory owner, serialized exact receipt/absence/CAS, independent committed ledger and aggregate count/byte checks, budget preview, shared clock, revoke/drain and review latch. 15 new Dart declarations NOT TESTED; 74 intended M10.7 Dart +2 CLI. See docs/WORK_RECORD_DRAFT_OWNER.md. Next M10.7F terminal completion and recovery. M10.2–M10.6 NOT ACCEPTED.
+
+## Checkpoint 058F1 — M10.7F atomic local completion authored (partial F)
+Fixed-policy terminal revision and marker, exact semantic replay and immutable terminal admission, pointer CAS last, aggregate marker inventory. 10 added Dart declarations NOT TESTED; 84 intended M10.7 Dart +2 CLI. See docs/WORK_RECORD_LOCAL_COMPLETION.md. Next F2 explicit hidden/unknown-commit reconciliation. M10.2–M10.6 NOT ACCEPTED.

@@ -63,6 +63,106 @@ void main() {
     addTearDown(db.close);
   });
 
+  CandidateWorkHistory complete(CandidateWorkHistory h) =>
+      h.apply(CompleteCandidateWork(expected: h.current.identity,
+        next: CandidateWorkRevisionId(work: h.identity, value: 'done'),
+        recordedAt: anchor, policy: const SyntheticWorkCompletionPolicy(),
+        unverifiedEvidenceReviewed: true));
+
+  Future<CandidateWorkHistory> ready() async {
+    final h = start(payload: InstallationWorkPayload(
+      checklistVersion: SyntheticWorkCompletionPolicy.checklistVersion,
+      checklist: [for (final key in SyntheticWorkCompletionPolicy.requiredChecklist)
+        WorkChecklistEntry(key: key, answer: WorkChecklistAnswer.recorded)],
+      placement: 'fixture placement', connections: 'fixture connections', notes: 'fixture notes'));
+    await publish(h);
+    final draft = save(h, 'r1', evidence: catalog(h));
+    await publish(draft, h);
+    return draft;
+  }
+
+  test('terminal round trip preserves all payloads evidence and exact marker', () async {
+    final prior = await ready();
+    final terminal = complete(prior);
+    await publish(terminal, prior);
+    final rebuilt = (await WorkDraftFixtureStorage.readCurrent(db, prior.identity, guard))!;
+    WorkFixtureCodec.requireEquivalent(terminal, rebuilt);
+    expect(rebuilt.current.completion?.reviewedDraft, prior.current.identity);
+    expect(rebuilt.current.completion?.completedAt, anchor);
+    expect(rebuilt.current.completion?.policyVersion, SyntheticWorkCompletionPolicy.version);
+    expect(rebuilt.current.evidence.length, prior.current.evidence.length);
+    expect(await db.customSelect('SELECT * FROM work_completion_markers').get(), hasLength(1));
+    expect(await db.customSelect('SELECT * FROM work_evidence').get(), hasLength(prior.current.evidence.length));
+  });
+
+  test('terminal payload tampering is rejected even if byte count stays equal', () async {
+    final prior = await ready();
+    await publish(complete(prior), prior);
+    await db.customStatement("UPDATE work_revision_payloads SET placement = 'fixture Placement' "
+      "WHERE revision_id = 'done'");
+    await expectLater(WorkDraftFixtureStorage.readCurrent(db, prior.identity, guard),
+      throwsFormatException);
+  });
+
+  test('marker and terminal snapshot roll back together before pointer publication', () async {
+    final prior = await ready();
+    final terminal = complete(prior);
+    await expectLater(db.transaction(() async {
+      await WorkDraftFixtureStorage.insertRevision(db, terminal, guard);
+      expect(await db.customSelect('SELECT * FROM work_completion_markers').get(), hasLength(1));
+      throw StateError('fixture before pointer');
+    }), throwsStateError);
+    expect(await db.customSelect('SELECT * FROM work_completion_markers').get(), isEmpty);
+    WorkFixtureCodec.requireEquivalent(prior,
+      (await WorkDraftFixtureStorage.readCurrent(db, prior.identity, guard))!);
+  });
+
+  test('missing terminal marker before pointer publication is rejected', () async {
+    final prior = await ready();
+    final terminal = complete(prior);
+    await expectLater(db.transaction(() async {
+      await WorkDraftFixtureStorage.insertRevision(db, terminal, guard);
+      await db.customStatement('DELETE FROM work_completion_markers');
+      await WorkDraftFixtureStorage.reconstruct(db, prior.identity, guard);
+    }), throwsFormatException);
+    WorkFixtureCodec.requireEquivalent(prior,
+      (await WorkDraftFixtureStorage.readCurrent(db, prior.identity, guard))!);
+  });
+
+  test('terminal with structurally valid but unqualified prior fails policy replay', () async {
+    final prior = await ready();
+    final terminal = complete(prior);
+    await publish(terminal, prior);
+    // Change all snapshots consistently; policy replay must still reject.
+    await db.customStatement("UPDATE work_revision_checklist SET answer = 'incomplete' "
+      "WHERE checklist_key = 'identity'");
+    await expectLater(WorkDraftFixtureStorage.readCurrent(db, prior.identity, guard),
+      throwsFormatException);
+  });
+
+  test('stale draft pointer cannot hide a terminal record', () async {
+    final prior = await ready();
+    await publish(complete(prior), prior);
+    await db.customStatement("UPDATE active_work_revisions SET revision_id = 'r1', "
+      "ordinal = 1, state = 'draft', completion_revision_id = NULL");
+    await expectLater(WorkDraftFixtureStorage.readCurrent(db, prior.identity, guard),
+      throwsFormatException);
+  });
+
+  test('completed pointer CAS cannot be used as an editable predecessor', () async {
+    final prior = await ready();
+    final terminal = complete(prior);
+    await publish(terminal, prior);
+    final alternative = save(prior, 'alternative');
+    await expectLater(db.transaction(() async {
+      // SQL allows another draft branch only if ordinal is unused; here it is not.
+      // Even without a new candidate row, exact CAS must reject the terminal pointer.
+      await WorkDraftFixtureStorage.switchPointer(db, alternative, prior.current.identity, guard);
+    }), throwsFormatException);
+    WorkFixtureCodec.requireEquivalent(terminal,
+      (await WorkDraftFixtureStorage.readCurrent(db, prior.identity, guard))!);
+  });
+
   test('all kind payloads round trip without normalization', () async {
     final payloads = <CandidateWorkPayload>[
       InstallationWorkPayload(checklistVersion: 'v1', checklist: [
