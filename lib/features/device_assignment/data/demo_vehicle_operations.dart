@@ -1,9 +1,10 @@
 import '../../../domain/device_assignment.dart';
+import '../../../domain/inventory.dart';
 import '../../../domain/master_data.dart';
 import '../../../domain/vehicle.dart';
 import '../../../domain/vehicle_download.dart';
 
-/// Fabricated catalog independent of actual inventory and authentication.
+/// Shared fabricated catalog for explicit demo composition only.
 final class DemoVehicleOperations {
   DemoVehicleOperations() {
     vehicles = List.unmodifiable([
@@ -27,6 +28,34 @@ final class DemoVehicleOperations {
   late final List<Vehicle> vehicles;
   static const proposedDeviceId = 'demo-gps-2';
   static const proposedDeviceLabel = 'DEMO-GPS-002';
+  static const sampleSite = 'DEMO SITE';
+
+  List<InventoryEntry> get inventorySeeds {
+    final at = DateTime.utc(2026, 12, 4);
+    return List.unmodifiable([
+      InventoryEntry(id: 'synthetic-vehicle-baseline-v1', kind: InventoryKind.vehicle,
+        identifier: 'DEMO-UNIT-001', site: sampleSite, label: 'Demo vehicle 1', updatedAt: at),
+      InventoryEntry(id: 'synthetic-vehicle-baseline-v2', kind: InventoryKind.vehicle,
+        identifier: 'DEMO-UNIT-002', site: sampleSite, label: 'Demo vehicle 2', updatedAt: at),
+      InventoryEntry(id: 'synthetic-device-baseline-v1', kind: InventoryKind.device,
+        identifier: 'DEMO-GPS-001', site: sampleSite, label: 'Demo tracker 1', updatedAt: at),
+      InventoryEntry(id: 'synthetic-device-baseline-v2', kind: InventoryKind.device,
+        identifier: proposedDeviceLabel, site: sampleSite, label: 'Demo tracker 2', updatedAt: at),
+      InventoryEntry(id: 'synthetic-device-baseline-v3', kind: InventoryKind.device,
+        identifier: 'DEMO-GPS-003', site: sampleSite, label: 'Demo tracker 3', updatedAt: at),
+    ]);
+  }
+
+  Vehicle? vehicleForEntry(InventoryEntry entry) {
+    if (entry.kind != InventoryKind.vehicle || entry.site != sampleSite) return null;
+    return switch ((entry.id, entry.identifier)) {
+      ('synthetic-vehicle-baseline-v1', 'DEMO-UNIT-001') => vehicles[0],
+      ('synthetic-vehicle-baseline-v2', 'DEMO-UNIT-002') => vehicles[1],
+      _ => null,
+    };
+  }
+
+  Vehicle vehicleById(String id) => vehicles.singleWhere((v) => v.id == id);
 
   String deviceLabel(String? id) => switch (id) {
     'demo-gps-1' => 'DEMO-GPS-001',
@@ -54,8 +83,8 @@ final class DemoVehicleOperations {
             deviceModel: 'Demo tracker', deviceExternalId: 'DEMO-GPS-001'),
         DeviceAssignmentRecord(id: assigned ? 2 : 3, vehicleId: numericId,
           deviceId: 3, organizationId: 1, active: false, deviceActive: true,
-          assignedAt: DateTime.utc(2026, 10, 1),
-          unassignedAt: DateTime.utc(2026, 11, 15),
+          assignedAt: assigned ? DateTime.utc(2026, 10, 1) : DateTime.utc(2026, 9, 1),
+          unassignedAt: assigned ? DateTime.utc(2026, 11, 15) : DateTime.utc(2026, 9, 30),
           deviceModel: 'Demo tracker', deviceExternalId: 'DEMO-GPS-003'),
       ],
     );

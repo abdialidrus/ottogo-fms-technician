@@ -8,11 +8,16 @@ import '../core/design_system/theme/app_semantic_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/inventory.dart';
+import '../domain/work_session.dart';
+import '../features/work_sessions/presentation/work_kind_presentation.dart';
 import '../features/inventory/presentation/cubit/inventory_cubit.dart';
 import 'adaptive_layout.dart';
 
 class InventoryScreen extends StatefulWidget {
-  const InventoryScreen({super.key, required this.kind, this.picking = false});
+  const InventoryScreen({super.key, required this.kind, this.picking = false,
+    this.vehicleActionsBuilder, this.onStartWork});
+  final Widget? Function(BuildContext, InventoryEntry)? vehicleActionsBuilder;
+  final Future<void> Function(InventoryEntry, WorkKind)? onStartWork;
   final InventoryKind kind;
   final bool picking;
   @override
@@ -78,7 +83,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 Navigator.of(context).pop(entry);
               }
               else {
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _InventoryDemoDetail(entry: entry)));
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _InventoryDemoDetail(entry: entry,
+                  vehicleActionsBuilder: widget.vehicleActionsBuilder, onStartWork: widget.onStartWork)));
               }
             },
           ));
@@ -88,11 +94,18 @@ class _InventoryScreenState extends State<InventoryScreen> {
 }
 
 class _InventoryDemoDetail extends StatelessWidget {
-  const _InventoryDemoDetail({required this.entry});
+  const _InventoryDemoDetail({required this.entry, this.vehicleActionsBuilder, this.onStartWork});
   final InventoryEntry entry;
+  final Widget? Function(BuildContext, InventoryEntry)? vehicleActionsBuilder;
+  final Future<void> Function(InventoryEntry, WorkKind)? onStartWork;
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
+    final current = context.watch<InventoryCubit>().state;
+    final selectable = current.canSelect && current.entries.any((e) =>
+      e.id == entry.id && e.kind == entry.kind && e.identifier == entry.identifier && e.site == entry.site);
+    final actions = selectable && entry.kind == InventoryKind.vehicle
+      ? vehicleActionsBuilder?.call(context, entry) : null;
     return Scaffold(
     appBar: AppBar(title: Text(entry.kind == InventoryKind.vehicle ? strings.vehicleDetail : strings.gpsDetail)),
     body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
@@ -101,10 +114,19 @@ class _InventoryDemoDetail extends StatelessWidget {
       ListTile(title: Text(entry.kind == InventoryKind.vehicle ? strings.vehicleIdentity : strings.sampleExternalId), subtitle: Text(entry.identifier)),
       ListTile(title: Text(strings.sampleSite), subtitle: Text(entry.site)),
       ListTile(title: Text(strings.description), subtitle: Text(entry.label)),
-      if (entry.kind == InventoryKind.vehicle)
-        Card(child: ListTile(title: Text(strings.meterHeading),
-        subtitle: Text(strings.meterUnavailable)))
-      else Card(child: ListTile(title: Text(strings.assignmentUnverified),
+      if (entry.kind == InventoryKind.vehicle) ...[
+        if (actions != null) actions else
+          Card(child: ListTile(title: Text(strings.meterHeading),
+            subtitle: Text(strings.meterUnavailable))),
+        if (onStartWork != null) ...[
+          const SizedBox(height: 16),
+          AppSectionHeader(title: strings.startWork),
+          for (final kind in WorkKind.values)
+            OutlinedButton.icon(icon: Icon(kindIcon(kind)),
+              label: Text(kindLabel(kind, strings: strings)),
+              onPressed: selectable ? () => onStartWork!(entry, kind) : null),
+        ],
+      ] else Card(child: ListTile(title: Text(strings.assignmentUnverified),
         subtitle: Text(strings.assignmentSampleNotice))),
     ]))),
     );

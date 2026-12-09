@@ -379,3 +379,6 @@ User prioritizes playable app and minimal new testing. M10.8C–H paused; existi
 
 ## Checkpoint 060B — demo vehicle tools
 User defers manual testing until feature completion. Dashboard now opens two sample vehicles, GPS history, attach/detach/replacement and odometer-sync intent review, HM/KM measurement and baseline comparison. Reused existing typed use cases, temporary Cubit notes only; no real mutations or persistence. All NOT TESTED. Next feature-first navigation/workflow integration; P0 local run deferred, operational gates unchanged.
+
+## Checkpoint 060C — connected demo vehicle journeys
+Shared fabricated catalog for inventory seeds, vehicle tools, GPS history and per-vehicle fuel snapshots. Vehicle detail opens pinned tools/fuel and starts selected work with exact retained inventory reference; dashboard fuel vehicle selector. Additive seeding, no existing row overwrite or inferred match. NOT TESTED; no new tests or execution. Next completed installation/document navigation and draft UX.

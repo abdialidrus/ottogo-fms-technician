@@ -39,8 +39,9 @@ final class DemoVehicleOperationsState {
 /// Route-owned temporary documentation only; no dispatch, baseline changes,
 /// outbox bridge, durable write or actual entitlement.
 final class DemoVehicleOperationsCubit extends Cubit<DemoVehicleOperationsState> {
-  DemoVehicleOperationsCubit(this.catalog)
-    : super(DemoVehicleOperationsState(selected: catalog.vehicles.first));
+  DemoVehicleOperationsCubit(this.catalog, {String? initialVehicleId})
+    : super(DemoVehicleOperationsState(selected: initialVehicleId == null
+        ? catalog.vehicles.first : catalog.vehicleById(initialVehicleId)));
   final DemoVehicleOperations catalog;
   static const maxNotes = 100;
 

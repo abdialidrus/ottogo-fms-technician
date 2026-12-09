@@ -131,3 +131,5 @@ Checkpoint 051 (DOC-04A): synthetic signature canvas, restricted fields and loca
 Checkpoint 060A: feature-first manual preview roadmap (docs/PLAYABLE_PREVIEW_ROADMAP.md). Dashboard now opens the synthetic fuel point editor with local add/correct/discard, chart and static fixture review. Edits reset when route closes; no persistence or network. No actual local launch verified. Full quality/security gates remain mandatory before operational use.
 
 Checkpoint 060B: dashboard Vehicle Tools preview supports two fabricated vehicle snapshots, GPS assignment history, local attachment/detachment/replacement/odometer-sync intent notes and HM/KM observations with baseline comparison. No backend or outbox; notes reset when leaving the page. Manual preview verification deferred until feature completion at maintainer request.
+
+Checkpoint 060C: demo inventory, vehicle tools and fuel calibration share two sample vehicle identities. Vehicle detail links to pinned tools, per-unit fuel editor and prefilled work sessions; dashboard offers fuel vehicle selection. Existing demo inventory preserved. No actual backend, runtime verification or new tests.

@@ -345,3 +345,6 @@ Follow docs/PLAYABLE_PREVIEW_ROADMAP.md and AGENTS.md. User wants visible featur
 
 ## Checkpoint 060B — vehicle tools authored
 Read docs/PLAYABLE_PREVIEW_ROADMAP.md. User wants all feature development first, no intermediate local testing request. DemoVehicleOperationsPage, fixture catalog and Cubit route-owned notes use existing assignment/meter use cases; history static, separate from inventory/fuel, temporary notes reset on exit. Replacement is documentation only, no automatic detach/attach. Next P3 connect workflows/navigation and improve draft/document experience. P0 local provisioning deferred; no new tests or runtime execution; all gates OPEN.
+
+## Checkpoint 060C — connected demo journeys
+User testing deferred until feature completion. Shared catalog, exact known fixture identity mapping, additive seeds (two units, three GPS), pinned vehicle tools, per-vehicle fuel snapshots, vehicle detail starts work with current local reference. Legacy unmatched rows keep read-only detail and can start documentation work, no fabricated operational mapping. Notes and fuel edits remain route-local. Next connect completed installation to existing BAST navigation without inferring document eligibility or auto-finalization; improve draft UX. All runtime and operational gates open.

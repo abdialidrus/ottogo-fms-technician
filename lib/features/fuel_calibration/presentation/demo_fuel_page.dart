@@ -5,8 +5,6 @@ import '../../../core/domain/failure/failure.dart';
 import '../../../core/domain/result/result.dart';
 import '../../../core/domain/usecase/usecase.dart';
 import '../../../domain/fuel_calibration.dart';
-import '../../../domain/master_data.dart';
-import '../../../domain/vehicle_download.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../domain/fuel_read_repository.dart';
 import 'cubit/fuel_draft_cubit.dart';
@@ -14,7 +12,8 @@ import 'fuel_draft_panel.dart';
 
 /// Explicit debug demo route only. No actual account, network or durable store.
 final class DemoFuelPage extends StatelessWidget {
-  const DemoFuelPage({super.key});
+  const DemoFuelPage({super.key, required this.snapshot});
+  final FuelCalibrationSnapshot snapshot;
 
   @override
   Widget build(BuildContext context) {
@@ -26,12 +25,15 @@ final class DemoFuelPage extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.all(12),
-              child: Text(strings.demoFuelNotice),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(snapshot.calibration.vehicle.plateNumber ?? snapshot.calibration.vehicleId,
+                  style: Theme.of(context).textTheme.titleMedium),
+                Text(strings.demoFuelNotice),
+              ]),
             ),
             Expanded(
               child: BlocProvider(
                 create: (_) {
-                  final snapshot = _snapshot();
                   return FuelDraftCubit(
                     initial: FuelCalibrationDraft(original: snapshot),
                     load: _DemoFuelLoad(snapshot),
@@ -47,55 +49,6 @@ final class DemoFuelPage extends StatelessWidget {
       ),
     );
   }
-}
-
-FuelCalibrationSnapshot _snapshot() {
-  final at = DateTime.utc(2026, 12, 4);
-  const calibrationId = 'demo-fuel-calibration';
-  final points = [
-    for (final (index, mv, liters) in [
-      (1, 500, 0.0),
-      (2, 1250, 50.0),
-      (3, 2000, 100.0),
-      (4, 2750, 150.0),
-      (5, 3500, 200.0),
-    ])
-      FuelCalibrationPoint(
-        id: 'demo-point-$index',
-        calibrationId: calibrationId,
-        mv: mv,
-        liters: liters,
-        active: true,
-        createdAt: at,
-      ),
-  ];
-  return FuelCalibrationSnapshot(
-    workspace: VehicleWorkspace(
-      account: MasterScope(
-        origin: 'https://fuel-preview.example.invalid',
-        accountId: 'demo-fuel-account',
-        scopeKey: 'demo-fuel-scope',
-      ),
-      organizationId: 'demo-org',
-    ),
-    calibration: FuelCalibration(
-      id: calibrationId,
-      vehicleId: 'demo-fuel-vehicle',
-      vehicle: const CalibrationVehicleSummary(
-        id: 'demo-fuel-vehicle',
-        organizationId: 'demo-org',
-        plateNumber: 'DEMO-UNIT-001',
-        name: 'DEMO',
-        active: true,
-      ),
-      tankCapacityL: 200,
-      active: true,
-      createdAt: at,
-      points: points,
-    ),
-    points: points,
-    fetchedAt: at,
-  );
 }
 
 /// Review against the same static fixture, not a fresh server observation.

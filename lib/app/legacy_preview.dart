@@ -11,7 +11,6 @@ import '../features/authentication/data/legacy_auth_repository.dart';
 import '../features/authentication/presentation/bloc/auth_bloc.dart';
 import '../presentation/auth_preview.dart';
 import '../data/sqlite_work_repository.dart';
-import '../domain/inventory.dart';
 import '../presentation/app.dart';
 import '../l10n/locked_reason.dart';
 import '../features/work_sessions/data/legacy_demo_work_repository.dart';
@@ -29,6 +28,10 @@ import '../features/documents/domain/document_usecases.dart';
 import '../features/documents/presentation/documents_page.dart';
 import '../features/fuel_calibration/presentation/demo_fuel_page.dart';
 import '../features/device_assignment/presentation/demo_vehicle_operations_page.dart';
+import '../features/device_assignment/data/demo_vehicle_operations.dart';
+import '../features/fuel_calibration/data/demo_fuel_snapshot.dart';
+import '../domain/vehicle.dart';
+import '../l10n/generated/app_localizations.dart';
 
 import 'config/bootstrap_policy.dart';
 
@@ -58,17 +61,21 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
   }
   try {
     final repository = await SqliteWorkRepository.openDemo();
-    // Synthetic seed only, never overwrite existing demo records.
-    if (!(await repository.inventory.list()).any((e) => e.kind == InventoryKind.vehicle)) {
-      await repository.inventory.save(InventoryEntry(id: 'synthetic-vehicle-baseline-v1',
-        kind: InventoryKind.vehicle, identifier: 'DEMO-UNIT-001', site: 'DEMO SITE',
-        label: 'Kendaraan contoh', updatedAt: DateTime.utc(2026, 12, 4)));
+    // Add missing exact fixture rows only. Never overwrite retained records
+    // or infer identity from a matching plate/external ID.
+    final catalog = DemoVehicleOperations();
+    final inventory = await repository.inventory.list();
+    for (final seed in catalog.inventorySeeds) {
+      if (inventory.any((e) => e.id == seed.id ||
+          (e.kind == seed.kind && e.normalizedIdentifier == seed.normalizedIdentifier))) {
+        continue;
+      }
+      await repository.inventory.save(seed);
     }
-    if (!(await repository.inventory.list()).any((e) => e.kind == InventoryKind.device)) {
-      await repository.inventory.save(InventoryEntry(id: 'synthetic-device-baseline-v1',
-        kind: InventoryKind.device, identifier: 'DEMO-GPS-001', site: 'DEMO SITE',
-        label: 'GPS contoh', updatedAt: DateTime.utc(2026, 12, 4)));
-    }
+    Widget fuelPage(BuildContext context, Vehicle vehicle) => DemoFuelPage(
+      snapshot: demoFuelSnapshot(catalog.workspace, vehicle));
+    Widget toolsPage({String? vehicleId}) => DemoVehicleOperationsPage(
+      catalog: catalog, initialVehicleId: vehicleId, fuelBuilder: fuelPage);
     final workRepository = LegacyDemoWorkRepository(repository);
     final documents = FakeDocumentRepository();
     runApp(BlocProvider(
@@ -88,8 +95,27 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
           unawaited(cubit.refresh());
           return cubit;
         },
-        child: TechnicianApp(fuelDemoBuilder: (_) => const DemoFuelPage(),
-          vehicleToolsBuilder: (_) => const DemoVehicleOperationsPage(),
+        child: TechnicianApp(
+          fuelDemoBuilder: (context) => _DemoFuelSelection(catalog: catalog, builder: fuelPage),
+          vehicleToolsBuilder: (_) => toolsPage(),
+          vehicleActionsBuilder: (context, entry) {
+            final vehicle = catalog.vehicleForEntry(entry);
+            if (vehicle == null) return null;
+            final strings = AppLocalizations.of(context);
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Card(child: ListTile(leading: const Icon(Icons.build_outlined),
+                title: Text(strings.demoVehicleTools),
+                subtitle: Text(strings.demoVehicleToolsDashboard),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => toolsPage(vehicleId: vehicle.id))))),
+              Card(child: ListTile(leading: const Icon(Icons.local_gas_station_outlined),
+                title: Text(strings.fuelHeading),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (context) => fuelPage(context, vehicle))))),
+            ]);
+          },
           documentsBuilder: (_) => DocumentsPage(
           list: ListBast(documents), detail: GetBastDetail(documents),
           loadPdf: LoadDemoPdf(SyntheticPdfRepository(GetBastDetail(documents))),
@@ -100,5 +126,24 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
     ));
   } catch (_) {
     runApp(const LockedApp(reason: LockedReason.storageFailed));
+  }
+}
+
+class _DemoFuelSelection extends StatelessWidget {
+  const _DemoFuelSelection({required this.catalog, required this.builder});
+  final DemoVehicleOperations catalog;
+  final Widget Function(BuildContext, Vehicle) builder;
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    return Scaffold(appBar: AppBar(title: Text(strings.demoPageTitle(strings.fuelHeading))),
+      body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
+        Text(strings.demoSelectFuelVehicle),
+        for (final vehicle in catalog.vehicles)
+          Card(child: ListTile(title: Text(vehicle.plateNumber ?? vehicle.id),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (context) => builder(context, vehicle))))),
+      ])));
   }
 }

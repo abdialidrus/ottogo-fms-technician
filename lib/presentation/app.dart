@@ -56,23 +56,28 @@ class LockedApp extends StatelessWidget {
 }
 
 class TechnicianApp extends StatelessWidget {
-  const TechnicianApp({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder});
+  const TechnicianApp({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder,
+    this.vehicleActionsBuilder});
   final WidgetBuilder? documentsBuilder;
   final WidgetBuilder? fuelDemoBuilder;
   final WidgetBuilder? vehicleToolsBuilder;
+  final Widget? Function(BuildContext, InventoryEntry)? vehicleActionsBuilder;
   @override
   Widget build(BuildContext context) => RoutedApp(
     title: 'FMS Technician', localizedTitle: (strings) => strings.appTitle,
     theme: AppTheme.light, darkTheme: AppTheme.dark,
-    home: TechnicianShell(documentsBuilder: documentsBuilder, fuelDemoBuilder: fuelDemoBuilder, vehicleToolsBuilder: vehicleToolsBuilder),
+    home: TechnicianShell(documentsBuilder: documentsBuilder, fuelDemoBuilder: fuelDemoBuilder,
+      vehicleToolsBuilder: vehicleToolsBuilder, vehicleActionsBuilder: vehicleActionsBuilder),
   );
 }
 
 class TechnicianShell extends StatefulWidget {
-  const TechnicianShell({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder});
+  const TechnicianShell({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder,
+    this.vehicleActionsBuilder});
   final WidgetBuilder? documentsBuilder;
   final WidgetBuilder? fuelDemoBuilder;
   final WidgetBuilder? vehicleToolsBuilder;
+  final Widget? Function(BuildContext, InventoryEntry)? vehicleActionsBuilder;
   @override
   State<TechnicianShell> createState() => _TechnicianShellState();
 }
@@ -83,6 +88,25 @@ class _TechnicianShellState extends State<TechnicianShell> {
   bool _documentsActive = false;
   bool _fuelDemoActive = false;
   bool _vehicleToolsActive = false;
+  bool _inventoryWorkActive = false;
+
+  Future<void> _startInventoryWork(InventoryEntry entry, WorkKind kind) async {
+    if (_inventoryWorkActive || !context.read<DemoWorkBloc>().state.canOpen) return;
+    final state = context.read<InventoryCubit>().state;
+    if (!state.canSelect || entry.kind != InventoryKind.vehicle ||
+        !state.entries.any((e) => e.id == entry.id && e.kind == entry.kind &&
+          e.identifier == entry.identifier && e.site == entry.site)) return;
+    _inventoryWorkActive = true;
+    try {
+      final now = DateTime.now().toUtc();
+      await _open(WorkSession(id: const Uuid().v4(), kind: kind,
+        createdAt: now, updatedAt: now, unit: entry.identifier,
+        vehicleReference: InventoryReference(id: entry.id,
+          identifier: entry.identifier, site: entry.site), structured: true));
+    } finally {
+      _inventoryWorkActive = false;
+    }
+  }
 
   Future<void> _openVehicleTools() async {
     final builder = widget.vehicleToolsBuilder;
@@ -179,7 +203,8 @@ class _TechnicianShellState extends State<TechnicianShell> {
                 retryLabel: strings.retry, onRetry: bloc.refresh)))
         : switch (tab) {
           0 => _home(state),
-          1 => const InventoryScreen(kind: InventoryKind.vehicle),
+          1 => InventoryScreen(kind: InventoryKind.vehicle,
+            vehicleActionsBuilder: widget.vehicleActionsBuilder, onStartWork: _startInventoryWork),
           2 => const InventoryScreen(kind: InventoryKind.device),
           3 => ActivityScreen(sessions: state.sessions, busy: !state.canOpen, onOpen: _open),
           _ => SyncCenter(operations: state.pending, sessions: state.sessions, onOpen: _open, busy: !state.canOpen, stale: state.stale),

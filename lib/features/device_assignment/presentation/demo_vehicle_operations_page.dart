@@ -12,17 +12,23 @@ import '../../meter_calibration/domain/meter_intent.dart';
 import 'cubit/demo_vehicle_operations_cubit.dart';
 
 final class DemoVehicleOperationsPage extends StatelessWidget {
-  const DemoVehicleOperationsPage({super.key});
+  const DemoVehicleOperationsPage({super.key, required this.catalog,
+    this.initialVehicleId, this.fuelBuilder});
+  final DemoVehicleOperations catalog;
+  final String? initialVehicleId;
+  final Widget Function(BuildContext, Vehicle)? fuelBuilder;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => DemoVehicleOperationsCubit(DemoVehicleOperations()),
-    child: const _VehicleOperationsBody(),
+    create: (_) => DemoVehicleOperationsCubit(catalog, initialVehicleId: initialVehicleId),
+    child: _VehicleOperationsBody(fuelBuilder: fuelBuilder, pinned: initialVehicleId != null),
   );
 }
 
 class _VehicleOperationsBody extends StatelessWidget {
-  const _VehicleOperationsBody();
+  const _VehicleOperationsBody({required this.fuelBuilder, required this.pinned});
+  final Widget Function(BuildContext, Vehicle)? fuelBuilder;
+  final bool pinned;
 
   String _assignmentLabel(AppLocalizations s, AssignmentKind kind) => switch (kind) {
     AssignmentKind.attach => s.demoAttach,
@@ -78,7 +84,7 @@ class _VehicleOperationsBody extends StatelessWidget {
             decoration: InputDecoration(labelText: s.vehicleDetail, border: const OutlineInputBorder()),
             child: DropdownButtonHideUnderline(child: DropdownButton<String>(
               isExpanded: true, value: vehicle.id,
-              onChanged: state.busy ? null : (id) { if (id != null) cubit.select(id); },
+              onChanged: state.busy || pinned ? null : (id) { if (id != null) cubit.select(id); },
               items: [for (final v in cubit.catalog.vehicles)
                 DropdownMenuItem(value: v.id, child: Text(v.plateNumber ?? v.id))],
             )),
@@ -96,6 +102,14 @@ class _VehicleOperationsBody extends StatelessWidget {
               onTap: enabled ? () => _recordMeter(context, vehicle, MeterKind.odometer) : null)),
           ]),
           const SizedBox(height: 16),
+          if (fuelBuilder != null) ...[
+            Card(child: ListTile(leading: const Icon(Icons.local_gas_station_outlined),
+              title: Text(s.fuelHeading), subtitle: Text(vehicle.plateNumber ?? vehicle.id),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: state.busy ? null : () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (context) => fuelBuilder!(context, vehicle))))),
+            const SizedBox(height: 16),
+          ],
           Text(s.demoAssignmentHeading, style: Theme.of(context).textTheme.titleLarge),
           Card(child: ListTile(leading: const Icon(Icons.sensors),
             title: Text(s.demoObservedDevice),
