@@ -1101,6 +1101,10 @@
   "@fuelChartNotice": {
     "description": "Presentation resource: fuelChartNotice."
   },
+  "demoFuelNotice": "DEMO: sample calibration only. Review uses the same static fixture. Edits are temporary and reset when this page is closed. Do not enter real data.",
+  "@demoFuelNotice": {"description": "Synthetic fuel editor lifetime and review notice."},
+  "demoFuelDashboard": "Try adding and correcting sample measurement points",
+  "@demoFuelDashboard": {"description": "Synthetic fuel editor dashboard entry."},
   "fuelHeading": "Fuel calibration",
   "@fuelHeading": {
     "description": "Presentation resource: fuelHeading."

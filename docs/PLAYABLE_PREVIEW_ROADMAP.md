@@ -1,0 +1,42 @@
+# Checkpoint 060A — Feature-first playable preview
+
+User direction (2026-12-09): accelerate visible product development, minimize new testing overhead, and prioritize an app the maintainer can try personally. Supersedes the sequential candidate-only milestone order, not the engineering/security requirements. Baseline 5c2adc18d9fb09620d23c4bfb47429aa589d79c5. M10.8C–H paused at B; existing candidate code/test sources and open gates retained. No runtime acceptance or deployment.
+
+## Immediate playable target
+
+Explicit unflavored debug synthetic demo, not a real FMS session. Existing dashboard, work sessions (installation, maintenance and manual measurement), local drafts, inventory, scanner, activity, read-only sync and FAP/BAST. 060A connects the existing fuel point editor/Cubit to the demo dashboard using five fabricated points and static fixture review. Local corrections/additions/discard and chart available for manual exploration; route-scoped changes reset on exit, not durably saved. No cross-feature receipt, actual API adapter or data bridge. Default launch stays locked. Auth preview remains isolated and must not be combined with demo.
+
+## Reprioritized execution
+
+| Step | Visible deliverable |
+| --- | --- |
+| P0 | Provision local FVM, Android/iOS template, actual dependencies and l10n; launch demo and address real build/runtime blockers first |
+| P1 | Complete main demo journeys: inventory and selection, installation/maintenance, fuel measurement and point editor, activity and documents |
+| P2 | Connect sample assignment history, meter and explicit assignment intent review; no actual mutations |
+| P3 | Improve consistent navigation, validation and draft UX, tablet portrait, ID/EN; manual review on device |
+| P4 | Integrate verified real read-only API vertical slices only after actual storage/session/permission acceptance and separate authorized staging evidence |
+| P5 | Resume operational persistence/outbox/transport/reconciliation and security remediation, prioritizing actual product needs; release gates remain mandatory |
+
+Use existing models/widgets/use cases rather than expanding synthetic persistence scaffolds ahead of visible workflows. New regression sources only for critical integrity/security or actual bug fixes when they materially help; no large speculative test matrices or repeated architecture reports for routine UI work. Preserve existing tests and verifier. No broad lint suppressions, generated placeholders, fake lockfile or weaker guards. Developer runs minimal smoke checks first, full local quality and security acceptance before operational release. User tests demo manually; record actual failures and fix first. Manual demo is not UAT for production.
+
+## First launch on MacBook (not executed)
+
+Use existing clean checkout or clone, review local changes before pulling; no force/reset. Follow TOOLCHAIN.md, pinned SDK and actual native setup. In an exclusive checkout:
+
+    git pull --ff-only origin main
+    fvm install 3.44.8
+    fvm use 3.44.8
+    fvm flutter --version
+    fvm dart --version
+    # Only if neither android nor ios directory exists:
+    bash tool/bootstrap_platforms.sh
+    fvm flutter pub get
+    fvm flutter gen-l10n
+    fvm flutter devices
+    fvm flutter run --debug -t lib/main.dart --dart-define=FMS_DEMO_MODE=true
+
+Use -d with an actual device ID when needed; unflavored only. Actual SDK/package availability, Xcode/Android prerequisites and compilation remain unverified. No full test or analyzer suite required before attempting isolated manual demo. If missing generated part blocks the build, run actual pinned build_runner build after reviewing generator configuration; never fabricate output. Review actual lockfile/native/generated files before committing. Stop on dependency/compiler errors and report exact diagnostics; no overrides. Configured flavors and operational release still require documented quality/security gates.
+
+Manual smoke: open demo home, create/save/resume and complete one fabricated work session, search inventory, open Fuel Calibration and add/correct/discard a sample point, review chart, return (temporary changes reset), explore documents and read-only sync. No live API, real customer data, actual assignments or dispatch. Camera/native PDF may need device-specific setup.
+
+Checkpoint 060A adds UI composition only, no tests authored/executed; compilation and runtime NOT TESTED. Open OB-A01–08, WR-A, storage/session/native/ESA/DOC and all earlier gates unchanged. Next: P0/P1 actual developer launch feedback and feature-first demo integration, not M10.8C by default.

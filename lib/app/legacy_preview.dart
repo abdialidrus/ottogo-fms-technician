@@ -27,6 +27,7 @@ import '../features/documents/data/native_demo_pdf_renderer.dart';
 import '../features/documents/domain/demo_pdf.dart';
 import '../features/documents/domain/document_usecases.dart';
 import '../features/documents/presentation/documents_page.dart';
+import '../features/fuel_calibration/presentation/demo_fuel_page.dart';
 
 import 'config/bootstrap_policy.dart';
 
@@ -86,7 +87,8 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
           unawaited(cubit.refresh());
           return cubit;
         },
-        child: TechnicianApp(documentsBuilder: (_) => DocumentsPage(
+        child: TechnicianApp(fuelDemoBuilder: (_) => const DemoFuelPage(),
+          documentsBuilder: (_) => DocumentsPage(
           list: ListBast(documents), detail: GetBastDetail(documents),
           loadPdf: LoadDemoPdf(SyntheticPdfRepository(GetBastDetail(documents))),
           pdfRenderer: const NativeDemoPdfRenderer(),

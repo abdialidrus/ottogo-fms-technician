@@ -373,3 +373,6 @@ Reconciled legacy blocked JSON outbox and eight documented mutation endpoints; t
 
 ## Checkpoint 059B — M10.8B typed synthetic outbox contracts authored
 Separate scoped identity/terminal anchor and source observations, eight closed typed intents, deterministic DAG, conservative overlapping target rejection, immutable admission ledger and typed owner ports. 24 Dart declarations NOT TESTED. See docs/OUTBOX_CANDIDATE_CONTRACTS.md. No storage/transport/release. Next C typed Drift memory schema. M10.2–M10.7 runtime NOT ACCEPTED; OB-A01–08 OPEN.
+
+## Checkpoint 060A — feature-first acceleration
+User prioritizes playable app and minimal new testing. M10.8C–H paused; existing B candidate retained. Connected fuel point editor/Cubit to explicit debug demo dashboard with fixed sample data and temporary route-local changes. See docs/PLAYABLE_PREVIEW_ROADMAP.md. No new test sources, no tests/build/codegen performed. Next local launch and visible demo features; all operational gates open.

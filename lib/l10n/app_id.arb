@@ -1101,6 +1101,10 @@
   "@fuelChartNotice": {
     "description": "Presentation resource: fuelChartNotice."
   },
+  "demoFuelNotice": "DEMO: kalibrasi contoh saja. Review memakai data contoh yang sama. Perubahan sementara dan hilang saat halaman ditutup. Jangan masukkan data asli.",
+  "@demoFuelNotice": {"description": "Synthetic fuel editor lifetime and review notice."},
+  "demoFuelDashboard": "Coba tambah dan koreksi titik pengukuran contoh",
+  "@demoFuelDashboard": {"description": "Synthetic fuel editor dashboard entry."},
   "fuelHeading": "Kalibrasi bahan bakar",
   "@fuelHeading": {
     "description": "Presentation resource: fuelHeading."

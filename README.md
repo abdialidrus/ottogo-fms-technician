@@ -15,7 +15,9 @@ Use the initial FVM pin Flutter 3.44.8 (expected Dart 3.12.2), pending local ver
     fvm dart --version
     bash tool/bootstrap_platforms.sh
     fvm flutter pub get
-    fvm flutter run --dart-define=FMS_DEMO_MODE=true
+    fvm flutter gen-l10n
+    fvm flutter devices
+    fvm flutter run --debug -t lib/main.dart --dart-define=FMS_DEMO_MODE=true
 
 The unflavored legacy preview is restricted to explicit debug mode. Configured entry points require matching native flavors and FMS_API_BASE_URL; native setup is pending (see docs/ROUTING_BOOTSTRAP.md). Use a physical Android device for camera checks. For default locked mode, omit the dart-define. Native bootstrap generates directories only when neither exists. Review and commit the generated native configuration and pubspec.lock after local validation. iOS signing is not configured.
 
@@ -125,3 +127,5 @@ Checkpoint 049 (DOC-03A): synthetic read-only FAP/BAST domain, fake repository, 
 Checkpoint 050 (DOC-03B): synthetic PDF generation/viewer, route-memory cache and export simulation authored; 10 tests written, NOT TESTED. See docs/DOCUMENTS_DEMO_PDF.md. Next DOC-04A signature and handover demo.
 
 Checkpoint 051 (DOC-04A): synthetic signature canvas, restricted fields and local handover intent with monotonic 10-second review authored; 10 tests written, NOT TESTED. Next DOC-04B. See docs/DOCUMENTS_DEMO_HANDOVER.md.
+
+Checkpoint 060A: feature-first manual preview roadmap (docs/PLAYABLE_PREVIEW_ROADMAP.md). Dashboard now opens the synthetic fuel point editor with local add/correct/discard, chart and static fixture review. Edits reset when route closes; no persistence or network. No actual local launch verified. Full quality/security gates remain mandatory before operational use.

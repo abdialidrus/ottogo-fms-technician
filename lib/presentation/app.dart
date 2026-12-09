@@ -56,19 +56,21 @@ class LockedApp extends StatelessWidget {
 }
 
 class TechnicianApp extends StatelessWidget {
-  const TechnicianApp({super.key, this.documentsBuilder});
+  const TechnicianApp({super.key, this.documentsBuilder, this.fuelDemoBuilder});
   final WidgetBuilder? documentsBuilder;
+  final WidgetBuilder? fuelDemoBuilder;
   @override
   Widget build(BuildContext context) => RoutedApp(
     title: 'FMS Technician', localizedTitle: (strings) => strings.appTitle,
     theme: AppTheme.light, darkTheme: AppTheme.dark,
-    home: TechnicianShell(documentsBuilder: documentsBuilder),
+    home: TechnicianShell(documentsBuilder: documentsBuilder, fuelDemoBuilder: fuelDemoBuilder),
   );
 }
 
 class TechnicianShell extends StatefulWidget {
-  const TechnicianShell({super.key, this.documentsBuilder});
+  const TechnicianShell({super.key, this.documentsBuilder, this.fuelDemoBuilder});
   final WidgetBuilder? documentsBuilder;
+  final WidgetBuilder? fuelDemoBuilder;
   @override
   State<TechnicianShell> createState() => _TechnicianShellState();
 }
@@ -77,10 +79,22 @@ class _TechnicianShellState extends State<TechnicianShell> {
   int tab = 0;
   bool _scanActive = false;
   bool _documentsActive = false;
+  bool _fuelDemoActive = false;
+
+  Future<void> _openFuelDemo() async {
+    final builder = widget.fuelDemoBuilder;
+    if (builder == null || _fuelDemoActive || _documentsActive || _scanActive) return;
+    setState(() => _fuelDemoActive = true);
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
+    } finally {
+      if (mounted) setState(() => _fuelDemoActive = false);
+    }
+  }
 
   Future<void> _openDocuments() async {
     final builder = widget.documentsBuilder;
-    if (builder == null || _documentsActive || _scanActive) return;
+    if (builder == null || _documentsActive || _scanActive || _fuelDemoActive) return;
     setState(() => _documentsActive = true);
     try {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
@@ -102,7 +116,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
   }
 
   Future<void> _scan() async {
-    if (_scanActive || !context.read<DemoWorkBloc>().state.canOpen) return;
+    if (_scanActive || _documentsActive || _fuelDemoActive || !context.read<DemoWorkBloc>().state.canOpen) return;
     setState(() => _scanActive = true);
     try {
       final value = await Navigator.of(context).push<String>(
@@ -218,6 +232,14 @@ class _TechnicianShellState extends State<TechnicianShell> {
           title: Text(strings.documentsTitle), subtitle: Text(strings.documentsDashboard),
           trailing: const Icon(Icons.chevron_right),
           onTap: _documentsActive || _scanActive ? null : _openDocuments)),
+        const SizedBox(height: 16),
+      ],
+      if (widget.fuelDemoBuilder != null) ...[
+        AppSectionHeader(title: strings.fuelHeading),
+        Card(child: ListTile(leading: const Icon(Icons.local_gas_station_outlined),
+          title: Text(strings.fuelHeading), subtitle: Text(strings.demoFuelDashboard),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _fuelDemoActive || _documentsActive || _scanActive ? null : _openFuelDemo)),
         const SizedBox(height: 16),
       ],
       AppSectionHeader(title: strings.resumeWork),
