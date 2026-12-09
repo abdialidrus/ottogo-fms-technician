@@ -229,6 +229,17 @@ abstract final class WorkDraftFixtureStorage {
   /// Candidate reconstruction precedes pointer switching.
   static Future<CandidateWorkHistory> reconstruct(WorkCandidateDatabase db,
       CandidateWorkId id, void Function() guard) async {
+    try {
+      return await _reconstruct(db, id, guard);
+    } on ArgumentError {
+      // Stored values are untrusted input. Normalize invalid domain fields
+      // to the same redacted integrity failure as structural row mismatches.
+      _invalid();
+    }
+  }
+
+  static Future<CandidateWorkHistory> _reconstruct(WorkCandidateDatabase db,
+      CandidateWorkId id, void Function() guard) async {
     final key = _key(id), root = _rootFields(id);
     final roots = await _rows(db, 'work_roots', _root, key, 2, guard);
     if (roots.length != 1) _invalid();

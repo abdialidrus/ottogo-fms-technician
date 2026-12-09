@@ -178,6 +178,12 @@ final class CandidateWorkHistory {
         if (c.payload.kind != current.payload.kind) {
           throw ArgumentError('Work kind cannot change.');
         }
+        // Align the domain transition with capture staging and relational
+        // replay: newly introduced evidence cannot predate its reviewed draft.
+        // Older retained evidence and earlier observation windows are unchanged.
+        if (c.appendEvidence.any((e) => e.capturedAt.isBefore(current.recordedAt))) {
+          throw ArgumentError('New work evidence predates the prior revision.');
+        }
         next = _revision(c.next, c.expected, revisions.length, c.recordedAt,
           c.payload, _append(identity, c.payload.kind, c.recordedAt,
             current.evidence, c.appendEvidence), null);

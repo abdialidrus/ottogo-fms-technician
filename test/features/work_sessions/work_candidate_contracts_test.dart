@@ -197,6 +197,20 @@ void main() {
       const Duration(seconds: 1)))), throwsArgumentError);
   });
 
+  test('new evidence cannot predate prior revision but older retained evidence stays pinned', () {
+    final h = start();
+    final later = anchor.add(const Duration(seconds: 1));
+    final prior = h.apply(save(h, 'r1', at: later));
+    final tooEarly = manual('new', WorkManualNamespace.vehicleLabel, at: anchor);
+    expect(() => prior.apply(save(prior, 'r2', at: later, append: [tooEarly])),
+      throwsArgumentError);
+    final atBoundary = manual('new', WorkManualNamespace.vehicleLabel, at: later);
+    final next = prior.apply(save(prior, 'r2', at: later, append: [atBoundary]));
+    expect(next.current.evidence['new'], same(atBoundary));
+    expect(next.current.evidence['v'], same(h.current.evidence['v']));
+    expect(prior.current.evidence.containsKey('new'), isFalse);
+  });
+
   test('history replay preserves ordinal predecessor and raw fields', () {
     final p = CalibrationWorkPayload(pendingVolume: '1,');
     final h = start(payload: p, evidence: [meter()]);

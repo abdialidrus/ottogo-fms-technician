@@ -364,3 +364,6 @@ One exact pending prior/candidate, isolated acknowledgement fault rehearsal, rea
 
 ## Checkpoint 058G — M10.7G scoped projections authored
 Exact scoped list/detail, bounded deterministic pagination, owner-generation cursors/tokens, retained evidence provenance and historical review, failed refresh/known commit distinction, revocation and uncertainty gating. 13 added Dart declarations NOT TESTED; 113 intended M10.7 Dart +2 CLI. See docs/WORK_RECORD_SCOPED_PROJECTIONS.md. Next H consolidated static review. M10.2–M10.6 NOT ACCEPTED.
+
+## Checkpoint 058H — M10.7 consolidated static review complete; runtime NOT ACCEPTED
+Reviewed 058G source, corrected domain evidence capture lower bound and persisted-domain error mapping; 2 new regression declarations, 115 intended M10.7 Dart +2 CLI NOT TESTED. See docs/WORK_RECORD_ACCEPTANCE_REVIEW.md for findings, matrix and MacBook verification sequence. All WR-A01–08 and prior gates open; no production. Next M10.8A outbox architecture/contract reconciliation only.

@@ -33,3 +33,6 @@ Required/protected inputs also include lib/features/fuel_calibration/data/fuel_c
 
 ## Checkpoint 058C — work record schema generation protection
 Required/protected inputs also include lib/features/work_sessions/data/work_candidate_schema.drift and lib/features/work_sessions/data/work_candidate_database.g.dart. Generate actual output locally and review/commit; no placeholders. Two CLI regression sources check missing output and generator drift. Prior four schema protections retained. See WORK_RECORD_SCHEMA_FOUNDATION.md. NOT TESTED.
+
+## Checkpoint 058H — work record consolidated review
+See WORK_RECORD_ACCEPTANCE_REVIEW.md for focused work suites, 115 intended candidate Dart +2 CLI declarations, 11 legacy work declarations and explicit provisioning/verification checklist. All NOT TESTED. Generated source/lockfile/native prerequisites remain absent. No change to verifier protection or dependency policy.

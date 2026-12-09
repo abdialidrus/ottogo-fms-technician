@@ -81,6 +81,18 @@ void main() {
     return draft;
   }
 
+  test('persisted invalid domain text is a redacted integrity failure', () async {
+    final h = start();
+    await publish(h);
+    // SQL byte bounds allow this C1 control; the lossless domain text
+    // contract does not. This tests reconstruction, not a raw SQL guarantee.
+    await db.customStatement('UPDATE work_revision_payloads SET placement = ?',
+      [String.fromCharCode(0x85)]);
+    await expectLater(WorkDraftFixtureStorage.readCurrent(db, h.identity, guard),
+      throwsA(isA<FormatException>().having((e) => e.message, 'message',
+        'Invalid work fixture storage.')));
+  });
+
   test('terminal round trip preserves all payloads evidence and exact marker', () async {
     final prior = await ready();
     final terminal = complete(prior);
