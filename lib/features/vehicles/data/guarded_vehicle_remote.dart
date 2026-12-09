@@ -15,9 +15,10 @@ final class GuardedVehicleRemote implements ScopedVehicleReadRemote {
   GuardedVehicleRemote({
     required ApiClient client, required this.workspace,
     required String? Function() token, required bool Function() isScopeCurrent,
+    ScopedReadCancellation? cancellation,
   }) : _reader = ScopedReadClient(client: client,
        origin: workspace.account.origin, token: token,
-       isScopeCurrent: isScopeCurrent);
+       isScopeCurrent: isScopeCurrent, cancellation: cancellation);
 
   final ScopedReadClient _reader;
   @override

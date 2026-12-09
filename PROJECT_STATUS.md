@@ -397,3 +397,6 @@ Full five-field meter update proposal with explicit entry, baseline comparison a
 
 ## Checkpoint 061A — authentication/profile workspace integration
 Existing guarded online auth preview extended with explicit organization/group context review from auth/me. Preserve separate organization IDs and reject ambiguity; exact profile-bound selection, no inferred permission, no actual fleet read or operational session. Reset context on refresh/stale/logout. Two focused regression declarations for organization mismatch and duplicate/copied group; NOT TESTED. Next prepare gated read-only vertical slice composition and authorization evidence requirements; runtime acceptance still open.
+
+## Checkpoint 061B — guarded read-only composition
+Private workspace-bound facade connects organization detail, vehicle, GPS, meter, fuel and assignment repositories. Exact owner/origin/ticket, per-operation guards, vehicle prerequisites, cancellation into Dio, single stage, revoke/drain and fault handling. Operational permitsRead false; mapping false, master listing withheld. No registration, real request, cache or activation. NOT TESTED. Next 061C scoped master data read-model/UI integration.

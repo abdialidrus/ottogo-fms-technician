@@ -12,8 +12,9 @@ final class GuardedDeviceRemote implements ScopedDeviceReadRemote {
   GuardedDeviceRemote({
     required ApiClient client, required this.scope,
     required String? Function() token, required bool Function() isScopeCurrent,
+    ScopedReadCancellation? cancellation,
   }) : _reader = ScopedReadClient(client: client, origin: scope.account.origin,
-       token: token, isScopeCurrent: isScopeCurrent);
+       token: token, isScopeCurrent: isScopeCurrent, cancellation: cancellation);
 
   final ScopedReadClient _reader;
   @override

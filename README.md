@@ -143,3 +143,5 @@ Checkpoint 060F: demo settings offer system/light/dark and system/Indonesian/Eng
 Checkpoint 060G: demo full meter update proposal, static meter adjustment history, explicit sample GPS selection and GPS Detail work entry. No actual server mutation or eligibility claim. NOT TESTED.
 
 Checkpoint 061A: Auth Preview can review organization/group context from the returned profile; conflicting or incomplete organization identities and ambiguous groups block selection. Selection is ephemeral, not authorization; no new endpoint calls or operational activation. NOT TESTED.
+
+Checkpoint 061B: private guarded read-only workspace composition for organization detail, vehicles, GPS, meter, fuel and history. Deny-all policy and mapping guard preserved; not registered or tested.

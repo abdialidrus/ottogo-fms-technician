@@ -21,12 +21,13 @@ final class GuardedAssignmentHistoryRemote implements ScopedAssignmentHistoryRem
     required ScopedVehicleReadRemote vehicleRemote,
     required String? Function() token,
     required bool Function() isScopeCurrent,
+    ScopedReadCancellation? cancellation,
     required bool Function(HistoryIdentity) isTrustedMapping,
     required DateTime Function() clock,
   }) : _vehicleRemote = vehicleRemote, _current = isScopeCurrent,
        _trusted = isTrustedMapping, _clock = clock,
        _reader = ScopedReadClient(client: client, origin: workspace.account.origin,
-         token: token, isScopeCurrent: isScopeCurrent) {
+         token: token, isScopeCurrent: isScopeCurrent, cancellation: cancellation) {
     if (!workspace.matches(vehicleRemote.workspace)) {
       throw ArgumentError('History and vehicle scopes must match.');
     }

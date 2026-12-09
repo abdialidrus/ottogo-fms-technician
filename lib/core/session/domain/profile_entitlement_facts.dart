@@ -102,4 +102,8 @@ abstract final class OperationalEntitlementPolicy {
     WorkspaceIdentity scope,
     TechnicianOperation operation,
   ) => EntitlementDecision.denied;
+
+  /// Requires a separately reviewed operational mapping. No allow branch.
+  static bool permitsRead(ProfileEntitlementFacts facts, WorkspaceIdentity scope,
+    TechnicianOperation operation) => false;
 }

@@ -16,9 +16,10 @@ final class GuardedMasterDataRemote implements ScopedMasterDataRemote {
     required this.scope,
     required String? Function() token,
     required bool Function() isScopeCurrent,
+    ScopedReadCancellation? cancellation,
   }) : _reader = ScopedReadClient(
          client: client, origin: scope.origin, token: token,
-         isScopeCurrent: isScopeCurrent,
+         isScopeCurrent: isScopeCurrent, cancellation: cancellation,
        );
 
   final ScopedReadClient _reader;

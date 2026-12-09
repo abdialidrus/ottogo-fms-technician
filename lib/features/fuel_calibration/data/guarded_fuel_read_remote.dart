@@ -20,10 +20,11 @@ final class GuardedFuelReadRemote implements ScopedFuelReadRemote {
     required ScopedVehicleReadRemote vehicleRemote,
     required String? Function() token,
     required bool Function() isScopeCurrent,
+    ScopedReadCancellation? cancellation,
     required DateTime Function() clock,
   }) : _vehicleRemote = vehicleRemote, _current = isScopeCurrent, _clock = clock,
        _reader = ScopedReadClient(client: client, origin: workspace.account.origin,
-         token: token, isScopeCurrent: isScopeCurrent) {
+         token: token, isScopeCurrent: isScopeCurrent, cancellation: cancellation) {
     if (!workspace.matches(vehicleRemote.workspace)) {
       throw ArgumentError('Fuel and vehicle workspaces must match.');
     }

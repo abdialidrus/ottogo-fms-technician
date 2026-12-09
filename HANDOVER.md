@@ -363,3 +363,6 @@ Full meter proposal, static adjustment history and selectable GPS intent candida
 
 ## Checkpoint 061A — Auth Preview workspace context
 Read AUTH_CONTRACT, SESSION_ACCEPTANCE_REVIEW, MASTER_DATA_ACCEPTANCE_REVIEW and PLAYABLE_PREVIEW_ROADMAP. Existing login/me/logout transport unchanged. AccountProfile now preserves separate flat/nested organization IDs; PreviewWorkspaceOptions and Cubit allow only explicit matching active unique group for exact fresh visible profile, not entitlement. OperationalEntitlementPolicy unchanged deny-all. No actual additional requests, production or real data persistence. New two regression source declarations not executed. Next gated read-only integration source, keeping M10.2/M10.3 acceptance and P4 evidence mandatory.
+
+## Checkpoint 061B — read-only composition seam
+Read docs/READ_ONLY_WORKSPACE_INTEGRATION.md. OperationalReadWorkspace composes existing guarded repositories with exact ticket, facts, API client and future trusted session callbacks. Operational policy denies all; never connect Auth Preview. Cancellation, admission, fault handling, revoke/drain authored. Master detail only; history mapping false. No registration, actual request, cache, runtime or acceptance. Next scoped master vertical slice.
