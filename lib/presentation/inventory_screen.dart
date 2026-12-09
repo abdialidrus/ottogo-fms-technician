@@ -104,8 +104,7 @@ class _InventoryDemoDetail extends StatelessWidget {
     final current = context.watch<InventoryCubit>().state;
     final selectable = current.canSelect && current.entries.any((e) =>
       e.id == entry.id && e.kind == entry.kind && e.identifier == entry.identifier && e.site == entry.site);
-    final actions = selectable && entry.kind == InventoryKind.vehicle
-      ? vehicleActionsBuilder?.call(context, entry) : null;
+    final actions = selectable ? vehicleActionsBuilder?.call(context, entry) : null;
     return Scaffold(
     appBar: AppBar(title: Text(entry.kind == InventoryKind.vehicle ? strings.vehicleDetail : strings.gpsDetail)),
     body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
@@ -118,16 +117,19 @@ class _InventoryDemoDetail extends StatelessWidget {
         if (actions != null) actions else
           Card(child: ListTile(title: Text(strings.meterHeading),
             subtitle: Text(strings.meterUnavailable))),
-        if (onStartWork != null) ...[
-          const SizedBox(height: 16),
-          AppSectionHeader(title: strings.startWork),
-          for (final kind in WorkKind.values)
-            OutlinedButton.icon(icon: Icon(kindIcon(kind)),
-              label: Text(kindLabel(kind, strings: strings)),
-              onPressed: selectable ? () => onStartWork!(entry, kind) : null),
-        ],
-      ] else Card(child: ListTile(title: Text(strings.assignmentUnverified),
-        subtitle: Text(strings.assignmentSampleNotice))),
+      ] else ...[
+        if (actions != null) actions else
+          Card(child: ListTile(title: Text(strings.assignmentUnverified),
+            subtitle: Text(strings.assignmentSampleNotice))),
+      ],
+      if (onStartWork != null) ...[
+        const SizedBox(height: 16),
+        AppSectionHeader(title: strings.startWork),
+        for (final kind in WorkKind.values)
+          OutlinedButton.icon(icon: Icon(kindIcon(kind)),
+            label: Text(kindLabel(kind, strings: strings)),
+            onPressed: selectable ? () => onStartWork!(entry, kind) : null),
+      ],
     ]))),
     );
   }

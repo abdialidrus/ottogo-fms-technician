@@ -27,6 +27,14 @@ final class DemoMeterNote extends DemoVehicleNote {
   String get vehicleId => intent.vehicleId;
 }
 
+final class DemoMeterUpdateNote extends DemoVehicleNote {
+  const DemoMeterUpdateNote(this.intent, this.review);
+  final MeterUpdateIntent intent;
+  final MeterIntentReview review;
+  @override
+  String get vehicleId => intent.vehicleId;
+}
+
 final class DemoVehicleOperationsState {
   DemoVehicleOperationsState({required this.selected,
     Iterable<DemoVehicleNote> notes = const [], this.busy = false,
@@ -73,13 +81,15 @@ final class DemoVehicleOperationsCubit extends Cubit<DemoVehicleOperationsState>
     return note != null;
   }
 
-  Future<bool> recordAssignment(Vehicle expected, AssignmentKind kind) async {
+  Future<bool> recordAssignment(Vehicle expected, AssignmentKind kind, {String? proposedId}) async {
+    final needsDevice = kind == AssignmentKind.attach || kind == AssignmentKind.replace;
+    if (needsDevice ? !DemoVehicleOperations.proposalIds.contains(proposedId)
+      : proposedId != null) return false;
     if (!_begin(expected)) return false;
     final result = await const RecordAssignmentIntent()(RecordAssignmentParams(
       workspace: catalog.workspace, observedVehicle: expected,
       kind: kind, recordedAt: DateTime.now().toUtc(),
-      newDeviceId: kind == AssignmentKind.attach || kind == AssignmentKind.replace
-        ? DemoVehicleOperations.proposedDeviceId : null,
+      newDeviceId: proposedId,
     ));
     if (isClosed) return false;
     if (result is! Ok<AssignmentIntent>) return _finish(expected, null);
@@ -88,6 +98,20 @@ final class DemoVehicleOperationsCubit extends Cubit<DemoVehicleOperationsState>
       intent: intent, workspace: catalog.workspace, observedVehicle: expected));
     return _finish(expected, review is Ok<AssignmentReview>
       ? DemoAssignmentNote(intent, review.value) : null);
+  }
+
+  Future<bool> recordMeterUpdate(Vehicle expected, MeterUpdateRequest proposal) async {
+    if (!_begin(expected)) return false;
+    final result = await const RecordMeterUpdateIntent()(RecordMeterUpdateParams(
+      context: MeterIntentContext(workspace: catalog.workspace, vehicle: expected,
+        meter: expected.meter, recordedAt: DateTime.now().toUtc()),
+      proposal: proposal));
+    if (isClosed) return false;
+    if (result is! Ok<MeterUpdateIntent>) return _finish(expected, null);
+    final intent = result.value;
+    return _finish(expected, DemoMeterUpdateNote(intent, reviewMeterIntent(
+      intent: intent, workspace: catalog.workspace,
+      vehicle: expected, meter: expected.meter)));
   }
 
   Future<bool> recordMeter(Vehicle expected, MeterKind kind, double value) async {

@@ -13,6 +13,7 @@ import '../../../presentation/assignment_history_view.dart';
 import '../data/demo_vehicle_operations.dart';
 import '../../meter_calibration/domain/meter_intent.dart';
 import 'cubit/demo_vehicle_operations_cubit.dart';
+import 'demo_meter_update_dialog.dart';
 
 final class DemoVehicleOperationsPage extends StatelessWidget {
   const DemoVehicleOperationsPage({super.key, required this.catalog,
@@ -50,14 +51,28 @@ class _VehicleOperationsBody extends StatelessWidget {
       AssignmentKind kind) async {
     final s = AppLocalizations.of(context);
     final cubit = context.read<DemoVehicleOperationsCubit>();
-    final confirmed = await showDialog<bool>(context: context, builder: (context) =>
-      AlertDialog(title: Text(_assignmentLabel(s, kind)), content: Text(s.demoIntentConfirm),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(s.demoRecordIntent)),
+    final needsDevice = kind == AssignmentKind.attach || kind == AssignmentKind.replace;
+    if (needsDevice) {
+      final proposed = await showDialog<String>(context: context, builder: (context) =>
+        SimpleDialog(title: Text(s.demoChooseGps), children: [
+          Padding(padding: const EdgeInsets.all(16), child: Text(s.demoIntentConfirm)),
+          for (final id in DemoVehicleOperations.proposalIds)
+            SimpleDialogOption(onPressed: () => Navigator.pop(context, id),
+              child: Text(cubit.catalog.deviceLabel(id))),
+          SimpleDialogOption(onPressed: () => Navigator.pop(context), child: Text(s.cancel)),
         ]));
-    if (!context.mounted || confirmed != true || cubit.isClosed) return;
-    await cubit.recordAssignment(vehicle, kind);
+      if (!context.mounted || proposed == null || cubit.isClosed) return;
+      await cubit.recordAssignment(vehicle, kind, proposedId: proposed);
+    } else {
+      final confirmed = await showDialog<bool>(context: context, builder: (context) =>
+        AlertDialog(title: Text(_assignmentLabel(s, kind)), content: Text(s.demoIntentConfirm),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(s.demoRecordIntent)),
+          ]));
+      if (!context.mounted || confirmed != true || cubit.isClosed) return;
+      await cubit.recordAssignment(vehicle, kind);
+    }
   }
 
   Future<void> _recordMeter(BuildContext context, Vehicle vehicle, MeterKind kind) async {
@@ -66,6 +81,34 @@ class _VehicleOperationsBody extends StatelessWidget {
       builder: (_) => _MeterDialog(kind: kind, label: _meterLabel(AppLocalizations.of(context), kind)));
     if (!context.mounted || value == null || cubit.isClosed) return;
     await cubit.recordMeter(vehicle, kind, value);
+  }
+
+  Future<void> _recordUpdate(BuildContext context, Vehicle vehicle) async {
+    final cubit = context.read<DemoVehicleOperationsCubit>();
+    final proposal = await showDialog<MeterUpdateRequest>(context: context,
+      builder: (_) => DemoMeterUpdateDialog(vehicle: vehicle));
+    if (!context.mounted || proposal == null || cubit.isClosed) return;
+    await cubit.recordMeterUpdate(vehicle, proposal);
+  }
+
+  Future<void> _adjustments(BuildContext context, Vehicle vehicle) async {
+    final s = AppLocalizations.of(context);
+    final history = context.read<DemoVehicleOperationsCubit>().catalog.adjustmentHistory(vehicle);
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (context) =>
+      Scaffold(appBar: AppBar(title: Text(s.demoPageTitle(s.demoAdjustmentHistory))),
+        body: SafeArea(child: AdaptiveContent(child: ListView(
+          padding: const EdgeInsets.all(16), children: [
+            Text(vehicle.plateNumber ?? vehicle.id),
+            Text(s.demoAdjustmentNotice),
+            for (final log in history.items)
+              Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (log.createdAt case final date?)
+                    Text(AppFormats.dateTime(date.toLocal(), Localizations.localeOf(context))),
+                  Text('${s.demoHourmeter}: ${_value(context, log.oldHourMeter, 'h')} → ${_value(context, log.newHourMeter, 'h')}'),
+                  Text('${s.demoOdometer}: ${_value(context, log.oldOdometerKm, 'km')} → ${_value(context, log.newOdometerKm, 'km')}'),
+                ]))),
+          ]))))));
   }
 
   @override
@@ -107,6 +150,10 @@ class _VehicleOperationsBody extends StatelessWidget {
               onTap: enabled ? () => _recordMeter(context, vehicle, MeterKind.odometer) : null)),
           ]),
           const SizedBox(height: 16),
+          OutlinedButton.icon(onPressed: enabled ? () => _recordUpdate(context, vehicle) : null,
+            icon: const Icon(Icons.edit_note), label: Text(s.demoMeterUpdate)),
+          OutlinedButton.icon(onPressed: state.busy ? null : () => _adjustments(context, vehicle),
+            icon: const Icon(Icons.history), label: Text(s.demoAdjustmentHistory)),
           if (fuelBuilder != null) ...[
             Card(child: ListTile(leading: const Icon(Icons.local_gas_station_outlined),
               title: Text(s.fuelHeading), subtitle: Text(vehicle.plateNumber ?? vehicle.id),
@@ -119,8 +166,7 @@ class _VehicleOperationsBody extends StatelessWidget {
           Card(child: ListTile(leading: const Icon(Icons.sensors),
             title: Text(s.demoObservedDevice),
             subtitle: Text(assigned ? cubit.catalog.deviceLabel(vehicle.device!.id) : s.demoObservedAbsent))),
-          ListTile(title: Text(s.demoProposedDevice),
-            subtitle: const Text(DemoVehicleOperations.proposedDeviceLabel)),
+          Text(s.demoChooseGpsNotice),
           for (final kind in (assigned
             ? [AssignmentKind.detach, AssignmentKind.replace, AssignmentKind.syncOdometer]
             : [AssignmentKind.attach]))
@@ -157,6 +203,16 @@ class _VehicleOperationsBody extends StatelessWidget {
                       Text('${s.demoProposedDevice}: ${cubit.catalog.deviceLabel(intent.newDeviceId)}'),
                     Text(AppFormats.dateTime(intent.recordedAt.toLocal(), Localizations.localeOf(context))),
                   ]),
+                DemoMeterUpdateNote(:final intent) => Column(crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.demoMeterUpdate, style: Theme.of(context).textTheme.titleMedium),
+                    Text('${s.demoHourmeter}: ${_value(context, intent.baseline.hourMeter, 'h')} → ${_value(context, intent.proposal.hourMeter, 'h')}'),
+                    Text('${s.demoOdometerBase}: ${_value(context, intent.baseline.odometerBaseKm, 'km')} → ${_value(context, intent.proposal.odometerBaseKm, 'km')}'),
+                    Text('${s.demoHourmeterBase}: ${_value(context, intent.baseline.hourMeterBase, 'h')} → ${_value(context, intent.proposal.hourMeterBase, 'h')}'),
+                    Text('${s.demoOdometer}: ${_value(context, intent.baseline.currentOdometerKm, 'km')} → ${_value(context, intent.proposal.currentOdometerKm, 'km')}'),
+                    Text('${s.demoOdometerSource}: ${intent.baseline.odometerSource ?? '—'} → ${intent.proposal.odometerSource}'),
+                    Text(AppFormats.dateTime(intent.recordedAt.toLocal(), Localizations.localeOf(context))),
+                  ]),
                 DemoMeterNote(:final intent) => Column(crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(_meterLabel(s, intent.observation.kind), style: Theme.of(context).textTheme.titleMedium),
@@ -170,6 +226,8 @@ class _VehicleOperationsBody extends StatelessWidget {
               Text(s.demoIntentBlocked),
               Text(switch (note) {
                 DemoAssignmentNote(:final review) => review == AssignmentReview.reviewRequired
+                  ? s.demoReviewRequired : s.demoIntentFailed,
+                DemoMeterUpdateNote(:final review) => review == MeterIntentReview.reviewRequired
                   ? s.demoReviewRequired : s.demoIntentFailed,
                 DemoMeterNote(:final review) => review == MeterIntentReview.reviewRequired
                   ? s.demoReviewRequired : s.demoIntentFailed,

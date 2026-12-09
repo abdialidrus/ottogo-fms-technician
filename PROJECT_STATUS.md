@@ -391,3 +391,6 @@ Local autosave pauses after known/uncertain save or committed refresh failure; k
 
 ## Checkpoint 060F — preview appearance and navigation polish
 Session-owned settings Cubit, theme System/Light/Dark and language System/ID/EN, stable RoutedApp/router, explicit temporary settings notice. Dashboard prioritizes work/resume, grouped tools and compact local statistics; selected-tab refresh, guarded work editor entry. Assignment history ID/EN and localized meter number display, constrained fuel selector. No dependency, schema, account or transport changes. NOT TESTED; existing tests retained. Next 060G close remaining demo functional gaps and static build-readiness review, then staged operational integration.
+
+## Checkpoint 060G — remaining vehicle feature integration
+Full five-field meter update proposal with explicit entry, baseline comparison and existing typed use case; static adjustment history; explicit GPS proposal choice from two sample IDs; GPS Detail links to sample assigned vehicle and starts work with exact GPS inventory reference. No actual eligibility, meter update, device command or dispatch. NOT TESTED. Remaining build-readiness and operational integration gates documented; next focus source readiness and verified read-only integration.

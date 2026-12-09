@@ -137,16 +137,21 @@ class _TechnicianShellState extends State<TechnicianShell> {
   Future<void> _startInventoryWork(InventoryEntry entry, WorkKind kind) async {
     if (_inventoryWorkActive || !context.read<DemoWorkBloc>().state.canOpen) return;
     final state = context.read<InventoryCubit>().state;
-    if (!state.canSelect || entry.kind != InventoryKind.vehicle ||
+    if (!state.canSelect ||
         !state.entries.any((e) => e.id == entry.id && e.kind == entry.kind &&
           e.identifier == entry.identifier && e.site == entry.site)) return;
     _inventoryWorkActive = true;
     try {
       final now = DateTime.now().toUtc();
+      final reference = InventoryReference(id: entry.id,
+        identifier: entry.identifier, site: entry.site);
+      final isVehicle = entry.kind == InventoryKind.vehicle;
       await _open(WorkSession(id: const Uuid().v4(), kind: kind,
-        createdAt: now, updatedAt: now, unit: entry.identifier,
-        vehicleReference: InventoryReference(id: entry.id,
-          identifier: entry.identifier, site: entry.site), structured: true));
+        createdAt: now, updatedAt: now,
+        unit: isVehicle ? entry.identifier : '',
+        device: isVehicle ? '' : entry.identifier,
+        vehicleReference: isVehicle ? reference : null,
+        deviceReference: isVehicle ? null : reference, structured: true));
     } finally {
       _inventoryWorkActive = false;
     }
@@ -313,7 +318,8 @@ class _TechnicianShellState extends State<TechnicianShell> {
           0 => _home(state),
           1 => InventoryScreen(kind: InventoryKind.vehicle,
             vehicleActionsBuilder: widget.vehicleActionsBuilder, onStartWork: _startInventoryWork),
-          2 => const InventoryScreen(kind: InventoryKind.device),
+          2 => InventoryScreen(kind: InventoryKind.device,
+            vehicleActionsBuilder: widget.vehicleActionsBuilder, onStartWork: _startInventoryWork),
           3 => ActivityScreen(key: ValueKey(_activityEpoch), sessions: state.sessions,
             busy: !state.canOpen, onOpen: _open, initialState: _activityState),
           _ => SyncCenter(operations: state.pending, sessions: state.sessions, onOpen: _open, busy: !state.canOpen, stale: state.stale),

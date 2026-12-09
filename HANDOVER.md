@@ -357,3 +357,6 @@ Read docs/PLAYABLE_PREVIEW_ROADMAP.md. WorkEditor uses same completionIssues and
 
 ## Checkpoint 060F — preview UI/UX polish
 Read docs/PLAYABLE_PREVIEW_ROADMAP.md. PreviewPreferencesCubit owned by TechnicianApp only; theme and locale override RoutedApp, no router recreation intended, settings reset at restart. Settings access from shell app bar; dashboard notice scrolls with content, work/resume prioritized, tools grouped, counts compact, inventory refresh on inventory tabs. Assignment history translated with Indonesian fallback for existing standalone fixtures, meter display localized. No API/DB/dependency/test execution. Next close remaining demo feature gaps and source build-readiness review; operational offline/sync and API gates still open.
+
+## Checkpoint 060G — vehicle workflow gaps
+Full meter proposal, static adjustment history and selectable GPS intent candidate integrated; GPS detail work entry rechecks exact local inventory identity and prefills GPS only. Existing fixture data and outbox protections unchanged. No new dependencies, tests or execution. Continue static source readiness and operational read-only integration prerequisites; native/SDK/generated/lockfile and actual session/storage authorization acceptance remain open.

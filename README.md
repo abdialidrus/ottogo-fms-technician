@@ -139,3 +139,5 @@ Checkpoint 060D: optional existing BAST review after known local installation co
 Checkpoint 060E: draft autosave failure handling and exact local revision recovery, completion summary and inline validation, local dashboard statistics and activity sort/filter shortcuts. NOT TESTED; no new automated test sources.
 
 Checkpoint 060F: demo settings offer system/light/dark and system/Indonesian/English, reset defaults, and explicit temporary scope. Dashboard work-first layout, grouped tools, inventory tab refresh and translated assignment history. No new dependencies or schema changes. NOT TESTED.
+
+Checkpoint 060G: demo full meter update proposal, static meter adjustment history, explicit sample GPS selection and GPS Detail work entry. No actual server mutation or eligibility claim. NOT TESTED.

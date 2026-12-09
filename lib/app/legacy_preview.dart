@@ -106,9 +106,24 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
           fuelDemoBuilder: (context) => _DemoFuelSelection(catalog: catalog, builder: fuelPage),
           vehicleToolsBuilder: (_) => toolsPage(),
           vehicleActionsBuilder: (context, entry) {
+            final strings = AppLocalizations.of(context);
+            final deviceId = catalog.deviceForEntry(entry);
+            if (deviceId != null) {
+              final matches = catalog.vehicles.where((v) => v.device?.id == deviceId).toList();
+              return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(strings.demoGpsSnapshotNotice),
+                  if (matches.length == 1)
+                    ListTile(title: Text(strings.demoObservedDevice),
+                      subtitle: Text(matches.single.plateNumber ?? matches.single.id),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => toolsPage(vehicleId: matches.single.id))))
+                  else Text(strings.demoNoVehicleLink),
+                ])));
+            }
             final vehicle = catalog.vehicleForEntry(entry);
             if (vehicle == null) return null;
-            final strings = AppLocalizations.of(context);
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Card(child: ListTile(leading: const Icon(Icons.build_outlined),
                 title: Text(strings.demoVehicleTools),

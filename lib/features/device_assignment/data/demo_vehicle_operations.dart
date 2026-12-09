@@ -29,6 +29,7 @@ final class DemoVehicleOperations {
   static const proposedDeviceId = 'demo-gps-2';
   static const proposedDeviceLabel = 'DEMO-GPS-002';
   static const sampleSite = 'DEMO SITE';
+  static const proposalIds = ['demo-gps-2', 'demo-gps-3'];
 
   List<InventoryEntry> get inventorySeeds {
     final at = DateTime.utc(2026, 12, 4);
@@ -60,8 +61,32 @@ final class DemoVehicleOperations {
   String deviceLabel(String? id) => switch (id) {
     'demo-gps-1' => 'DEMO-GPS-001',
     proposedDeviceId => proposedDeviceLabel,
+    'demo-gps-3' => 'DEMO-GPS-003',
     _ => '—',
   };
+
+  String? deviceForEntry(InventoryEntry entry) {
+    if (entry.kind != InventoryKind.device || entry.site != sampleSite) return null;
+    return switch ((entry.id, entry.identifier)) {
+      ('synthetic-device-baseline-v1', 'DEMO-GPS-001') => 'demo-gps-1',
+      ('synthetic-device-baseline-v2', 'DEMO-GPS-002') => proposedDeviceId,
+      ('synthetic-device-baseline-v3', 'DEMO-GPS-003') => 'demo-gps-3',
+      _ => null,
+    };
+  }
+
+  AdjustmentHistory adjustmentHistory(Vehicle vehicle) {
+    if (!vehicles.any((v) => identical(v, vehicle))) {
+      throw ArgumentError('Unknown demo vehicle.');
+    }
+    final meter = vehicle.meter;
+    return AdjustmentHistory(vehicleId: vehicle.id, total: 1, items: [
+      AdjustmentLog(id: 'demo-log-${vehicle.id}', createdAt: DateTime.utc(2026, 12, 3),
+        oldHourMeter: meter.hourMeter! - 10, newHourMeter: meter.hourMeter,
+        oldOdometerKm: meter.currentOdometerKm! - 50,
+        newOdometerKm: meter.currentOdometerKm),
+    ]);
+  }
 
   DeviceAssignmentHistory history(Vehicle vehicle) {
     if (!vehicles.any((v) => identical(v, vehicle))) {
