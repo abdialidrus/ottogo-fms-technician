@@ -358,3 +358,6 @@ Fixed-A private memory owner, serialized exact receipt/absence/CAS, independent 
 
 ## Checkpoint 058F1 — M10.7F atomic local completion authored (partial F)
 Fixed-policy terminal revision and marker, exact semantic replay and immutable terminal admission, pointer CAS last, aggregate marker inventory. 10 added Dart declarations NOT TESTED; 84 intended M10.7 Dart +2 CLI. See docs/WORK_RECORD_LOCAL_COMPLETION.md. Next F2 explicit hidden/unknown-commit reconciliation. M10.2–M10.6 NOT ACCEPTED.
+
+## Checkpoint 058F2 — M10.7F explicit commit reconciliation authored
+One exact pending prior/candidate, isolated acknowledgement fault rehearsal, read-only same-owner recovery with complete inventory/history verification, fresh receipts, hidden commit and hard-review distinction. 16 added Dart declarations NOT TESTED; 100 intended M10.7 Dart +2 CLI. See docs/WORK_RECORD_COMMIT_RECOVERY.md. Next G scoped projections/security. M10.2–M10.6 NOT ACCEPTED.

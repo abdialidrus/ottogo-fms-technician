@@ -29,6 +29,22 @@ final class _Stop implements Exception {
   final CandidateWorkCommitOutcome outcome;
 }
 
+/// Deliberately bounded synthetic fault seam. Never receives a database handle,
+/// work history, real data or authority. afterCommit is inside the simulated
+/// acknowledgement boundary, before the owner learns the transaction result.
+enum WorkFixtureCommitPoint { beforeCommit, afterCommit }
+
+/// Explicit fixture interruption, not an arbitrary programming exception.
+final class WorkFixtureCommitInterruption implements Exception {
+  const WorkFixtureCommitInterruption();
+}
+
+final class _PendingWorkCommit {
+  const _PendingWorkCommit(this.prior, this.candidate);
+  final CandidateWorkHistory? prior;
+  final CandidateWorkHistory candidate;
+}
+
 /// Sole owner of a fresh fixed-A memory database and exactly one ticket.
 /// No external executor, file opener, reopen, real scope or transport.
 /// Receipt admission is an in-process fixture, not authorization.
@@ -41,6 +57,7 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
     SyntheticWorkObservationSource source = const FixedSyntheticWorkObservationSource(),
     int maxRoots = WorkCandidateLimits.maxRoots,
     int maxLogicalBytes = WorkCandidateLimits.maxStoreBytes,
+    void Function(WorkFixtureCommitPoint)? commitProbe,
   }) {
     if (partition.binding != WorkCandidatePartition.fixtureBinding ||
         !admission.accepts(ticket, partition.workspace) ||
@@ -49,12 +66,12 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
       throw ArgumentError('Invalid synthetic work owner configuration.');
     }
     return SyntheticWorkMemoryOwner._(partition, admission, ticket, clock, source,
-      maxRoots, maxLogicalBytes);
+      maxRoots, maxLogicalBytes, commitProbe);
   }
 
   SyntheticWorkMemoryOwner._(this._partition, this._admission, this._ticket,
       this._clock, SyntheticWorkObservationSource source, this._maxRoots,
-      this._maxLogicalBytes) : _db = WorkCandidateDatabase.syntheticMemory() {
+      this._maxLogicalBytes, this._commitProbe) : _db = WorkCandidateDatabase.syntheticMemory() {
     _capture = SyntheticWorkCapture(partition: _partition, admission: _admission,
       ticket: _ticket, source: source, clock: _sample,
       isCurrent: (h) => identical(_ledger[h.identity], h));
@@ -66,6 +83,7 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
   final DateTime Function() _clock;
   final int _maxRoots, _maxLogicalBytes;
   final WorkCandidateDatabase _db;
+  final void Function(WorkFixtureCommitPoint)? _commitProbe;
   late final SyntheticWorkCapture _capture;
   final _ledger = <CandidateWorkId, CandidateWorkHistory>{};
   final _receipts = <CandidateWorkId, _Receipt>{};
@@ -74,6 +92,7 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
   DateTime? _highWater;
   bool _revoked = false;
   bool _review = false;
+  _PendingWorkCommit? _pending;
 
   bool get _admitted => !_revoked && _admission.accepts(_ticket, _partition.workspace);
 
@@ -95,6 +114,7 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
     if (operation != null) await operation.future;
     await _db.close();
     _ledger.clear();
+    _pending = null;
   }
 
   void _guard() {
@@ -130,18 +150,20 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
   Future<Result<T>> _exclusive<T>(WorkspaceTicket ticket, CandidateWorkId id,
       Result<T> Function(CandidateWorkCommitOutcome) reject,
       Future<Result<T>> Function() action,
-      {Result<T> Function(Result<T>)? onLost}) async {
+      {Result<T> Function(Result<T>)? onLost, bool recovery = false}) async {
     if (!identical(ticket, _ticket) || !_admitted || id.partition != _partition) {
       return reject(CandidateWorkCommitOutcome.denied);
     }
     if (_review) return reject(CandidateWorkCommitOutcome.requiresReview);
     if (_operation != null) return reject(CandidateWorkCommitOutcome.busy);
+    if (_pending != null && !recovery) return reject(CandidateWorkCommitOutcome.requiresReview);
     final operation = Completer<void>();
     _operation = operation;
     try {
       _sample();
       final result = await action();
       if (!_admitted) {
+        _receipts.clear();
         return onLost?.call(result) ?? reject(CandidateWorkCommitOutcome.denied);
       }
       return result;
@@ -256,6 +278,29 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
       CandidateWorkHistory? prior) async {
     _guard();
     _budget(next, prior);
+    try {
+      await _writeCandidate(next, prior);
+    } on WorkFixtureCommitInterruption {
+      if (_pending == null) rethrow;
+      _receipts.clear();
+      return const Result.ok(CandidateWorkCommitOutcome.requiresReview);
+    }
+    // Actual SQLite exceptions propagate to the hard-review boundary.
+    // We cannot establish autocommit/connection safety after native failure.
+    // If the candidate was verified, retain it privately until close.
+    // Known commit, even when admission was lost while commit completed.
+    _ledger[next.identity] = next;
+    _pending = null;
+    if (!_admitted) {
+      _receipts.clear();
+      return const Result.ok(CandidateWorkCommitOutcome.committedHidden);
+    }
+    _receipts[next.identity] = _Receipt(next.current.identity);
+    return const Result.ok(CandidateWorkCommitOutcome.committedCurrent);
+  }
+
+  Future<void> _writeCandidate(CandidateWorkHistory next,
+      CandidateWorkHistory? prior) async {
     await _db.transaction(() async {
       await _checkInventory();
       await _checkCurrent(next.identity, prior);
@@ -276,16 +321,57 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
         {..._ledger, next.identity: next}, _guard);
       await _checkCurrent(next.identity, next);
       _sample();
+      // Preserve exact evidence before crossing the commit acknowledgement
+      // boundary. No candidate can be replaced by a later request.
+      _pending = _PendingWorkCommit(prior, next);
+      _commitProbe?.call(WorkFixtureCommitPoint.beforeCommit);
+      _sample();
     });
-    // Known commit, even when admission was lost while commit completed.
-    _ledger[next.identity] = next;
-    if (!_admitted) {
-      _receipts.clear();
-      return const Result.ok(CandidateWorkCommitOutcome.committedHidden);
-    }
-    _receipts[next.identity] = _Receipt(next.current.identity);
-    return const Result.ok(CandidateWorkCommitOutcome.committedCurrent);
+    // This seam models acknowledgement loss, not an actual SQLite crash.
+    _commitProbe?.call(WorkFixtureCommitPoint.afterCommit);
   }
+
+  static Result<CandidateWorkRecoveryOutcome> _recoveryReject(CandidateWorkCommitOutcome outcome) =>
+      Result.ok(switch (outcome) {
+        CandidateWorkCommitOutcome.denied => CandidateWorkRecoveryOutcome.denied,
+        CandidateWorkCommitOutcome.busy => CandidateWorkRecoveryOutcome.busy,
+        _ => CandidateWorkRecoveryOutcome.requiresReview,
+      });
+
+  /// Explicitly inspect the exact pending candidate. Hard clock, programming
+  /// and integrity faults are not cleared by this path. No SQL write or retry.
+  @override
+  Future<Result<CandidateWorkRecoveryOutcome>> reconcileCommit(
+      WorkspaceTicket ticket, CandidateWorkRevisionId candidate) =>
+      _exclusive<CandidateWorkRecoveryOutcome>(ticket, candidate.work, _recoveryReject, () async {
+        final pending = _pending;
+        if (pending == null) return const Result.ok(CandidateWorkRecoveryOutcome.noPending);
+        if (pending.candidate.current.identity != candidate) {
+          return const Result.ok(CandidateWorkRecoveryOutcome.wrongCandidate);
+        }
+        if (!identical(_ledger[candidate.work], pending.prior)) WorkFixtureCodec.invalid();
+        final match = await _db.transaction(() async {
+          final verified = await WorkDraftFixtureStorage.inspectCommit(
+            _db, _partition, _ledger, pending.candidate, _guard);
+          _sample();
+          return verified;
+        });
+        _guard();
+        if (!identical(_pending, pending)) WorkFixtureCodec.invalid();
+        if (match == WorkFixtureCommitMatch.candidate) {
+          _ledger[candidate.work] = pending.candidate;
+        }
+        // Unknown outcomes invalidate all issued receipts. Reissue only after
+        // a complete store inspection; old receipt objects never regain authority.
+        _receipts.clear();
+        for (final h in _ledger.values) {
+          _receipts[h.identity] = _Receipt(h.current.identity);
+        }
+        _pending = null;
+        return Result.ok(match == WorkFixtureCommitMatch.candidate
+          ? CandidateWorkRecoveryOutcome.candidateVerified
+          : CandidateWorkRecoveryOutcome.priorVerified);
+      }, recovery: true);
 
   @override
   Future<Result<CandidateWorkReceipt?>> readReceipt(

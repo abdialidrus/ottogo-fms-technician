@@ -47,12 +47,13 @@ final class Source implements SyntheticWorkObservationSource {
 final class Harness {
   Harness({SyntheticWorkObservationSource? source,
       int maxRoots = WorkCandidateLimits.maxRoots,
-      int maxLogicalBytes = WorkCandidateLimits.maxStoreBytes}) {
+      int maxLogicalBytes = WorkCandidateLimits.maxStoreBytes,
+      void Function(WorkFixtureCommitPoint)? commitProbe}) {
     ticket = admission.activate(scope.workspace);
     owner = SyntheticWorkMemoryOwner(partition: scope, admission: admission,
       ticket: ticket, clock: () => now(),
       source: source ?? const FixedSyntheticWorkObservationSource(),
-      maxRoots: maxRoots, maxLogicalBytes: maxLogicalBytes);
+      maxRoots: maxRoots, maxLogicalBytes: maxLogicalBytes, commitProbe: commitProbe);
     addTearDown(owner.close);
   }
   final scope = partition();
@@ -77,6 +78,21 @@ final class Harness {
       CapturePinnedWorkEvidence(evidenceId: 'meter', selection: WorkFixtureSelection.hourmeter)]);
   Future<CandidateWorkReceipt?> receipt([String work = 'work-a']) async =>
       (await owner.readReceipt(ticket, id(work)) as Ok<CandidateWorkReceipt?>).value;
+  Future<CandidateWorkRecoveryOutcome> reconcile(CandidateWorkRevisionId candidate,
+      {WorkspaceTicket? using}) async =>
+      (await owner.reconcileCommit(using ?? ticket, candidate)
+        as Ok<CandidateWorkRecoveryOutcome>).value;
+  Future<CandidateWorkReceipt?> qualified() async {
+    expect(outcome(await owner.createDraft(ticket, CreateCandidateWork(
+      initial: rev(), recordedAt: anchor, payload: CalibrationWorkPayload(notes: 'fixture')))),
+      CandidateWorkCommitOutcome.committedCurrent);
+    expect(outcome(await owner.captureEvidence(ticket, capture(), receipt: await receipt())),
+      CandidateWorkCommitOutcome.committedCurrent);
+    return receipt();
+  }
+  CompleteCandidateWork finish() => CompleteCandidateWork(
+    expected: rev('r1'), next: rev('done'), recordedAt: anchor,
+    policy: const SyntheticWorkCompletionPolicy(), unverifiedEvidenceReviewed: true);
   Future<void> seed([String work = 'work-a']) async {
     expect(outcome(await owner.createDraft(ticket, create(work))),
       CandidateWorkCommitOutcome.committedCurrent);
@@ -84,6 +100,226 @@ final class Harness {
 }
 
 void main() {
+  test('unknown create before commit reconciles exact absence without replay', () async {
+    var armed = true, probes = 0;
+    final h = Harness(commitProbe: (point) {
+      probes++;
+      if (armed && point == WorkFixtureCommitPoint.beforeCommit) {
+        armed = false;
+        throw const WorkFixtureCommitInterruption();
+      }
+    });
+    expect(outcome(await h.owner.createDraft(h.ticket, h.create())),
+      CandidateWorkCommitOutcome.requiresReview);
+    expect(outcome(await h.owner.createDraft(h.ticket, h.create('other'))),
+      CandidateWorkCommitOutcome.requiresReview);
+    expect((await h.owner.readReceipt(h.ticket, h.id()) as Err<CandidateWorkReceipt?>).failure,
+      const StorageFailure());
+    expect(await h.reconcile(h.rev('wrong')), CandidateWorkRecoveryOutcome.wrongCandidate);
+    expect(await h.reconcile(h.rev()), CandidateWorkRecoveryOutcome.priorVerified);
+    expect(await h.receipt(), isNull);
+    expect(await h.reconcile(h.rev()), CandidateWorkRecoveryOutcome.noPending);
+    expect(probes, 1);
+    expect(outcome(await h.owner.createDraft(h.ticket, CreateCandidateWork(
+      initial: h.rev('new'), recordedAt: anchor, payload: CalibrationWorkPayload()))),
+      CandidateWorkCommitOutcome.committedCurrent);
+  });
+
+  test('unknown create after commit resolves candidate and never creates duplicate', () async {
+    var armed = true, probes = 0;
+    final h = Harness(commitProbe: (point) {
+      probes++;
+      if (armed && point == WorkFixtureCommitPoint.afterCommit) {
+        armed = false;
+        throw const WorkFixtureCommitInterruption();
+      }
+    });
+    expect(outcome(await h.owner.createDraft(h.ticket, h.create())),
+      CandidateWorkCommitOutcome.requiresReview);
+    expect(await h.reconcile(h.rev()), CandidateWorkRecoveryOutcome.candidateVerified);
+    expect((await h.receipt())?.revision, h.rev());
+    expect(outcome(await h.owner.createDraft(h.ticket, h.create())),
+      CandidateWorkCommitOutcome.alreadyExists);
+    expect(probes, 2);
+  });
+
+  test('unknown edit before commit reissues all receipts only after prior verification', () async {
+    var armed = false;
+    final h = Harness(commitProbe: (point) {
+      if (armed && point == WorkFixtureCommitPoint.beforeCommit) {
+        armed = false;
+        throw const WorkFixtureCommitInterruption();
+      }
+    });
+    await h.seed();
+    await h.seed('other');
+    final first = await h.receipt(), other = await h.receipt('other');
+    armed = true;
+    expect(outcome(await h.owner.changeDraft(h.ticket, h.edit(), receipt: first)),
+      CandidateWorkCommitOutcome.requiresReview);
+    expect(await h.reconcile(h.rev('r1')), CandidateWorkRecoveryOutcome.priorVerified);
+    final current = await h.receipt(), refreshed = await h.receipt('other');
+    expect(current?.revision, h.rev());
+    expect(current, isNot(same(first)));
+    expect(refreshed, isNot(same(other)));
+    expect(outcome(await h.owner.changeDraft(h.ticket, h.edit(next: 'r2'), receipt: first)),
+      CandidateWorkCommitOutcome.staleRevision);
+    expect(outcome(await h.owner.changeDraft(h.ticket, h.edit(next: 'r2'), receipt: current)),
+      CandidateWorkCommitOutcome.committedCurrent);
+  });
+
+  test('unknown evidence after commit reconciles without source reinvocation', () async {
+    var armed = false;
+    final source = Source((r, _) async => Result.ok(WorkCaptureObservationResponse(
+      request: r, evidence: WorkFixtureCatalog.evidence(r))));
+    final h = Harness(source: source, commitProbe: (point) {
+      if (armed && point == WorkFixtureCommitPoint.afterCommit) {
+        armed = false;
+        throw const WorkFixtureCommitInterruption();
+      }
+    });
+    await h.seed();
+    final first = await h.receipt();
+    armed = true;
+    expect(outcome(await h.owner.captureEvidence(h.ticket, h.capture(), receipt: first)),
+      CandidateWorkCommitOutcome.requiresReview);
+    expect(await h.reconcile(h.rev('r1')), CandidateWorkRecoveryOutcome.candidateVerified);
+    expect(source.calls, 1);
+    final next = await h.receipt();
+    expect(next?.revision, h.rev('r1'));
+    expect(outcome(await h.owner.captureEvidence(h.ticket,
+      h.capture(expected: 'r1', next: 'r2'), receipt: next)),
+      CandidateWorkCommitOutcome.invalidIntent);
+    expect(source.calls, 1);
+  });
+
+  test('terminal acknowledgement loss reconciles exact marker and immutable completion', () async {
+    var armed = false;
+    final h = Harness(commitProbe: (point) {
+      if (armed && point == WorkFixtureCommitPoint.afterCommit) {
+        armed = false;
+        throw const WorkFixtureCommitInterruption();
+      }
+    });
+    final draft = await h.qualified();
+    armed = true;
+    expect(outcome(await h.owner.completeLocally(h.ticket, h.finish(), receipt: draft)),
+      CandidateWorkCommitOutcome.requiresReview);
+    expect(await h.reconcile(h.rev('done')), CandidateWorkRecoveryOutcome.candidateVerified);
+    final terminal = await h.receipt();
+    expect(terminal?.revision, h.rev('done'));
+    expect(outcome(await h.owner.changeDraft(h.ticket,
+      h.edit(expected: 'done', next: 'later'), receipt: terminal)),
+      CandidateWorkCommitOutcome.staleRevision);
+    expect(outcome(await h.owner.completeLocally(h.ticket, h.finish(), receipt: draft)),
+      CandidateWorkCommitOutcome.staleRevision);
+  });
+
+  test('terminal precommit interruption preserves draft and removes marker atomically', () async {
+    var armed = false;
+    final h = Harness(commitProbe: (point) {
+      if (armed && point == WorkFixtureCommitPoint.beforeCommit) {
+        armed = false;
+        throw const WorkFixtureCommitInterruption();
+      }
+    });
+    final draft = await h.qualified();
+    armed = true;
+    expect(outcome(await h.owner.completeLocally(h.ticket, h.finish(), receipt: draft)),
+      CandidateWorkCommitOutcome.requiresReview);
+    expect(await h.reconcile(h.rev('done')), CandidateWorkRecoveryOutcome.priorVerified);
+    final fresh = await h.receipt();
+    expect(fresh?.revision, h.rev('r1'));
+    expect(fresh, isNot(same(draft)));
+    expect(outcome(await h.owner.completeLocally(h.ticket, h.finish(), receipt: draft)),
+      CandidateWorkCommitOutcome.staleRevision);
+    expect(outcome(await h.owner.changeDraft(h.ticket,
+      h.edit(expected: 'r1', next: 'r2'), receipt: fresh)),
+      CandidateWorkCommitOutcome.committedCurrent);
+  });
+
+  test('known commit revoked after transaction returns is hidden, never rollback', () async {
+    late Harness h;
+    var armed = false;
+    h = Harness(commitProbe: (point) {
+      if (armed && point == WorkFixtureCommitPoint.afterCommit) h.owner.revoke();
+    });
+    final draft = await h.qualified();
+    armed = true;
+    expect(outcome(await h.owner.completeLocally(h.ticket, h.finish(), receipt: draft)),
+      CandidateWorkCommitOutcome.committedHidden);
+    expect((await h.owner.readReceipt(h.ticket, h.id()) as Err<CandidateWorkReceipt?>).failure,
+      const AuthorizationFailure());
+    expect(await h.reconcile(h.rev('done')), CandidateWorkRecoveryOutcome.denied);
+  });
+
+  test('revocation before commit does not claim a committed outcome', () async {
+    late Harness h;
+    h = Harness(commitProbe: (point) {
+      if (point == WorkFixtureCommitPoint.beforeCommit) h.owner.revoke();
+    });
+    expect(outcome(await h.owner.createDraft(h.ticket, h.create())),
+      CandidateWorkCommitOutcome.denied);
+    expect(await h.reconcile(h.rev()), CandidateWorkRecoveryOutcome.denied);
+  });
+
+  test('unknown after commit with re-entry remains inaccessible to both tickets', () async {
+    late Harness h;
+    late WorkspaceTicket newer;
+    h = Harness(commitProbe: (point) {
+      if (point == WorkFixtureCommitPoint.afterCommit) {
+        newer = h.admission.activate(h.scope.workspace);
+        throw const WorkFixtureCommitInterruption();
+      }
+    });
+    expect(outcome(await h.owner.createDraft(h.ticket, h.create())),
+      CandidateWorkCommitOutcome.denied);
+    expect(await h.reconcile(h.rev()), CandidateWorkRecoveryOutcome.denied);
+    expect(await h.reconcile(h.rev(), using: newer), CandidateWorkRecoveryOutcome.denied);
+  });
+
+  test('recovery checks ticket and scope before busy or pending, serializes inspection', () async {
+    var armed = true;
+    final h = Harness(commitProbe: (point) {
+      if (armed && point == WorkFixtureCommitPoint.afterCommit) {
+        armed = false;
+        throw const WorkFixtureCommitInterruption();
+      }
+    });
+    expect(outcome(await h.owner.createDraft(h.ticket, h.create())),
+      CandidateWorkCommitOutcome.requiresReview);
+    final foreign = WorkspaceAdmission().activate(h.scope.workspace);
+    expect(await h.reconcile(h.rev(), using: foreign), CandidateWorkRecoveryOutcome.denied);
+    final wrongScope = CandidateWorkRevisionId(work: CandidateWorkId(
+      partition: partition(epoch: 'epoch-b'), value: 'work-a'), value: 'r0');
+    expect(await h.reconcile(wrongScope), CandidateWorkRecoveryOutcome.denied);
+    final recovery = h.reconcile(h.rev());
+    expect(await h.reconcile(h.rev()), CandidateWorkRecoveryOutcome.busy);
+    expect(outcome(await h.owner.createDraft(h.ticket, h.create('other'))),
+      CandidateWorkCommitOutcome.busy);
+    expect(await recovery, CandidateWorkRecoveryOutcome.candidateVerified);
+  });
+
+  test('clock rollback while pending hard-latches even when clock restored', () async {
+    final h = Harness(commitProbe: (point) {
+      if (point == WorkFixtureCommitPoint.afterCommit) throw const WorkFixtureCommitInterruption();
+    });
+    expect(outcome(await h.owner.createDraft(h.ticket, h.create())),
+      CandidateWorkCommitOutcome.requiresReview);
+    h.now = () => anchor.subtract(const Duration(microseconds: 1));
+    expect(await h.reconcile(h.rev()), CandidateWorkRecoveryOutcome.requiresReview);
+    h.now = () => anchor;
+    expect(await h.reconcile(h.rev()), CandidateWorkRecoveryOutcome.requiresReview);
+  });
+
+  test('arbitrary programming failure at commit seam never becomes recoverable', () async {
+    final h = Harness(commitProbe: (point) {
+      if (point == WorkFixtureCommitPoint.afterCommit) throw StateError('fixture unexpected fault');
+    });
+    await expectLater(h.owner.createDraft(h.ticket, h.create()), throwsStateError);
+    expect(await h.reconcile(h.rev()), CandidateWorkRecoveryOutcome.requiresReview);
+  });
+
   test('absence, create and duplicate create preserve exact receipt', () async {
     final h = Harness();
     expect(await h.receipt(), isNull);

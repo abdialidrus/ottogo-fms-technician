@@ -44,10 +44,20 @@ enum CandidateWorkCommitOutcome {
   committedCurrent, committedHidden, requiresReview,
 }
 
+/// Read-only reconciliation of one uncertain attempt in the same open owner.
+enum CandidateWorkRecoveryOutcome {
+  denied, busy, noPending, wrongCandidate, priorVerified, candidateVerified, requiresReview,
+}
+
 /// Owner must source fabricated evidence internally, verify ticket and exact
 /// absence/CAS, retain prior history and enforce root/store-wide budgets.
 /// Synthetic only. No actual authorization or transport.
 abstract interface class SyntheticWorkRecordOwner {
+  /// Explicit exact-candidate inspection; never replays the mutation.
+  Future<Result<CandidateWorkRecoveryOutcome>> reconcileCommit(
+    WorkspaceTicket ticket, CandidateWorkRevisionId candidate,
+  );
+
   /// Confirm exact current persisted revision and return metadata only.
   Future<Result<CandidateWorkReceipt?>> readReceipt(
     WorkspaceTicket ticket, CandidateWorkId id,

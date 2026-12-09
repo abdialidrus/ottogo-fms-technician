@@ -6,6 +6,8 @@ import '../domain/work_candidate_identity.dart';
 import 'work_candidate_database.dart';
 import 'work_fixture_codec.dart';
 
+enum WorkFixtureCommitMatch { prior, candidate }
+
 /// Trusted fixture helper only. The private owner must supply a
 /// serialized transaction and admission guard. No public operational API.
 abstract final class WorkDraftFixtureStorage {
@@ -106,6 +108,61 @@ abstract final class WorkDraftFixtureStorage {
       'SELECT COALESCE(SUM(logical_bytes), 0) AS n FROM work_revisions').getSingle();
     guard();
     WorkFixtureCodec.compare({'n': logicalBytes}, sum.data);
+  }
+
+  /// Inspect a settled uncertain transaction under the same serialized owner.
+  /// Read only: accept exactly one of the independent prior/candidate histories,
+  /// then verify every other retained root and the complete store inventory.
+  /// No fallback on a mismatching history with a matching revision ID.
+  static Future<WorkFixtureCommitMatch> inspectCommit(
+      WorkCandidateDatabase db, WorkCandidatePartition partition,
+      Map<CandidateWorkId, CandidateWorkHistory> expected,
+      CandidateWorkHistory candidate, void Function() guard) async {
+    guard();
+    final id = candidate.identity;
+    final prior = expected[id];
+    if (id.partition != partition ||
+        candidate.current.predecessor != prior?.current.identity ||
+        candidate.revisions.length != (prior?.revisions.length ?? 0) + 1 ||
+        expected.length > WorkCandidateLimits.maxRoots ||
+        expected.keys.any((key) => key.partition != partition)) _invalid();
+    await requireBinding(db, partition, guard);
+    Future<CandidateWorkHistory?> read(CandidateWorkId target) async {
+      try {
+        return await readCurrent(db, target, guard);
+      } on ArgumentError {
+        _invalid();
+      }
+    }
+
+    final actual = await read(id);
+    final WorkFixtureCommitMatch match;
+    final Map<CandidateWorkId, CandidateWorkHistory> verified;
+    if (actual != null && actual.current.identity == candidate.current.identity) {
+      WorkFixtureCodec.requireEquivalent(candidate, actual);
+      match = WorkFixtureCommitMatch.candidate;
+      verified = {...expected, id: candidate};
+    } else if (prior == null && actual == null) {
+      match = WorkFixtureCommitMatch.prior;
+      verified = expected;
+    } else if (prior != null && actual != null &&
+        actual.current.identity == prior.current.identity) {
+      WorkFixtureCodec.requireEquivalent(prior, actual);
+      match = WorkFixtureCommitMatch.prior;
+      verified = expected;
+    } else {
+      _invalid();
+    }
+    await requireInventory(db, verified, guard);
+    for (final entry in verified.entries) {
+      guard();
+      if (entry.key == id) continue;
+      final other = await read(entry.key);
+      if (other == null) _invalid();
+      WorkFixtureCodec.requireEquivalent(entry.value, other);
+    }
+    guard();
+    return match;
   }
 
   static Future<void> requireAbsent(WorkCandidateDatabase db, CandidateWorkId id,

@@ -163,6 +163,50 @@ void main() {
       (await WorkDraftFixtureStorage.readCurrent(db, prior.identity, guard))!);
   });
 
+  test('inspection rejects candidate identity with different semantic content', () async {
+    final h = start();
+    await publish(h);
+    final expected = save(h, 'r1');
+    final altered = save(h, 'r1', payload: InstallationWorkPayload(
+      checklistVersion: 'v2', checklist: [], placement: 'fixture altered'));
+    await publish(altered, h);
+    await expectLater(db.transaction(() => WorkDraftFixtureStorage.inspectCommit(
+      db, h.identity.partition, {h.identity: h}, expected, guard)), throwsFormatException);
+    WorkFixtureCodec.requireEquivalent(altered,
+      (await WorkDraftFixtureStorage.readCurrent(db, h.identity, guard))!);
+  });
+
+  test('inspection verifies every other root, not only aggregate counts', () async {
+    final h = start(), other = start(work: 'other');
+    await publish(h);
+    await publish(other);
+    final candidate = save(h, 'r1');
+    await publish(candidate, h);
+    await db.customStatement("UPDATE work_revision_payloads SET placement = '  fixturE\n\t' "
+      "WHERE work_id = 'other'");
+    await expectLater(db.transaction(() => WorkDraftFixtureStorage.inspectCommit(
+      db, h.identity.partition, {h.identity: h, other.identity: other}, candidate, guard)),
+      throwsFormatException);
+  });
+
+  test('inspection rejects dangling candidate records instead of inferring absence', () async {
+    final candidate = start();
+    await WorkDraftFixtureStorage.insertRoot(db, candidate, guard);
+    await expectLater(db.transaction(() => WorkDraftFixtureStorage.inspectCommit(
+      db, candidate.identity.partition, {}, candidate, guard)), throwsFormatException);
+  });
+
+  test('inspection rejects a different persisted revision and performs no repair', () async {
+    final h = start();
+    await publish(h);
+    final candidate = save(h, 'r1'), third = save(h, 'unexpected');
+    await publish(third, h);
+    await expectLater(db.transaction(() => WorkDraftFixtureStorage.inspectCommit(
+      db, h.identity.partition, {h.identity: h}, candidate, guard)), throwsFormatException);
+    WorkFixtureCodec.requireEquivalent(third,
+      (await WorkDraftFixtureStorage.readCurrent(db, h.identity, guard))!);
+  });
+
   test('all kind payloads round trip without normalization', () async {
     final payloads = <CandidateWorkPayload>[
       InstallationWorkPayload(checklistVersion: 'v1', checklist: [
