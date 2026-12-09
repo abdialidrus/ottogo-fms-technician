@@ -6,13 +6,15 @@ import '../../../core/domain/result/result.dart';
 import '../../../core/domain/usecase/usecase.dart';
 import '../../../domain/fuel_calibration.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../l10n/field_labels.dart';
 import '../domain/fuel_read_repository.dart';
 import 'cubit/fuel_draft_cubit.dart';
 import 'fuel_draft_panel.dart';
 
 /// Explicit debug demo route only. No actual account, network or durable store.
 final class DemoFuelPage extends StatelessWidget {
-  const DemoFuelPage({super.key, required this.snapshot});
+  const DemoFuelPage({super.key, required this.snapshot, this.referenceCapacityL});
+  final double? referenceCapacityL;
   final FuelCalibrationSnapshot snapshot;
 
   @override
@@ -29,6 +31,10 @@ final class DemoFuelPage extends StatelessWidget {
                 Text(snapshot.calibration.vehicle.plateNumber ?? snapshot.calibration.vehicleId,
                   style: Theme.of(context).textTheme.titleMedium),
                 Text(strings.demoFuelNotice),
+                if (referenceCapacityL case final capacity?) ...[
+                  Text('${strings.masterReferenceCapacity}: ${measurementLabel(capacity, Localizations.localeOf(context).languageCode)} L'),
+                  Text(strings.masterCapacityNotice),
+                ],
               ]),
             ),
             Expanded(

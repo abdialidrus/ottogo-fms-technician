@@ -145,3 +145,5 @@ Checkpoint 060G: demo full meter update proposal, static meter adjustment histor
 Checkpoint 061A: Auth Preview can review organization/group context from the returned profile; conflicting or incomplete organization identities and ambiguous groups block selection. Selection is ephemeral, not authorization; no new endpoint calls or operational activation. NOT TESTED.
 
 Checkpoint 061B: private guarded read-only workspace composition for organization detail, vehicles, GPS, meter, fuel and history. Deny-all policy and mapping guard preserved; not registered or tested.
+
+Checkpoint 061C: scoped master reference projection and demo browser, shared vehicle model/type and GPS source references, model capacity display only. No global listing, operational activation or real request. NOT TESTED.

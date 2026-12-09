@@ -3,6 +3,7 @@ import '../../../domain/inventory.dart';
 import '../../../domain/master_data.dart';
 import '../../../domain/vehicle.dart';
 import '../../../domain/vehicle_download.dart';
+import '../../master_data/data/demo_master_references.dart';
 
 /// Shared fabricated catalog for explicit demo composition only.
 final class DemoVehicleOperations {
@@ -10,12 +11,17 @@ final class DemoVehicleOperations {
     vehicles = List.unmodifiable([
       Vehicle(id: 'demo-assigned', organizationId: 'demo-org',
         groupIds: ['demo-group'], active: true, plateNumber: 'DEMO-UNIT-001',
+        organization: DemoMasterReferences.organization,
+        type: DemoMasterReferences.truck, model: DemoMasterReferences.truckModel,
         meter: const VehicleMeter(vehicleId: 'demo-assigned',
           hourMeter: 1250.5, currentOdometerKm: 42800),
         device: VehicleDeviceSummary(id: 'demo-gps-1', active: true,
-          externalId: 'DEMO-GPS-001', model: 'Demo tracker', sensors: [])),
+          externalId: 'DEMO-GPS-001', model: 'Demo tracker',
+          dataSourceId: DemoMasterReferences.sourceId, sensors: [])),
       Vehicle(id: 'demo-unassigned', organizationId: 'demo-org',
         groupIds: ['demo-group'], active: true, plateNumber: 'DEMO-UNIT-002',
+        organization: DemoMasterReferences.organization,
+        type: DemoMasterReferences.utility, model: DemoMasterReferences.utilityModel,
         meter: const VehicleMeter(vehicleId: 'demo-unassigned',
           hourMeter: 680, currentOdometerKm: 15200)),
     ]);

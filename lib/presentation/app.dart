@@ -62,7 +62,8 @@ class LockedApp extends StatelessWidget {
 
 class TechnicianApp extends StatelessWidget {
   const TechnicianApp({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder,
-    this.vehicleActionsBuilder, this.installationDocumentsBuilder});
+    this.vehicleActionsBuilder, this.installationDocumentsBuilder, this.masterReferencesBuilder});
+  final WidgetBuilder? masterReferencesBuilder;
   final WidgetBuilder? documentsBuilder;
   final WidgetBuilder? fuelDemoBuilder;
   final WidgetBuilder? vehicleToolsBuilder;
@@ -74,6 +75,7 @@ class TechnicianApp extends StatelessWidget {
       fuelDemoBuilder: fuelDemoBuilder, vehicleToolsBuilder: vehicleToolsBuilder,
       vehicleActionsBuilder: vehicleActionsBuilder,
       installationDocumentsBuilder: installationDocumentsBuilder,
+      masterReferencesBuilder: masterReferencesBuilder,
       settingsBuilder: (_) => const PreviewSettingsPage());
     return BlocProvider(
       create: (_) => PreviewPreferencesCubit(),
@@ -91,7 +93,9 @@ class TechnicianApp extends StatelessWidget {
 
 class TechnicianShell extends StatefulWidget {
   const TechnicianShell({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder,
-    this.vehicleActionsBuilder, this.installationDocumentsBuilder, this.settingsBuilder});
+    this.vehicleActionsBuilder, this.installationDocumentsBuilder, this.settingsBuilder,
+    this.masterReferencesBuilder});
+  final WidgetBuilder? masterReferencesBuilder;
   final WidgetBuilder? settingsBuilder;
   final WidgetBuilder? documentsBuilder;
   final WidgetBuilder? fuelDemoBuilder;
@@ -122,6 +126,18 @@ class _TechnicianShellState extends State<TechnicianShell> {
   bool _vehicleToolsActive = false;
   bool _inventoryWorkActive = false;
   bool _settingsActive = false;
+  bool _masterReferencesActive = false;
+
+  Future<void> _openMasterReferences() async {
+    final builder = widget.masterReferencesBuilder;
+    if (builder == null || _masterReferencesActive || ModalRoute.of(context)?.isCurrent != true) return;
+    setState(() => _masterReferencesActive = true);
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
+    } finally {
+      if (mounted) setState(() => _masterReferencesActive = false);
+    }
+  }
 
   Future<void> _openSettings() async {
     final builder = widget.settingsBuilder;
@@ -377,7 +393,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
       });
     final completed = state.sessions.where((s) => s.state == WorkState.completedLocally).length;
     final routeBusy = _scanActive || _documentsActive || _fuelDemoActive ||
-      _vehicleToolsActive || _settingsActive || _inventoryWorkActive;
+      _vehicleToolsActive || _settingsActive || _inventoryWorkActive || _masterReferencesActive;
     final workEnabled = state.canOpen && !routeBusy;
     return ListView(padding: const EdgeInsets.all(16), children: [
       AppMessage(message: '${strings.demoBannerTitle}\n${strings.demoBannerBody}',
@@ -408,6 +424,11 @@ class _TechnicianShellState extends State<TechnicianShell> {
       const SizedBox(height: 16),
       AppSectionHeader(title: strings.settingsWorkspaceTools),
       AdaptiveCards(children: [
+        if (widget.masterReferencesBuilder != null)
+          Card(child: ListTile(leading: const Icon(Icons.library_books_outlined),
+            title: Text(strings.masterReferences), subtitle: Text(strings.masterDashboard),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: routeBusy ? null : _openMasterReferences)),
         if (widget.documentsBuilder != null)
           Card(child: ListTile(leading: const Icon(Icons.description_outlined),
             title: Text(strings.documentsTitle), subtitle: Text(strings.documentsDashboard),

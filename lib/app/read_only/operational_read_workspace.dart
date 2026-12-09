@@ -24,6 +24,7 @@ import '../../features/gps_devices/data/guarded_device_remote.dart';
 import '../../features/gps_devices/domain/gps_read_repository.dart';
 import '../../features/master_data/data/guarded_master_data_remote.dart';
 import '../../features/master_data/domain/master_data_repository.dart';
+import '../../features/master_data/domain/master_reference_catalog.dart';
 import '../../features/vehicles/data/guarded_vehicle_remote.dart';
 import '../../features/vehicles/domain/vehicle_read_repository.dart';
 
@@ -56,6 +57,7 @@ final class OperationalReadWorkspace {
       organizationId: scope.organizationId, groupId: scope.groupId);
     bool masterCurrent() => _allows(TechnicianOperation.masterRead);
     bool vehicleCurrent() => _allows(TechnicianOperation.vehicleRead);
+    bool referencesCurrent() => _canRead(TechnicianOperation.masterRead, requiresVehicle: true);
     bool gpsCurrent() => _allows(TechnicianOperation.gpsRead);
     bool meterCurrent() => _canRead(TechnicianOperation.meterRead, requiresVehicle: true);
     bool fuelCurrent() => _canRead(TechnicianOperation.fuelRead, requiresVehicle: true);
@@ -71,6 +73,11 @@ final class OperationalReadWorkspace {
       remote: GuardedMasterDataRemote(client: client, scope: account,
         token: token, isScopeCurrent: masterCurrent, cancellation: _cancellation),
       scope: account, isScopeCurrent: masterCurrent, clock: clock);
+    _referenceMaster = ScopedMasterDataRepository(
+      remote: GuardedMasterDataRemote(client: client, scope: account,
+        token: token, isScopeCurrent: referencesCurrent, cancellation: _cancellation),
+      scope: account, isScopeCurrent: referencesCurrent, clock: clock);
+    _referenceVehicles = vehicleRepository(referencesCurrent);
     _vehicles = vehicleRepository(vehicleCurrent);
     _meters = vehicleRepository(meterCurrent);
     _gps = GpsReadRepository(
@@ -97,8 +104,8 @@ final class OperationalReadWorkspace {
   final bool Function() _isSessionCurrent;
   final _cancellation = ScopedReadCancellation();
   late final VehicleWorkspace _workspace;
-  late final ScopedMasterDataRepository _master;
-  late final VehicleReadRepository _vehicles, _meters;
+  late final ScopedMasterDataRepository _master, _referenceMaster;
+  late final VehicleReadRepository _vehicles, _meters, _referenceVehicles;
   late final GpsReadRepository _gps;
   late final FuelReadRepository _fuel;
   late final AssignmentHistoryRepository _history;
@@ -174,6 +181,36 @@ final class OperationalReadWorkspace {
   // Only selected organization detail; no unscoped organization listing.
   Future<Result<Organization>> organization() =>
     _read(TechnicianOperation.masterRead, () => _master.organization(scope.organizationId));
+  // Only references from the scoped vehicle observation; no global catalog
+  // listing or data-source lookup until their scope semantics are verified.
+  Future<Result<MasterReferenceCatalog>> references() =>
+    _read(TechnicianOperation.masterRead, () async {
+      final organization = await _referenceMaster.organization(scope.organizationId);
+      if (organization case Err<Organization>(:final failure)) {
+        return Result.error(failure);
+      }
+      if (!_canRead(TechnicianOperation.masterRead, requiresVehicle: true)) {
+        return const Result.error(CancelledFailure());
+      }
+      final vehicles = await _referenceVehicles.stage();
+      if (vehicles case Err<VehicleSnapshot>(:final failure)) {
+        return Result.error(failure);
+      }
+      if (!_canRead(TechnicianOperation.masterRead, requiresVehicle: true)) {
+        return const Result.error(CancelledFailure());
+      }
+      try {
+        return Result.ok(MasterReferenceCatalog.fromVehicles(expected: _workspace,
+          organization: (organization as Ok<Organization>).value,
+          snapshot: (vehicles as Ok<VehicleSnapshot>).value));
+      } on ArgumentError {
+        return const Result.error(InvalidResponseFailure());
+      }
+    }, requiresVehicle: true);
+
+  bool mayExposeReferences() =>
+    _canRead(TechnicianOperation.masterRead, requiresVehicle: true);
+
   Future<Result<VehicleSnapshot>> vehicles() =>
     _read(TechnicianOperation.vehicleRead, _vehicles.stage);
   Future<Result<Vehicle>> vehicle(String id) =>

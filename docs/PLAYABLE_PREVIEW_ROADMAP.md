@@ -64,3 +64,6 @@ Existing online auth preview remains explicit debug-only and separate from demo.
 
 ## 061B — read-only integration composition
 See READ_ONLY_WORKSPACE_INTEGRATION.md. Compose exact ticket/owner/origin-bound repository graph, per-operation/vehicle prerequisite guards, cancellable GET, one stage, fault handling and revoke/drain. Operational permitsRead hard deny; no registration, token bridge, actual API request, storage or fleet UI access. Full master listing and numeric history mapping remain blocked. One focused regression source, not run. Next 061C scoped master data projection. All acceptance gates retained.
+
+## 061C — master data references
+MasterReferenceCatalog reuses typed minimal reference rows; selected organization and exact scoped vehicle embedded models/types only, reject contradictions, no global listing or real source lookup. Facade stage requires masterRead and vehicleRead; both remain denied. Explicit demo browser, local search/category filters/detail, shared reference fixtures in vehicle and assigned GPS detail, fuel capacity reference shown separately without modifying calibration. 17 paired localization keys. No new tests/dependencies/schema/API activation; NOT TESTED. Next 061D vehicle management read UI.

@@ -366,3 +366,6 @@ Read AUTH_CONTRACT, SESSION_ACCEPTANCE_REVIEW, MASTER_DATA_ACCEPTANCE_REVIEW and
 
 ## Checkpoint 061B — read-only composition seam
 Read docs/READ_ONLY_WORKSPACE_INTEGRATION.md. OperationalReadWorkspace composes existing guarded repositories with exact ticket, facts, API client and future trusted session callbacks. Operational policy denies all; never connect Auth Preview. Cancellation, admission, fault handling, revoke/drain authored. Master detail only; history mapping false. No registration, actual request, cache, runtime or acceptance. Next scoped master vertical slice.
+
+## Checkpoint 061C — master references
+MasterReferenceCatalog.fromVehicles projects selected organization plus observed scoped model/type references only, with duplicate conflict rejection. OperationalReadWorkspace.references/mayExposeReferences require both masterRead and vehicleRead; deny-all unchanged. Global master lists and real source mapping remain blocked. Explicit demo browser with search/filter/detail and shared fixture organization, model/type/source and reference tank capacity. No persistence or real requests. NOT TESTED. Next 061D vehicle read vertical slice.

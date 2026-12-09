@@ -30,6 +30,8 @@ import '../features/documents/presentation/documents_page.dart';
 import '../features/fuel_calibration/presentation/demo_fuel_page.dart';
 import '../features/device_assignment/presentation/demo_vehicle_operations_page.dart';
 import '../features/device_assignment/data/demo_vehicle_operations.dart';
+import '../features/master_data/data/demo_master_references.dart';
+import '../features/master_data/presentation/master_reference_page.dart';
 import '../features/fuel_calibration/data/demo_fuel_snapshot.dart';
 import '../domain/vehicle.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -66,6 +68,7 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
     // Add missing exact fixture rows only. Never overwrite retained records
     // or infer identity from a matching plate/external ID.
     final catalog = DemoVehicleOperations();
+    final references = DemoMasterReferences.catalog(catalog.workspace);
     final inventory = await repository.inventory.list();
     for (final seed in catalog.inventorySeeds) {
       if (inventory.any((e) => e.id == seed.id ||
@@ -75,7 +78,8 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
       await repository.inventory.save(seed);
     }
     Widget fuelPage(BuildContext context, Vehicle vehicle) => DemoFuelPage(
-      snapshot: demoFuelSnapshot(catalog.workspace, vehicle));
+      snapshot: demoFuelSnapshot(catalog.workspace, vehicle),
+      referenceCapacityL: vehicle.model?.tankCapacityL);
     Widget toolsPage({String? vehicleId}) => DemoVehicleOperationsPage(
       catalog: catalog, initialVehicleId: vehicleId, fuelBuilder: fuelPage);
     final workRepository = LegacyDemoWorkRepository(repository);
@@ -103,6 +107,7 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
           return cubit;
         },
         child: TechnicianApp(
+          masterReferencesBuilder: (_) => MasterReferencePage(catalog: references),
           fuelDemoBuilder: (context) => _DemoFuelSelection(catalog: catalog, builder: fuelPage),
           vehicleToolsBuilder: (_) => toolsPage(),
           vehicleActionsBuilder: (context, entry) {
@@ -113,6 +118,9 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
               return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text(strings.demoGpsSnapshotNotice),
+                  if (matches.length == 1 && references.source(matches.single.device?.dataSourceId) != null)
+                    ListTile(title: Text(strings.masterDataSources),
+                      subtitle: Text(references.source(matches.single.device?.dataSourceId)!.name)),
                   if (matches.length == 1)
                     ListTile(title: Text(strings.demoObservedDevice),
                       subtitle: Text(matches.single.plateNumber ?? matches.single.id),
@@ -125,6 +133,12 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
             final vehicle = catalog.vehicleForEntry(entry);
             if (vehicle == null) return null;
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Card(child: Column(children: [
+                ListTile(title: Text(strings.workspaceOrganization), subtitle: Text(references.organization.name)),
+                if (vehicle.model case final model?) ListTile(title: Text(strings.masterVehicleModels),
+                  subtitle: Text('${model.brand} ${model.model}')),
+                if (vehicle.type case final type?) ListTile(title: Text(strings.masterVehicleTypes), subtitle: Text(type.name)),
+              ])),
               Card(child: ListTile(leading: const Icon(Icons.build_outlined),
                 title: Text(strings.demoVehicleTools),
                 subtitle: Text(strings.demoVehicleToolsDashboard),

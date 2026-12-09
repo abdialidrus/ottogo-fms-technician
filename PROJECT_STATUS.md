@@ -400,3 +400,6 @@ Existing guarded online auth preview extended with explicit organization/group c
 
 ## Checkpoint 061B — guarded read-only composition
 Private workspace-bound facade connects organization detail, vehicle, GPS, meter, fuel and assignment repositories. Exact owner/origin/ticket, per-operation guards, vehicle prerequisites, cancellation into Dio, single stage, revoke/drain and fault handling. Operational permitsRead false; mapping false, master listing withheld. No registration, real request, cache or activation. NOT TESTED. Next 061C scoped master data read-model/UI integration.
+
+## Checkpoint 061C — master reference vertical slice
+Scoped reference catalog reuses minimal master rows, rejects conflicting embedded vehicle model/type observations, selected organization only. Facade references requires masterRead + vehicleRead, currently denied; no global catalog or source lookup. Explicit demo master browser/search/detail and shared organization/model/type/source references in vehicle/GPS and fuel reference capacity (not calibration input). No new dependencies or test sources, no execution. Next 061D scoped vehicle list/detail read UI.
