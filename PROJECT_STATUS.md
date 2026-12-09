@@ -370,3 +370,6 @@ Reviewed 058G source, corrected domain evidence capture lower bound and persiste
 
 ## Checkpoint 059A — M10.8A offline outbox architecture authored
 Reconciled legacy blocked JSON outbox and eight documented mutation endpoints; typed immutable plans against exact terminal revision, same-transaction future boundary vs isolated synthetic anchor rehearsal, bounded DAG/target conflicts, durable claim/outcome/reconciliation design and OB-A01–08 gates. See docs/OUTBOX_OPERATION_ARCHITECTURE.md. Design only; no source/schema/tests/dispatch, all operational gates OPEN. Next M10.8B pure synthetic contracts and ports. M10.2–M10.7 runtime NOT ACCEPTED.
+
+## Checkpoint 059B — M10.8B typed synthetic outbox contracts authored
+Separate scoped identity/terminal anchor and source observations, eight closed typed intents, deterministic DAG, conservative overlapping target rejection, immutable admission ledger and typed owner ports. 24 Dart declarations NOT TESTED. See docs/OUTBOX_CANDIDATE_CONTRACTS.md. No storage/transport/release. Next C typed Drift memory schema. M10.2–M10.7 runtime NOT ACCEPTED; OB-A01–08 OPEN.
