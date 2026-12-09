@@ -409,3 +409,6 @@ VehicleBrowserSource, demo source, unregistered operational adapter and route-ow
 
 ## Checkpoint 061E — GPS browser vertical slice
 Scoped GPS browser snapshot validates full devices and unassigned intersection; observed vehicle links exact device ID with conflict/unknown semantics. Demo source shares fixture IDs and master references, route-owned Cubit, local search/filters/detail, literal external ID scan and explicit selection; dashboard/GPS inventory/scan resolution review links. Operational source unregistered, candidate publication explicitly denied regardless of future read admission. No real calls, configuration, mutation or storage. NOT TESTED. Next 061F assignment/meter read integration.
+
+## Checkpoint 061F — assignment and meter read/review
+Typed read source shared by demo and unregistered operational composition; scoped sequential vehicle/meter observation bracket, exact identity and changed assignment check (not atomic). Refreshable history routes with identity/duplicate validation and partial adjustment count. Re-review selected local intents without rebasing or sending, specific review reasons and separate observation/review timestamps. History numeric mapping still blocked, demo baseline unchanged. NOT TESTED. Next 061G fuel read integration.

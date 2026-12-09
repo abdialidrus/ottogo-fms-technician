@@ -18,6 +18,7 @@ import '../../domain/vehicle.dart';
 import '../../domain/vehicle_download.dart';
 import '../../features/device_assignment/data/guarded_assignment_history_remote.dart';
 import '../../features/device_assignment/domain/assignment_history_repository.dart';
+import '../../features/device_assignment/domain/vehicle_operations_read_source.dart';
 import '../../features/fuel_calibration/data/guarded_fuel_read_remote.dart';
 import '../../features/fuel_calibration/domain/fuel_read_repository.dart';
 import '../../features/gps_devices/data/guarded_device_remote.dart';
@@ -96,6 +97,7 @@ final class OperationalReadWorkspace {
         isTrustedMapping: (_) => false),
       workspace: workspace, isScopeCurrent: historyCurrent);
     _workspace = workspace;
+    _clock = clock;
   }
 
   final WorkspaceAdmission _admission;
@@ -104,6 +106,7 @@ final class OperationalReadWorkspace {
   final bool Function() _isSessionCurrent;
   final _cancellation = ScopedReadCancellation();
   late final VehicleWorkspace _workspace;
+  late final DateTime Function() _clock;
   late final ScopedMasterDataRepository _master, _referenceMaster;
   late final VehicleReadRepository _vehicles, _meters, _referenceVehicles;
   late final GpsReadRepository _gps;
@@ -226,6 +229,31 @@ final class OperationalReadWorkspace {
     _read(TechnicianOperation.gpsRead, () => _gps.detail(id));
   Future<Result<VehicleMeter>> meter(String vehicleId) =>
     _read(TechnicianOperation.meterRead, () => _meters.meter(vehicleId), requiresVehicle: true);
+  /// Sequential read bracket, not atomic proof of assignment stability.
+  /// Every request uses the meter + vehicle guard and the same read owner.
+  Future<Result<VehicleOperationsObservation>> observeVehicleOperations(String vehicleId) =>
+    _read<VehicleOperationsObservation>(TechnicianOperation.meterRead, () async {
+      final first = await _meters.detail(vehicleId);
+      if (first case Err<Vehicle>(:final failure)) return Result.error(failure);
+      final before = (first as Ok<Vehicle>).value;
+      final reading = await _meters.meter(vehicleId);
+      if (reading case Err<VehicleMeter>(:final failure)) return Result.error(failure);
+      final last = await _meters.detail(vehicleId);
+      if (last case Err<Vehicle>(:final failure)) return Result.error(failure);
+      final after = (last as Ok<Vehicle>).value;
+      if (before.id != after.id || before.active != after.active ||
+          before.device?.id != after.device?.id) {
+        return const Result.error(ConflictFailure());
+      }
+      try {
+        return Result.ok(VehicleOperationsObservation(workspace: _workspace,
+          vehicle: after, meter: (reading as Ok<VehicleMeter>).value,
+          observedAt: _clock().toUtc()));
+      } on ArgumentError {
+        return const Result.error(InvalidResponseFailure());
+      }
+    }, requiresVehicle: true);
+
   Future<Result<AdjustmentHistory>> adjustmentLogs(String vehicleId) =>
     _read(TechnicianOperation.meterRead, () => _meters.adjustmentLogs(vehicleId), requiresVehicle: true);
   Future<Result<List<FuelCalibration>>> fuelCalibrations(String vehicleId) =>

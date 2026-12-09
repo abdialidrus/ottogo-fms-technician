@@ -151,3 +151,5 @@ Checkpoint 061C: scoped master reference projection and demo browser, shared veh
 Checkpoint 061D: vehicle browser with local search/filter, explicit exact plate lookup, vehicle/GPS/meter detail and demo tools/fuel shortcuts. Operational source authored but unregistered and denied. NOT TESTED.
 
 Checkpoint 061E: GPS browser, read-only device detail, exact external-ID search and scan review, unassigned candidate and observed relationship filters. Operational candidate publication remains blocked. NOT TESTED.
+
+Checkpoint 061F: refreshable assignment/adjustment history, local intent re-review and scoped read observation source; no dispatch or operational activation. NOT TESTED.

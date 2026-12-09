@@ -375,3 +375,6 @@ VehicleBrowserPage uses typed source and Cubit, transient snapshot; no auto sele
 
 ## Checkpoint 061E — GPS management
 Read GPS_DEVICE_CONTRACT and PLAYABLE_PREVIEW_ROADMAP. GpsBrowserSource, GpsBrowserSnapshot and Cubit use exact scoped devices, candidate intersection, cross-scope guard and observed device-ID vehicle links. Demo fixture three GPS, two unassigned candidates; no physical or eligibility claim. Literal scanner matching shows all results, never selects automatically; existing work selection unchanged. Operational source delegates scoped staging/detail but blocks candidate publication, no registration. No tests/dependency changes or execution. Next 061F assignment/meter.
+
+## Checkpoint 061F — assignment/meter integration
+VehicleOperationsReadSource and typed observation; demo shared fixture source; operational source delegates guarded meter/vehicle bracket and logs, history denies without trusted resolver. Existing DemoVehicleOperationsCubit re-reviews original intents against fixture, no baseline or dispatch change. History Cubit validates exact target/scope/unique IDs; partial count shown, no SIM/actor display. No operational registration, persistence or requests. No new dependencies/test sources or execution. Next 061G fuel calibration.

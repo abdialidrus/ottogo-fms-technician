@@ -9,7 +9,8 @@ import '../../../core/design_system/components/app_message.dart';
 import '../../../core/design_system/theme/app_semantic_colors.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../presentation/adaptive_layout.dart';
-import '../../../presentation/assignment_history_view.dart';
+import 'cubit/vehicle_operations_history_cubit.dart';
+import 'vehicle_operations_history_page.dart';
 import '../data/demo_vehicle_operations.dart';
 import '../../meter_calibration/domain/meter_intent.dart';
 import 'cubit/demo_vehicle_operations_cubit.dart';
@@ -39,6 +40,14 @@ class _VehicleOperationsBody extends StatelessWidget {
     AssignmentKind.detach => s.demoDetach,
     AssignmentKind.replace => s.demoReplace,
     AssignmentKind.syncOdometer => s.demoSyncOdometer,
+  };
+
+  String _meterReviewLabel(AppLocalizations s, MeterIntentReview review) => switch (review) {
+    MeterIntentReview.reviewRequired => s.demoReviewRequired,
+    MeterIntentReview.changedAssignment => s.operationsAssignmentChanged,
+    MeterIntentReview.changedBaseline => s.operationsMeterChanged,
+    MeterIntentReview.inactiveVehicle => s.operationsInactive,
+    MeterIntentReview.scopeMismatch => s.operationsScopeChanged,
   };
 
   String _meterLabel(AppLocalizations s, MeterKind kind) =>
@@ -91,24 +100,13 @@ class _VehicleOperationsBody extends StatelessWidget {
     await cubit.recordMeterUpdate(vehicle, proposal);
   }
 
-  Future<void> _adjustments(BuildContext context, Vehicle vehicle) async {
-    final s = AppLocalizations.of(context);
-    final history = context.read<DemoVehicleOperationsCubit>().catalog.adjustmentHistory(vehicle);
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (context) =>
-      Scaffold(appBar: AppBar(title: Text(s.demoPageTitle(s.demoAdjustmentHistory))),
-        body: SafeArea(child: AdaptiveContent(child: ListView(
-          padding: const EdgeInsets.all(16), children: [
-            Text(vehicle.plateNumber ?? vehicle.id),
-            Text(s.demoAdjustmentNotice),
-            for (final log in history.items)
-              Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (log.createdAt case final date?)
-                    Text(AppFormats.dateTime(date.toLocal(), Localizations.localeOf(context))),
-                  Text('${s.demoHourmeter}: ${_value(context, log.oldHourMeter, 'h')} → ${_value(context, log.newHourMeter, 'h')}'),
-                  Text('${s.demoOdometer}: ${_value(context, log.oldOdometerKm, 'km')} → ${_value(context, log.newOdometerKm, 'km')}'),
-                ]))),
-          ]))))));
+  Future<void> _openHistory(BuildContext context, Vehicle vehicle,
+      OperationsHistoryKind kind) async {
+    final cubit = context.read<DemoVehicleOperationsCubit>();
+    if (cubit.state.busy || !identical(cubit.state.selected, vehicle) ||
+        ModalRoute.of(context)?.isCurrent != true) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+      VehicleOperationsHistoryPage(source: cubit.source, vehicle: vehicle, kind: kind)));
   }
 
   @override
@@ -152,7 +150,7 @@ class _VehicleOperationsBody extends StatelessWidget {
           const SizedBox(height: 16),
           OutlinedButton.icon(onPressed: enabled ? () => _recordUpdate(context, vehicle) : null,
             icon: const Icon(Icons.edit_note), label: Text(s.demoMeterUpdate)),
-          OutlinedButton.icon(onPressed: state.busy ? null : () => _adjustments(context, vehicle),
+          OutlinedButton.icon(onPressed: state.busy ? null : () => _openHistory(context, vehicle, OperationsHistoryKind.meter),
             icon: const Icon(Icons.history), label: Text(s.demoAdjustmentHistory)),
           if (fuelBuilder != null) ...[
             Card(child: ListTile(leading: const Icon(Icons.local_gas_station_outlined),
@@ -173,15 +171,8 @@ class _VehicleOperationsBody extends StatelessWidget {
             OutlinedButton(onPressed: enabled ? () => _recordAssignment(context, vehicle, kind) : null,
               child: Text(_assignmentLabel(s, kind))),
           OutlinedButton.icon(icon: const Icon(Icons.history),
-            onPressed: state.busy ? null : () {
-              final history = cubit.catalog.history(vehicle);
-              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-                Scaffold(appBar: AppBar(title: Text(s.demoPageTitle(s.demoAssignmentHistory))),
-                  body: SafeArea(child: Column(children: [
-                    Padding(padding: const EdgeInsets.all(12), child: Text(s.demoHistoryNotice)),
-                    Expanded(child: AssignmentHistoryView(history: history)),
-                  ])))));
-            }, label: Text(s.demoAssignmentHistory)),
+            onPressed: state.busy ? null : () => _openHistory(context, vehicle,
+              OperationsHistoryKind.assignment), label: Text(s.demoAssignmentHistory)),
           const SizedBox(height: 16),
           if (state.busy) const LinearProgressIndicator(),
           if (state.failed) Text(s.demoIntentFailed,
@@ -189,6 +180,13 @@ class _VehicleOperationsBody extends StatelessWidget {
           if (full) Text(s.demoNotesLimit),
           Text(s.demoLocalNotes, style: Theme.of(context).textTheme.titleLarge),
           Text(s.demoNotesNotice),
+          OutlinedButton.icon(onPressed: state.busy || notes.isEmpty ? null : () => cubit.reviewNotes(vehicle),
+            icon: const Icon(Icons.fact_check_outlined), label: Text(s.operationsReviewNotes)),
+          if (state.reviewedAt case final reviewed?)
+            Text('${s.operationsReviewedAt}: ${AppFormats.dateTime(reviewed.toUtc(), Localizations.localeOf(context))} UTC'),
+          if (state.observedAt case final observed?)
+            Text('${s.operationsObservationAt}: ${AppFormats.dateTime(observed.toUtc(), Localizations.localeOf(context))} UTC'),
+          Text(s.operationsReviewNotice),
           if (notes.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 16),
             child: Text(s.demoNotesEmpty)),
           for (final note in notes) Card(child: Padding(
@@ -225,12 +223,14 @@ class _VehicleOperationsBody extends StatelessWidget {
               const SizedBox(height: 6),
               Text(s.demoIntentBlocked),
               Text(switch (note) {
-                DemoAssignmentNote(:final review) => review == AssignmentReview.reviewRequired
-                  ? s.demoReviewRequired : s.demoIntentFailed,
-                DemoMeterUpdateNote(:final review) => review == MeterIntentReview.reviewRequired
-                  ? s.demoReviewRequired : s.demoIntentFailed,
-                DemoMeterNote(:final review) => review == MeterIntentReview.reviewRequired
-                  ? s.demoReviewRequired : s.demoIntentFailed,
+                DemoAssignmentNote(:final review) => switch (review) {
+                  AssignmentReview.reviewRequired => s.demoReviewRequired,
+                  AssignmentReview.changedAssignment => s.operationsAssignmentChanged,
+                  AssignmentReview.inactiveVehicle => s.operationsInactive,
+                  AssignmentReview.scopeMismatch => s.operationsScopeChanged,
+                },
+                DemoMeterUpdateNote(:final review) => _meterReviewLabel(s, review),
+                DemoMeterNote(:final review) => _meterReviewLabel(s, review),
               }),
             ]),
           )),

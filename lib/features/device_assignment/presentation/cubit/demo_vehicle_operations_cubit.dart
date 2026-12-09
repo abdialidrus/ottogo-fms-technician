@@ -6,6 +6,8 @@ import '../../../../domain/vehicle.dart';
 import '../../../meter_calibration/domain/meter_intent.dart';
 import '../../../meter_calibration/domain/meter_intent_usecases.dart';
 import '../../data/demo_vehicle_operations.dart';
+import '../../data/demo_vehicle_operations_read_source.dart';
+import '../../domain/vehicle_operations_read_source.dart';
 import '../../domain/assignment_intent_usecases.dart';
 
 sealed class DemoVehicleNote {
@@ -38,19 +40,22 @@ final class DemoMeterUpdateNote extends DemoVehicleNote {
 final class DemoVehicleOperationsState {
   DemoVehicleOperationsState({required this.selected,
     Iterable<DemoVehicleNote> notes = const [], this.busy = false,
-    this.failed = false}) : notes = List.unmodifiable(notes);
+    this.failed = false, this.reviewedAt, this.observedAt}) : notes = List.unmodifiable(notes);
   final Vehicle selected;
   final List<DemoVehicleNote> notes;
   final bool busy, failed;
+  final DateTime? reviewedAt, observedAt;
 }
 
 /// Route-owned temporary documentation only; no dispatch, baseline changes,
 /// outbox bridge, durable write or actual entitlement.
 final class DemoVehicleOperationsCubit extends Cubit<DemoVehicleOperationsState> {
   DemoVehicleOperationsCubit(this.catalog, {String? initialVehicleId})
-    : super(DemoVehicleOperationsState(selected: initialVehicleId == null
+    : source = DemoVehicleOperationsReadSource(catalog),
+      super(DemoVehicleOperationsState(selected: initialVehicleId == null
         ? catalog.vehicles.first : catalog.vehicleById(initialVehicleId)));
   final DemoVehicleOperations catalog;
+  final VehicleOperationsReadSource source;
   static const maxNotes = 100;
 
   void select(String id) {
@@ -79,6 +84,50 @@ final class DemoVehicleOperationsCubit extends Cubit<DemoVehicleOperationsState>
       notes: note == null ? state.notes : [...state.notes, note],
       failed: note == null));
     return note != null;
+  }
+
+  /// Re-evaluate original intents against a separate observation. Never
+  /// replace the original expected assignment, baseline, or measurement.
+  Future<void> reviewNotes(Vehicle expected) async {
+    if (isClosed || state.busy || !identical(state.selected, expected) ||
+        !state.notes.any((note) => note.vehicleId == expected.id)) return;
+    final notes = state.notes;
+    emit(DemoVehicleOperationsState(selected: expected, notes: notes, busy: true));
+    try {
+      final result = await source.observe(expected.id);
+      if (isClosed || !identical(state.selected, expected)) return;
+      if (result is! Ok<VehicleOperationsObservation> || !source.isCurrent ||
+          !catalog.workspace.matches(result.value.workspace) ||
+          result.value.vehicle.id != expected.id) {
+        emit(DemoVehicleOperationsState(selected: expected, notes: notes, failed: true));
+        return;
+      }
+      final observation = result.value;
+      final reviewed = <DemoVehicleNote>[];
+      for (final note in notes) {
+        if (note.vehicleId != expected.id) {
+          reviewed.add(note);
+          continue;
+        }
+        reviewed.add(switch (note) {
+          DemoAssignmentNote(:final intent) => DemoAssignmentNote(intent,
+            catalog.workspace.matches(intent.workspace)
+              ? reviewAssignment(intent, observation.vehicle) : AssignmentReview.scopeMismatch),
+          DemoMeterNote(:final intent) => DemoMeterNote(intent, reviewMeterIntent(
+            intent: intent, workspace: catalog.workspace,
+            vehicle: observation.vehicle, meter: observation.meter)),
+          DemoMeterUpdateNote(:final intent) => DemoMeterUpdateNote(intent, reviewMeterIntent(
+            intent: intent, workspace: catalog.workspace,
+            vehicle: observation.vehicle, meter: observation.meter)),
+        });
+      }
+      if (isClosed || !source.isCurrent) return;
+      emit(DemoVehicleOperationsState(selected: expected, notes: reviewed,
+        reviewedAt: DateTime.now().toUtc(), observedAt: observation.observedAt));
+    } on Object {
+      if (!isClosed) emit(DemoVehicleOperationsState(selected: expected, notes: notes, failed: true));
+      rethrow;
+    }
   }
 
   Future<bool> recordAssignment(Vehicle expected, AssignmentKind kind, {String? proposedId}) async {
