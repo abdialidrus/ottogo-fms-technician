@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../features/authentication/domain/auth_repository.dart';
 import '../features/authentication/presentation/auth_failure_message.dart';
 import '../features/authentication/presentation/bloc/auth_bloc.dart';
+import '../features/authentication/presentation/preview_workspace_panel.dart';
 import '../core/design_system/components/app_action_button.dart';
 import '../core/design_system/components/app_message.dart';
 import '../core/design_system/components/app_section_header.dart';
@@ -135,6 +136,11 @@ class _AuthScreenState extends State<_AuthScreen> {
             Text(strings.authRole(profile.identity.orgRole ?? strings.authUnavailable)),
             if (profile.identity.isFirstLogin)
               AppMessage(message: '${strings.authFirstLogin} — ${strings.authActivationNotice}', tone: AppTone.info, icon: Icons.info_outline),
+            const SizedBox(height: 16),
+            if (!state.busy && !state.stale && state.failure == null && !bloc.coolingDown)
+              PreviewWorkspacePanel(profile: profile, key: ObjectKey(profile))
+            else AppMessage(message: strings.workspaceSnapshotUnavailable,
+              tone: AppTone.warning, icon: Icons.lock_outline),
             const SizedBox(height: 16),
             AppSectionHeader(title: strings.authAccessSnapshot),
             Text(strings.authCounts(AppFormats.count(profile.features.length, locale), AppFormats.count(profile.modules.length, locale), AppFormats.count(profile.groups.length, locale))),

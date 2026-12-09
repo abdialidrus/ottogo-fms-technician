@@ -360,3 +360,6 @@ Read docs/PLAYABLE_PREVIEW_ROADMAP.md. PreviewPreferencesCubit owned by Technici
 
 ## Checkpoint 060G — vehicle workflow gaps
 Full meter proposal, static adjustment history and selectable GPS intent candidate integrated; GPS detail work entry rechecks exact local inventory identity and prefills GPS only. Existing fixture data and outbox protections unchanged. No new dependencies, tests or execution. Continue static source readiness and operational read-only integration prerequisites; native/SDK/generated/lockfile and actual session/storage authorization acceptance remain open.
+
+## Checkpoint 061A — Auth Preview workspace context
+Read AUTH_CONTRACT, SESSION_ACCEPTANCE_REVIEW, MASTER_DATA_ACCEPTANCE_REVIEW and PLAYABLE_PREVIEW_ROADMAP. Existing login/me/logout transport unchanged. AccountProfile now preserves separate flat/nested organization IDs; PreviewWorkspaceOptions and Cubit allow only explicit matching active unique group for exact fresh visible profile, not entitlement. OperationalEntitlementPolicy unchanged deny-all. No actual additional requests, production or real data persistence. New two regression source declarations not executed. Next gated read-only integration source, keeping M10.2/M10.3 acceptance and P4 evidence mandatory.

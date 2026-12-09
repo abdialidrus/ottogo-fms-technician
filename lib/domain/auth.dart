@@ -33,7 +33,8 @@ class AccountGroup {
 class AccountProfile {
   AccountProfile({required this.identity, required Iterable<String> features,
     required Iterable<ModuleAccess> modules, required Iterable<AccountGroup> groups,
-    this.organizationName, this.organizationLogo, this.organizationActive})
+    this.organizationName, this.organizationLogo, this.organizationActive,
+    this.reportedOrganizationId, this.nestedOrganizationId})
     : features = Set.unmodifiable(features), modules = List.unmodifiable(modules),
       groups = List.unmodifiable(groups);
 
@@ -42,6 +43,9 @@ class AccountProfile {
   final List<ModuleAccess> modules;
   final List<AccountGroup> groups;
   final String? organizationName, organizationLogo;
+  /// Preserve both auth/me values without collapsing disagreement or absence.
+  /// The legacy identity.organizationId fallback is display compatibility only.
+  final String? reportedOrganizationId, nestedOrganizationId;
   final bool? organizationActive;
 
   /// UI capability only; never a substitute for server-side authorization.

@@ -394,3 +394,6 @@ Session-owned settings Cubit, theme System/Light/Dark and language System/ID/EN,
 
 ## Checkpoint 060G — remaining vehicle feature integration
 Full five-field meter update proposal with explicit entry, baseline comparison and existing typed use case; static adjustment history; explicit GPS proposal choice from two sample IDs; GPS Detail links to sample assigned vehicle and starts work with exact GPS inventory reference. No actual eligibility, meter update, device command or dispatch. NOT TESTED. Remaining build-readiness and operational integration gates documented; next focus source readiness and verified read-only integration.
+
+## Checkpoint 061A — authentication/profile workspace integration
+Existing guarded online auth preview extended with explicit organization/group context review from auth/me. Preserve separate organization IDs and reject ambiguity; exact profile-bound selection, no inferred permission, no actual fleet read or operational session. Reset context on refresh/stale/logout. Two focused regression declarations for organization mismatch and duplicate/copied group; NOT TESTED. Next prepare gated read-only vertical slice composition and authorization evidence requirements; runtime acceptance still open.

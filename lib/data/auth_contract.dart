@@ -64,6 +64,8 @@ AccountProfile parseProfile(Object? body) {
   return AccountProfile(identity: _identity(json), features: features, modules: modules,
     groups: groups, organizationName: org == null ? null : _optionalText(org, 'name'),
     organizationLogo: _optionalText(json, 'organizationLogo'),
+    reportedOrganizationId: _optionalText(json, 'organizationId'),
+    nestedOrganizationId: org == null ? null : _optionalText(org, 'id'),
     organizationActive: org == null ? null : _flag(org, 'active'));
 }
 

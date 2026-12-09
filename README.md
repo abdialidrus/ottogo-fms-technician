@@ -141,3 +141,5 @@ Checkpoint 060E: draft autosave failure handling and exact local revision recove
 Checkpoint 060F: demo settings offer system/light/dark and system/Indonesian/English, reset defaults, and explicit temporary scope. Dashboard work-first layout, grouped tools, inventory tab refresh and translated assignment history. No new dependencies or schema changes. NOT TESTED.
 
 Checkpoint 060G: demo full meter update proposal, static meter adjustment history, explicit sample GPS selection and GPS Detail work entry. No actual server mutation or eligibility claim. NOT TESTED.
+
+Checkpoint 061A: Auth Preview can review organization/group context from the returned profile; conflicting or incomplete organization identities and ambiguous groups block selection. Selection is ephemeral, not authorization; no new endpoint calls or operational activation. NOT TESTED.
