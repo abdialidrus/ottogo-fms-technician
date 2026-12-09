@@ -6,10 +6,12 @@ import 'package:ottogo_fms_technician/core/domain/result/result.dart';
 import 'package:ottogo_fms_technician/core/storage/domain/storage_identity.dart';
 import 'package:ottogo_fms_technician/core/storage/domain/workspace_admission.dart';
 import 'package:ottogo_fms_technician/features/work_sessions/data/synthetic_work_record_owner.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/domain/work_candidate_evidence.dart';
 import 'package:ottogo_fms_technician/features/work_sessions/domain/work_candidate_history.dart';
 import 'package:ottogo_fms_technician/features/work_sessions/domain/work_candidate_identity.dart';
 import 'package:ottogo_fms_technician/features/work_sessions/domain/work_candidate_payload.dart';
 import 'package:ottogo_fms_technician/features/work_sessions/domain/work_candidate_ports.dart';
+import 'package:ottogo_fms_technician/features/work_sessions/domain/work_candidate_projection.dart';
 import 'package:ottogo_fms_technician/features/work_sessions/domain/work_capture_requests.dart';
 import 'package:ottogo_fms_technician/features/work_sessions/domain/work_capture_source.dart';
 
@@ -22,6 +24,9 @@ WorkCandidatePartition partition({String epoch = 'epoch-a'}) {
 
 CandidateWorkCommitOutcome outcome(Result<CandidateWorkCommitOutcome> r) =>
     (r as Ok<CandidateWorkCommitOutcome>).value;
+
+final class FakeCursor implements CandidateWorkPageCursor {}
+final class FakeProjection implements CandidateWorkProjectionToken {}
 
 final class FakeReceipt implements CandidateWorkReceipt {
   FakeReceipt(this.revision);
@@ -48,12 +53,14 @@ final class Harness {
   Harness({SyntheticWorkObservationSource? source,
       int maxRoots = WorkCandidateLimits.maxRoots,
       int maxLogicalBytes = WorkCandidateLimits.maxStoreBytes,
-      void Function(WorkFixtureCommitPoint)? commitProbe}) {
+      void Function(WorkFixtureCommitPoint)? commitProbe,
+      void Function()? projectionProbe}) {
     ticket = admission.activate(scope.workspace);
     owner = SyntheticWorkMemoryOwner(partition: scope, admission: admission,
       ticket: ticket, clock: () => now(),
       source: source ?? const FixedSyntheticWorkObservationSource(),
-      maxRoots: maxRoots, maxLogicalBytes: maxLogicalBytes, commitProbe: commitProbe);
+      maxRoots: maxRoots, maxLogicalBytes: maxLogicalBytes, commitProbe: commitProbe,
+      projectionProbe: projectionProbe);
     addTearDown(owner.close);
   }
   final scope = partition();
@@ -93,6 +100,15 @@ final class Harness {
   CompleteCandidateWork finish() => CompleteCandidateWork(
     expected: rev('r1'), next: rev('done'), recordedAt: anchor,
     policy: const SyntheticWorkCompletionPolicy(), unverifiedEvidenceReviewed: true);
+  Future<CandidateWorkPage> page({int limit = 20, CandidateWorkPageCursor? cursor,
+      CandidateWorkKind? kind, CandidateWorkState? state}) async =>
+      (await owner.listWork(ticket, scope, CandidateWorkListRequest(
+        limit: limit, cursor: cursor, kind: kind, state: state)) as Ok<CandidateWorkPage>).value;
+  Future<CandidateWorkDetailRead> detail({String work = 'work-a', String? revision}) async =>
+      (await owner.readWork(ticket, id(work), revision: revision == null ? null : rev(revision, work))
+        as Ok<CandidateWorkDetailRead>).value;
+  CandidateWorkProjectionStatus status(CandidateWorkProjectionToken token) =>
+      owner.projectionStatus(ticket, scope, token);
   Future<void> seed([String work = 'work-a']) async {
     expect(outcome(await owner.createDraft(ticket, create(work))),
       CandidateWorkCommitOutcome.committedCurrent);
@@ -318,6 +334,275 @@ void main() {
     });
     await expectLater(h.owner.createDraft(h.ticket, h.create()), throwsStateError);
     expect(await h.reconcile(h.rev()), CandidateWorkRecoveryOutcome.requiresReview);
+  });
+
+  test('scoped empty page and absence carry current generation token', () async {
+    final h = Harness();
+    final page = await h.page();
+    final absence = await h.detail();
+    expect(page.items, isEmpty);
+    expect(page.nextCursor, isNull);
+    expect(absence.detail, isNull);
+    expect(h.status(page.token), CandidateWorkProjectionStatus.current);
+    expect(h.status(absence.token), CandidateWorkProjectionStatus.current);
+    await h.seed();
+    expect(h.status(page.token), CandidateWorkProjectionStatus.stale);
+    expect(h.status(absence.token), CandidateWorkProjectionStatus.stale);
+    final current = await h.detail();
+    expect(current.detail?.revision.identity, h.rev());
+    expect(current.detail?.currentReceipt, same(await h.receipt()));
+    expect(h.status(current.token), CandidateWorkProjectionStatus.current);
+  });
+
+  test('bounded deterministic pagination sorts time descending and ASCII ID ascending', () async {
+    final h = Harness();
+    await h.seed('z');
+    await h.seed('a');
+    h.now = () => anchor.add(const Duration(seconds: 1));
+    expect(outcome(await h.owner.createDraft(h.ticket, CreateCandidateWork(
+      initial: h.rev('r0', 'm'), recordedAt: h.now(), payload: CalibrationWorkPayload()))),
+      CandidateWorkCommitOutcome.committedCurrent);
+    final first = await h.page(limit: 2);
+    expect(first.items.map((e) => e.identity.value), ['m', 'a']);
+    expect(first.nextCursor, isNotNull);
+    final second = await h.page(limit: 2, cursor: first.nextCursor);
+    expect(second.items.map((e) => e.identity.value), ['z']);
+    expect(second.nextCursor, isNull);
+    expect(second.token, same(first.token));
+    expect(() => first.items.clear(), throwsUnsupportedError);
+    for (final limit in [0, 33]) {
+      expect(() => CandidateWorkListRequest(limit: limit), throwsArgumentError);
+    }
+  });
+
+  test('filter and cursor bind kind, state and page size without changing history', () async {
+    final h = Harness();
+    await h.qualified();
+    expect(outcome(await h.owner.completeLocally(h.ticket, h.finish(), receipt: await h.receipt())),
+      CandidateWorkCommitOutcome.committedCurrent);
+    await h.seed('b');
+    await h.seed('c');
+    final completed = await h.page(state: CandidateWorkState.completedLocally);
+    expect(completed.items.single.identity.value, 'work-a');
+    final first = await h.page(limit: 1, kind: CandidateWorkKind.calibration,
+      state: CandidateWorkState.draft);
+    expect(first.items.single.identity.value, 'b');
+    expect(first.nextCursor, isNotNull);
+    final second = await h.page(limit: 1, kind: CandidateWorkKind.calibration,
+      state: CandidateWorkState.draft, cursor: first.nextCursor);
+    expect(second.items.single.identity.value, 'c');
+    expect((await h.page(kind: CandidateWorkKind.maintenance)).items, isEmpty);
+    final changed = await h.owner.listWork(h.ticket, h.scope,
+      CandidateWorkListRequest(limit: 1, cursor: first.nextCursor));
+    expect((changed as Err<CandidateWorkPage>).failure, const ConflictFailure());
+    final resized = await h.owner.listWork(h.ticket, h.scope,
+      CandidateWorkListRequest(limit: 2, kind: CandidateWorkKind.calibration,
+        state: CandidateWorkState.draft, cursor: first.nextCursor));
+    expect((resized as Err<CandidateWorkPage>).failure, const ConflictFailure());
+  });
+
+  test('forged cross-owner and stale cursor fail closed', () async {
+    final h = Harness(), other = Harness();
+    await h.seed();
+    await h.seed('b');
+    final first = await h.page(limit: 1);
+    for (final entry in [FakeCursor(), first.nextCursor!]) {
+      final result = await other.owner.listWork(other.ticket, other.scope,
+        CandidateWorkListRequest(limit: 1, cursor: entry));
+      expect((result as Err<CandidateWorkPage>).failure, const ConflictFailure());
+    }
+    expect(h.status(FakeProjection()), CandidateWorkProjectionStatus.stale);
+    expect(other.status(first.token), CandidateWorkProjectionStatus.stale);
+    await h.seed('c');
+    final stale = await h.owner.listWork(h.ticket, h.scope,
+      CandidateWorkListRequest(limit: 1, cursor: first.nextCursor));
+    expect((stale as Err<CandidateWorkPage>).failure, const ConflictFailure());
+    expect(h.status(first.token), CandidateWorkProjectionStatus.stale);
+  });
+
+  test('historical raw payload and evidence introduction retained exactly', () async {
+    final h = Harness();
+    await h.seed();
+    expect(outcome(await h.owner.captureEvidence(h.ticket, h.capture(items: [
+      CapturePinnedWorkEvidence(evidenceId: 'meter', selection: WorkFixtureSelection.hourmeter),
+      CaptureManualWorkEvidence(evidenceId: 'manual', namespace: WorkManualNamespace.vehicleLabel,
+        literal: '  label\n'),
+      CapturePinnedWorkEvidence(evidenceId: 'vehicle', selection: WorkFixtureSelection.vehicleA),
+    ]), receipt: await h.receipt())), CandidateWorkCommitOutcome.committedCurrent);
+    expect(outcome(await h.owner.changeDraft(h.ticket, h.edit(expected: 'r1', next: 'r2'),
+      receipt: await h.receipt())), CandidateWorkCommitOutcome.committedCurrent);
+    final initial = (await h.detail(revision: 'r0')).detail!;
+    final old = (await h.detail(revision: 'r1')).detail!;
+    final current = (await h.detail()).detail!;
+    expect(initial.isHistorical, isTrue);
+    expect(initial.currentReceipt, isNull);
+    expect((initial.revision.payload as CalibrationWorkPayload).pendingVolume, '1,');
+    expect(initial.evidence, isEmpty);
+    expect(old.isHistorical, isTrue);
+    expect(old.currentReceipt, isNull);
+    expect(current.isHistorical, isFalse);
+    expect((current.revision.payload as CalibrationWorkPayload).pendingVolume, '-');
+    expect(current.currentReceipt, same(await h.receipt()));
+    expect(old.evidence.map((e) => e.evidence.evidenceId), ['manual', 'meter', 'vehicle']);
+    for (final e in current.evidence) {
+      expect(e.introducedIn, h.rev('r1'));
+      expect(e.operationallyVerified, isFalse);
+    }
+    final manual = old.evidence.first;
+    expect(manual.provenance, WorkEvidenceProvenance.manualLiteral);
+    expect(manual.coverage, WorkEvidenceCoverage.unverified);
+    expect((manual.evidence as ManualWorkEvidence).literal, '  label\n');
+    final pinned = old.evidence.last;
+    expect(pinned.provenance, WorkEvidenceProvenance.pinnedFixtureObservation);
+    expect(pinned.coverage, (pinned.evidence as VehicleWorkEvidence).coverage);
+    expect(() => current.evidence.clear(), throwsUnsupportedError);
+    expect((await h.detail(revision: 'missing')).detail, isNull);
+  });
+
+  test('terminal detail retains reviewed draft and historical receipt is unavailable', () async {
+    final h = Harness();
+    final draft = await h.qualified();
+    expect(outcome(await h.owner.completeLocally(h.ticket, h.finish(), receipt: draft)),
+      CandidateWorkCommitOutcome.committedCurrent);
+    final terminal = (await h.detail()).detail!;
+    final old = (await h.detail(revision: 'r1')).detail!;
+    expect(terminal.revision.state, CandidateWorkState.completedLocally);
+    expect(terminal.revision.completion?.reviewedDraft, h.rev('r1'));
+    expect(old.revision.completion, isNull);
+    expect(old.currentReceipt, isNull);
+    expect(old.currentRevision, h.rev('done'));
+    expect(old.evidence.single.introducedIn, h.rev('r1'));
+    expect(terminal.evidence.single.introducedIn, h.rev('r1'));
+    expect(terminal.evidence.single.operationallyVerified, isFalse);
+  });
+
+  test('wrong ticket or epoch and cross-root revision cannot disclose empty/count', () async {
+    final h = Harness(), other = Harness();
+    await h.seed();
+    final page = await h.page();
+    final foreign = partition(epoch: 'epoch-b');
+    for (final (ticket, scope) in [(other.ticket, h.scope), (h.ticket, foreign)]) {
+      final result = await h.owner.listWork(ticket, scope, CandidateWorkListRequest());
+      expect((result as Err<CandidateWorkPage>).failure, const AuthorizationFailure());
+      expect(h.owner.projectionStatus(ticket, scope, page.token),
+        CandidateWorkProjectionStatus.denied);
+    }
+    final cross = await h.owner.readWork(h.ticket, h.id(), revision: h.rev('r0', 'other'));
+    expect((cross as Err<CandidateWorkDetailRead>).failure, const AuthorizationFailure());
+    final denied = await h.owner.readWork(other.ticket, h.id('missing'));
+    expect((denied as Err<CandidateWorkDetailRead>).failure, const AuthorizationFailure());
+  });
+
+  test('known commit plus failed projection refresh preserves receipt and commit identity', () async {
+    var armed = false;
+    final h = Harness(projectionProbe: () {
+      if (armed) {
+        armed = false;
+        throw const WorkFixtureProjectionInterruption();
+      }
+    });
+    await h.seed();
+    final old = await h.detail();
+    expect(outcome(await h.owner.changeDraft(h.ticket, h.edit(), receipt: old.detail?.currentReceipt)),
+      CandidateWorkCommitOutcome.committedCurrent);
+    final next = await h.receipt();
+    final published = await h.detail();
+    armed = true;
+    final failed = await h.owner.readWork(h.ticket, h.id());
+    expect((failed as Err<CandidateWorkDetailRead>).failure, const StorageFailure());
+    expect(h.status(old.token), CandidateWorkProjectionStatus.stale);
+    expect(h.status(published.token), CandidateWorkProjectionStatus.stale);
+    expect(await h.receipt(), same(next));
+    final refreshed = await h.detail();
+    expect(refreshed.detail?.revision.identity, h.rev('r1'));
+    expect(h.status(refreshed.token), CandidateWorkProjectionStatus.current);
+  });
+
+  test('revocation during staged read drops list result and invalidates previous projections', () async {
+    late Harness h;
+    var armed = false;
+    h = Harness(projectionProbe: () { if (armed) h.owner.revoke(); });
+    await h.seed();
+    final first = await h.page();
+    armed = true;
+    final result = await h.owner.listWork(h.ticket, h.scope, CandidateWorkListRequest());
+    expect((result as Err<CandidateWorkPage>).failure, const AuthorizationFailure());
+    expect(h.status(first.token), CandidateWorkProjectionStatus.denied);
+    expect((await h.owner.readWork(h.ticket, h.id()) as Err<CandidateWorkDetailRead>).failure,
+      const AuthorizationFailure());
+  });
+
+  test('re-entry during absence publication denies both original and new tickets', () async {
+    late Harness h;
+    late WorkspaceTicket newer;
+    var armed = false;
+    h = Harness(projectionProbe: () {
+      if (armed) newer = h.admission.activate(h.scope.workspace);
+    });
+    final before = await h.detail();
+    armed = true;
+    final result = await h.owner.readWork(h.ticket, h.id());
+    expect((result as Err<CandidateWorkDetailRead>).failure, const AuthorizationFailure());
+    expect(h.status(before.token), CandidateWorkProjectionStatus.denied);
+    expect(h.owner.projectionStatus(newer, h.scope, before.token),
+      CandidateWorkProjectionStatus.denied);
+  });
+
+  test('busy source blocks projections and publication until operation settles', () async {
+    final entered = Completer<WorkCaptureObservationRequest>();
+    final pending = Completer<Result<WorkCaptureObservationResponse>>();
+    final h = Harness(source: Source((r, _) { entered.complete(r); return pending.future; }));
+    await h.seed();
+    final before = await h.detail();
+    final writing = h.owner.captureEvidence(h.ticket, h.capture(), receipt: before.detail?.currentReceipt);
+    final request = await entered.future;
+    expect(h.status(before.token), CandidateWorkProjectionStatus.busy);
+    expect((await h.owner.listWork(h.ticket, h.scope, CandidateWorkListRequest())
+      as Err<CandidateWorkPage>).failure, const InvalidOperationFailure());
+    pending.complete(Result.ok(WorkCaptureObservationResponse(request: request,
+      evidence: WorkFixtureCatalog.evidence(request))));
+    expect(outcome(await writing), CandidateWorkCommitOutcome.committedCurrent);
+    expect(h.status(before.token), CandidateWorkProjectionStatus.stale);
+  });
+
+  test('unknown commit blocks projections until exact reconciliation then rotates token', () async {
+    var armed = false;
+    final h = Harness(commitProbe: (point) {
+      if (armed && point == WorkFixtureCommitPoint.afterCommit) {
+        armed = false;
+        throw const WorkFixtureCommitInterruption();
+      }
+    });
+    await h.seed();
+    final before = await h.detail();
+    armed = true;
+    expect(outcome(await h.owner.changeDraft(h.ticket, h.edit(), receipt: before.detail?.currentReceipt)),
+      CandidateWorkCommitOutcome.requiresReview);
+    expect(h.status(before.token), CandidateWorkProjectionStatus.requiresReview);
+    expect((await h.owner.readWork(h.ticket, h.id()) as Err<CandidateWorkDetailRead>).failure,
+      const StorageFailure());
+    expect(await h.reconcile(h.rev('r1')), CandidateWorkRecoveryOutcome.candidateVerified);
+    expect(h.status(before.token), CandidateWorkProjectionStatus.stale);
+    final after = await h.detail();
+    expect(after.detail?.revision.identity, h.rev('r1'));
+    expect(h.status(after.token), CandidateWorkProjectionStatus.current);
+  });
+
+  test('clock rollback before publication hard latches and blocks prior projection', () async {
+    late Harness h;
+    var armed = false;
+    h = Harness(projectionProbe: () {
+      if (armed) h.now = () => anchor.subtract(const Duration(microseconds: 1));
+    });
+    await h.seed();
+    final before = await h.page();
+    armed = true;
+    final result = await h.owner.listWork(h.ticket, h.scope, CandidateWorkListRequest());
+    expect((result as Err<CandidateWorkPage>).failure, const StorageFailure());
+    expect(h.status(before.token), CandidateWorkProjectionStatus.requiresReview);
+    h.now = () => anchor;
+    expect((await h.owner.readWork(h.ticket, h.id()) as Err<CandidateWorkDetailRead>).failure,
+      const StorageFailure());
   });
 
   test('absence, create and duplicate create preserve exact receipt', () async {

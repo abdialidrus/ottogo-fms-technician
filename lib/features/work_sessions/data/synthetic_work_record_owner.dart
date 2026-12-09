@@ -10,6 +10,8 @@ import '../domain/work_candidate_evidence.dart';
 import '../domain/work_candidate_history.dart';
 import '../domain/work_candidate_identity.dart';
 import '../domain/work_candidate_ports.dart';
+import '../domain/work_candidate_payload.dart';
+import '../domain/work_candidate_projection.dart';
 import '../domain/work_capture_requests.dart';
 import '../domain/work_capture_source.dart';
 import 'work_candidate_database.dart';
@@ -22,6 +24,23 @@ final class _Receipt implements CandidateWorkReceipt {
   final CandidateWorkRevisionId revision;
   @override
   String toString() => 'CandidateWorkReceipt(redacted)';
+}
+
+final class _ProjectionToken implements CandidateWorkProjectionToken {}
+
+final class _PageCursor implements CandidateWorkPageCursor {
+  const _PageCursor(this.token, this.offset, this.limit, this.kind, this.state);
+  final _ProjectionToken token;
+  final int offset, limit;
+  final CandidateWorkKind? kind;
+  final CandidateWorkState? state;
+  @override
+  String toString() => 'CandidateWorkPageCursor(redacted)';
+}
+
+/// Synthetic, read-publication-only interruption. No database/data passed.
+final class WorkFixtureProjectionInterruption implements Exception {
+  const WorkFixtureProjectionInterruption();
 }
 
 final class _Stop implements Exception {
@@ -58,6 +77,7 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
     int maxRoots = WorkCandidateLimits.maxRoots,
     int maxLogicalBytes = WorkCandidateLimits.maxStoreBytes,
     void Function(WorkFixtureCommitPoint)? commitProbe,
+    void Function()? projectionProbe,
   }) {
     if (partition.binding != WorkCandidatePartition.fixtureBinding ||
         !admission.accepts(ticket, partition.workspace) ||
@@ -66,12 +86,12 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
       throw ArgumentError('Invalid synthetic work owner configuration.');
     }
     return SyntheticWorkMemoryOwner._(partition, admission, ticket, clock, source,
-      maxRoots, maxLogicalBytes, commitProbe);
+      maxRoots, maxLogicalBytes, commitProbe, projectionProbe);
   }
 
   SyntheticWorkMemoryOwner._(this._partition, this._admission, this._ticket,
       this._clock, SyntheticWorkObservationSource source, this._maxRoots,
-      this._maxLogicalBytes, this._commitProbe) : _db = WorkCandidateDatabase.syntheticMemory() {
+      this._maxLogicalBytes, this._commitProbe, this._projectionProbe) : _db = WorkCandidateDatabase.syntheticMemory() {
     _capture = SyntheticWorkCapture(partition: _partition, admission: _admission,
       ticket: _ticket, source: source, clock: _sample,
       isCurrent: (h) => identical(_ledger[h.identity], h));
@@ -84,6 +104,10 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
   final int _maxRoots, _maxLogicalBytes;
   final WorkCandidateDatabase _db;
   final void Function(WorkFixtureCommitPoint)? _commitProbe;
+  final void Function()? _projectionProbe;
+  _ProjectionToken _projection = _ProjectionToken();
+
+  void _invalidateProjection() => _projection = _ProjectionToken();
   late final SyntheticWorkCapture _capture;
   final _ledger = <CandidateWorkId, CandidateWorkHistory>{};
   final _receipts = <CandidateWorkId, _Receipt>{};
@@ -98,6 +122,7 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
 
   void revoke() {
     _revoked = true;
+    _invalidateProjection();
     _receipts.clear();
     _capture.revoke();
   }
@@ -124,6 +149,7 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
 
   void _latchReview() {
     _review = true;
+    _invalidateProjection();
     _receipts.clear();
   }
 
@@ -147,11 +173,11 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
 
   /// All operations (including receipt reads) share the same busy gate.
   /// A denied caller cannot infer whether a work exists or the owner is busy.
-  Future<Result<T>> _exclusive<T>(WorkspaceTicket ticket, CandidateWorkId id,
+  Future<Result<T>> _exclusive<T>(WorkspaceTicket ticket, WorkCandidatePartition partition,
       Result<T> Function(CandidateWorkCommitOutcome) reject,
       Future<Result<T>> Function() action,
       {Result<T> Function(Result<T>)? onLost, bool recovery = false}) async {
-    if (!identical(ticket, _ticket) || !_admitted || id.partition != _partition) {
+    if (!identical(ticket, _ticket) || !_admitted || partition != _partition) {
       return reject(CandidateWorkCommitOutcome.denied);
     }
     if (_review) return reject(CandidateWorkCommitOutcome.requiresReview);
@@ -163,6 +189,7 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
       _sample();
       final result = await action();
       if (!_admitted) {
+        _invalidateProjection();
         _receipts.clear();
         return onLost?.call(result) ?? reject(CandidateWorkCommitOutcome.denied);
       }
@@ -190,7 +217,7 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
   Future<Result<CandidateWorkCommitOutcome>> _mutate(
       WorkspaceTicket ticket, CandidateWorkId id,
       Future<Result<CandidateWorkCommitOutcome>> Function() action) =>
-      _exclusive<CandidateWorkCommitOutcome>(ticket, id, (outcome) => Result.ok(outcome), action,
+      _exclusive<CandidateWorkCommitOutcome>(ticket, id.partition, (outcome) => Result.ok(outcome), action,
         onLost: (result) => Result.ok(result is Ok<CandidateWorkCommitOutcome> &&
           (result.value == CandidateWorkCommitOutcome.committedCurrent ||
            result.value == CandidateWorkCommitOutcome.committedHidden)
@@ -282,6 +309,7 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
       await _writeCandidate(next, prior);
     } on WorkFixtureCommitInterruption {
       if (_pending == null) rethrow;
+      _invalidateProjection();
       _receipts.clear();
       return const Result.ok(CandidateWorkCommitOutcome.requiresReview);
     }
@@ -290,6 +318,7 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
     // If the candidate was verified, retain it privately until close.
     // Known commit, even when admission was lost while commit completed.
     _ledger[next.identity] = next;
+    _invalidateProjection();
     _pending = null;
     if (!_admitted) {
       _receipts.clear();
@@ -343,7 +372,7 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
   @override
   Future<Result<CandidateWorkRecoveryOutcome>> reconcileCommit(
       WorkspaceTicket ticket, CandidateWorkRevisionId candidate) =>
-      _exclusive<CandidateWorkRecoveryOutcome>(ticket, candidate.work, _recoveryReject, () async {
+      _exclusive<CandidateWorkRecoveryOutcome>(ticket, candidate.work.partition, _recoveryReject, () async {
         final pending = _pending;
         if (pending == null) return const Result.ok(CandidateWorkRecoveryOutcome.noPending);
         if (pending.candidate.current.identity != candidate) {
@@ -367,6 +396,7 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
         for (final h in _ledger.values) {
           _receipts[h.identity] = _Receipt(h.current.identity);
         }
+        _invalidateProjection();
         _pending = null;
         return Result.ok(match == WorkFixtureCommitMatch.candidate
           ? CandidateWorkRecoveryOutcome.candidateVerified
@@ -374,9 +404,130 @@ final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
       }, recovery: true);
 
   @override
+  CandidateWorkProjectionStatus projectionStatus(WorkspaceTicket ticket,
+      WorkCandidatePartition partition, CandidateWorkProjectionToken token) {
+    if (!identical(ticket, _ticket) || !_admitted || partition != _partition) {
+      return CandidateWorkProjectionStatus.denied;
+    }
+    if (_review || _pending != null) return CandidateWorkProjectionStatus.requiresReview;
+    if (_operation != null) return CandidateWorkProjectionStatus.busy;
+    return identical(token, _projection)
+        ? CandidateWorkProjectionStatus.current : CandidateWorkProjectionStatus.stale;
+  }
+
+  static Result<T> _projectionReject<T>(CandidateWorkCommitOutcome outcome) =>
+      Result.error(switch (outcome) {
+        CandidateWorkCommitOutcome.denied => const AuthorizationFailure(),
+        CandidateWorkCommitOutcome.busy => const InvalidOperationFailure(),
+        _ => const StorageFailure(),
+      });
+
+  /// Build only after semantic readback in the exclusive owner. An explicit
+  /// fixture publication failure invalidates cached projections without
+  /// rewriting the independently known commit outcome or its receipt.
+  Future<Result<T>> _project<T>(WorkspaceTicket ticket, WorkCandidatePartition partition,
+      Future<Result<T>> Function() read) =>
+      _exclusive<T>(ticket, partition, _projectionReject<T>, () async {
+        final result = await read();
+        _guard();
+        if (result is Err<T>) return result;
+        try {
+          _projectionProbe?.call();
+        } on WorkFixtureProjectionInterruption {
+          _invalidateProjection();
+          return Result<T>.error(const StorageFailure());
+        }
+        _sample();
+        return result;
+      });
+
+  @override
+  Future<Result<CandidateWorkPage>> listWork(WorkspaceTicket ticket,
+      WorkCandidatePartition partition, CandidateWorkListRequest request) =>
+      _project<CandidateWorkPage>(ticket, partition, () async {
+        final cursor = request.cursor;
+        var offset = 0;
+        if (cursor != null) {
+          if (cursor is! _PageCursor || !identical(cursor.token, _projection) ||
+              cursor.limit != request.limit || cursor.kind != request.kind ||
+              cursor.state != request.state) {
+            return const Result.error(ConflictFailure());
+          }
+          offset = cursor.offset;
+        }
+        // Verify all roots, including those filtered out, before page publication.
+        // Bounded by fixture store/history budgets; not production paging performance.
+        await _db.transaction(() async {
+          await _checkInventory();
+          for (final entry in _ledger.entries) {
+            await _checkCurrent(entry.key, entry.value);
+          }
+          _sample();
+        });
+        _guard();
+        final rows = _ledger.values.map((h) => h.current).where((r) =>
+          (request.kind == null || r.payload.kind == request.kind) &&
+          (request.state == null || r.state == request.state)).toList()
+          ..sort((a, b) {
+            final time = b.recordedAt.compareTo(a.recordedAt);
+            return time != 0 ? time : a.identity.work.value.compareTo(b.identity.work.value);
+          });
+        if (offset < 0 || offset > rows.length) WorkFixtureCodec.invalid();
+        final end = offset + request.limit;
+        final page = rows.skip(offset).take(request.limit).map(CandidateWorkSummary.fromRevision);
+        final next = end < rows.length
+            ? _PageCursor(_projection, end, request.limit, request.kind, request.state) : null;
+        return Result.ok(CandidateWorkPage(token: _projection, items: page, nextCursor: next));
+      });
+
+  @override
+  Future<Result<CandidateWorkDetailRead>> readWork(WorkspaceTicket ticket,
+      CandidateWorkId id, {CandidateWorkRevisionId? revision}) {
+    // Reject cross-root/partition selectors before reading owner state.
+    if (revision != null && revision.work != id) {
+      return Future.value(const Result.error(AuthorizationFailure()));
+    }
+    return _project<CandidateWorkDetailRead>(ticket, id.partition, () async {
+        final expected = _ledger[id];
+        await _checkBefore(id, expected);
+        _guard();
+        if (expected == null) return Result.ok(CandidateWorkDetailRead(token: _projection, detail: null));
+        final selectedId = revision ?? expected.current.identity;
+        CandidateWorkRevision? selected;
+        for (final retained in expected.revisions) {
+          if (retained.identity == selectedId) {
+            selected = retained;
+            break;
+          }
+        }
+        if (selected == null) return Result.ok(CandidateWorkDetailRead(token: _projection, detail: null));
+        final reviews = <CandidateWorkEvidenceReview>[];
+        final introduced = <String, CandidateWorkRevisionId>{};
+        for (final retained in expected.revisions) {
+          for (final key in retained.evidence.keys) {
+            introduced.putIfAbsent(key, () => retained.identity);
+          }
+          if (retained.identity == selected.identity) break;
+        }
+        for (final e in selected.evidence.entries) {
+          final first = introduced[e.key];
+          if (first == null) WorkFixtureCodec.invalid();
+          reviews.add(CandidateWorkEvidenceReview(evidence: e.value, introducedIn: first));
+        }
+        final current = expected.current.identity;
+        final receipt = _receipts[id];
+        if (receipt == null || receipt.revision != current) WorkFixtureCodec.invalid();
+        return Result.ok(CandidateWorkDetailRead(token: _projection,
+          detail: CandidateWorkDetail(token: _projection, revision: selected,
+            currentRevision: current, currentReceipt: selected.identity == current ? receipt : null,
+            evidence: reviews)));
+      });
+  }
+
+  @override
   Future<Result<CandidateWorkReceipt?>> readReceipt(
       WorkspaceTicket ticket, CandidateWorkId id) =>
-      _exclusive<CandidateWorkReceipt?>(ticket, id, _readReject, () async {
+      _exclusive<CandidateWorkReceipt?>(ticket, id.partition, _readReject, () async {
         final expected = _ledger[id];
         await _checkBefore(id, expected);
         _guard();

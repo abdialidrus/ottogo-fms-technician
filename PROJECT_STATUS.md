@@ -361,3 +361,6 @@ Fixed-policy terminal revision and marker, exact semantic replay and immutable t
 
 ## Checkpoint 058F2 — M10.7F explicit commit reconciliation authored
 One exact pending prior/candidate, isolated acknowledgement fault rehearsal, read-only same-owner recovery with complete inventory/history verification, fresh receipts, hidden commit and hard-review distinction. 16 added Dart declarations NOT TESTED; 100 intended M10.7 Dart +2 CLI. See docs/WORK_RECORD_COMMIT_RECOVERY.md. Next G scoped projections/security. M10.2–M10.6 NOT ACCEPTED.
+
+## Checkpoint 058G — M10.7G scoped projections authored
+Exact scoped list/detail, bounded deterministic pagination, owner-generation cursors/tokens, retained evidence provenance and historical review, failed refresh/known commit distinction, revocation and uncertainty gating. 13 added Dart declarations NOT TESTED; 113 intended M10.7 Dart +2 CLI. See docs/WORK_RECORD_SCOPED_PROJECTIONS.md. Next H consolidated static review. M10.2–M10.6 NOT ACCEPTED.

@@ -5,14 +5,10 @@ import 'work_candidate_identity.dart';
 import 'work_candidate_payload.dart';
 import 'work_capture_requests.dart';
 
-/// Caller-implementable handle; the owner must use identical(), never fields,
-/// to compare against its current receipt. No authority is minted here.
-abstract interface class CandidateWorkReadToken {}
+import 'work_candidate_projection.dart';
+import 'work_candidate_read_tokens.dart';
 
-/// Metadata only; the owner recognizes its own exact object identity.
-abstract interface class CandidateWorkReceipt implements CandidateWorkReadToken {
-  CandidateWorkRevisionId get revision;
-}
+export 'work_candidate_read_tokens.dart';
 
 /// Deliberately distinct from a revision id or ordinal zero.
 final class CreateCandidateWork {
@@ -53,6 +49,22 @@ enum CandidateWorkRecoveryOutcome {
 /// absence/CAS, retain prior history and enforce root/store-wide budgets.
 /// Synthetic only. No actual authorization or transport.
 abstract interface class SyntheticWorkRecordOwner {
+  Future<Result<CandidateWorkPage>> listWork(
+    WorkspaceTicket ticket, WorkCandidatePartition partition, CandidateWorkListRequest request,
+  );
+
+  /// Null detail means exact absence (or no such retained revision), only
+  /// after admission and integrity validation. Absence has a snapshot token.
+  /// Historical detail has no edit receipt.
+  Future<Result<CandidateWorkDetailRead>> readWork(
+    WorkspaceTicket ticket, CandidateWorkId id, {CandidateWorkRevisionId? revision},
+  );
+
+  /// Recheck synchronously before publication; not a trusted lease.
+  CandidateWorkProjectionStatus projectionStatus(
+    WorkspaceTicket ticket, WorkCandidatePartition partition, CandidateWorkProjectionToken token,
+  );
+
   /// Explicit exact-candidate inspection; never replays the mutation.
   Future<Result<CandidateWorkRecoveryOutcome>> reconcileCommit(
     WorkspaceTicket ticket, CandidateWorkRevisionId candidate,
