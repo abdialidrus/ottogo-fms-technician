@@ -382,3 +382,6 @@ User defers manual testing until feature completion. Dashboard now opens two sam
 
 ## Checkpoint 060C — connected demo vehicle journeys
 Shared fabricated catalog for inventory seeds, vehicle tools, GPS history and per-vehicle fuel snapshots. Vehicle detail opens pinned tools/fuel and starts selected work with exact retained inventory reference; dashboard fuel vehicle selector. Additive seeding, no existing row overwrite or inferred match. NOT TESTED; no new tests or execution. Next completed installation/document navigation and draft UX.
+
+## Checkpoint 060D — installation to existing BAST review
+After known local installation completion and exact refreshed revision, optional existing BAST navigation; completed activity detail can reopen. Explicit document selection binds immutable work context and exact BAST detail/revision in route-local handover draft; preserves context through draft transitions and timed intent. No auto matching, copied fields, auto acknowledgement, durable association, backend mutation or FINAL change. No new tests or execution. Next draft/workflow UX and remaining demo polish.

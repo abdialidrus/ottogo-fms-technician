@@ -11,19 +11,23 @@ import '../../../core/domain/result/result.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../presentation/adaptive_layout.dart';
 import '../domain/demo_handover.dart';
+import '../domain/demo_installation_review.dart';
+import 'demo_installation_card.dart';
 import '../domain/document_models.dart';
 import 'cubit/demo_handover_cubit.dart';
 import 'demo_signature_canvas.dart';
 
 class DemoHandoverPage extends StatelessWidget {
-  const DemoHandoverPage({required this.detail, this.elapsedForTest, super.key});
+  const DemoHandoverPage({required this.detail, this.elapsedForTest,
+    this.installationReview, super.key});
+  final DemoInstallationReview? installationReview;
   /// Optional deterministic monotonic clock for synthetic widget fixtures only.
   final Duration Function()? elapsedForTest;
   final BastDetail detail;
   @override
   Widget build(BuildContext context) => BlocProvider(
     key: ObjectKey(detail),
-    create: (_) => DemoHandoverCubit(detail),
+    create: (_) => DemoHandoverCubit(detail, installationReview: installationReview),
     child: _HandoverEditor(elapsedForTest: elapsedForTest),
   );
 }
@@ -147,6 +151,8 @@ class _HandoverEditorState extends State<_HandoverEditor> with WidgetsBindingObs
         children: [
           AppMessage(message: strings.handoverDemoNotice, tone: AppTone.warning,
             icon: Icons.science_outlined),
+          if (draft.installationReview case final review?)
+            DemoInstallationCard(installation: review.installation, review: review),
           AppSectionHeader(title: bast.number, supportingText: bast.revision),
           Text(bast.client), Text(bast.site), Text(bast.service),
           if (draft.detail.technicalFap case final fap?) Text(fap.number),

@@ -1,6 +1,7 @@
 import '../../../core/domain/failure/failure.dart';
 import '../../../core/domain/result/result.dart';
 import 'document_models.dart';
+import 'demo_installation_review.dart';
 
 /// Quantized normalized demo strokes. No identity, PNG, wall-clock or official
 /// signature evidence. A real capture contract requires encrypted persistence.
@@ -51,15 +52,22 @@ enum DemoHandoverBlock {
 /// No server write, transport envelope, official FINAL or signature authority.
 /// Each transition creates a new immutable review identity.
 final class DemoHandoverDraft {
-  DemoHandoverDraft.start(BastDetail detail) : this._(detail);
+  DemoHandoverDraft.start(BastDetail detail, {DemoInstallationReview? installationReview})
+    : this._(detail, installationReview: installationReview);
   DemoHandoverDraft._(this.detail, {
+    this.installationReview,
     Map<DemoFieldKey, String> fills = const {},
     Map<String, DemoCapture> captures = const {},
     this.generation = 0, this.installation = false,
     this.handover = false, this.note = false,
-  }) : fills = Map.unmodifiable(fills), captures = Map.unmodifiable(captures);
+  }) : fills = Map.unmodifiable(fills), captures = Map.unmodifiable(captures) {
+    if (installationReview != null && !identical(installationReview!.detail, detail)) {
+      throw ArgumentError('Mismatched demo installation document review.');
+    }
+  }
 
   final BastDetail detail;
+  final DemoInstallationReview? installationReview;
   final Map<DemoFieldKey, String> fills;
   final Map<String, DemoCapture> captures;
   final int generation;
@@ -87,7 +95,7 @@ final class DemoHandoverDraft {
     final key = (row.id, field);
     if (fills.containsKey(key)) return Result.ok(this);
     return Result.ok(DemoHandoverDraft._(detail,
-      fills: {...fills, key: 'DEMO-FILL-${field.name.toUpperCase()}'},
+      installationReview: installationReview, fills: {...fills, key: 'DEMO-FILL-${field.name.toUpperCase()}'},
       generation: generation + 1));
   }
 
@@ -100,7 +108,7 @@ final class DemoHandoverDraft {
     if (!mayCapture(slot) || !sample.valid) {
       return const Result.error(InvalidOperationFailure());
     }
-    return Result.ok(DemoHandoverDraft._(detail, fills: fills,
+    return Result.ok(DemoHandoverDraft._(detail, installationReview: installationReview, fills: fills,
       captures: {...captures, slot.id: DemoCapture._(
         slot.id, bast.id, bast.revision, generation, sample)},
       generation: generation, installation: installation,
@@ -113,7 +121,7 @@ final class DemoHandoverDraft {
       return const Result.error(InvalidOperationFailure());
     }
     final remaining = {...captures}..remove(slot.id);
-    return Result.ok(DemoHandoverDraft._(detail, fills: fills,
+    return Result.ok(DemoHandoverDraft._(detail, installationReview: installationReview, fills: fills,
       captures: remaining, generation: generation, installation: installation,
       handover: false, note: note));
   }
@@ -124,7 +132,7 @@ final class DemoHandoverDraft {
     if (!editable || (handover && !installation)) {
       return const Result.error(InvalidOperationFailure());
     }
-    return Result.ok(DemoHandoverDraft._(detail, fills: fills, captures: captures,
+    return Result.ok(DemoHandoverDraft._(detail, installationReview: installationReview, fills: fills, captures: captures,
       generation: generation, installation: installation, handover: handover,
       note: note));
   }

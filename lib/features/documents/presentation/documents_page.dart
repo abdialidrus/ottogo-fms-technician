@@ -19,6 +19,8 @@ import '../domain/demo_pdf.dart';
 import 'demo_pdf_panel.dart';
 import 'demo_handover_page.dart';
 import '../domain/demo_handover.dart';
+import '../domain/demo_installation_review.dart';
+import 'demo_installation_card.dart';
 import '../domain/document_usecases.dart';
 import 'cubit/document_detail_cubit.dart';
 import 'cubit/document_list_cubit.dart';
@@ -33,10 +35,12 @@ String _category(BastCategory category, AppLocalizations strings) => switch (cat
 /// No fallback or repository construction inside presentation.
 class DocumentsPage extends StatelessWidget {
   const DocumentsPage({required this.list, required this.detail,
-    this.loadPdf, this.pdfRenderer, this.enableDemoHandover = false, super.key}) : assert((loadPdf == null) == (pdfRenderer == null));
+    this.loadPdf, this.pdfRenderer, this.enableDemoHandover = false,
+    this.installation, super.key}) : assert((loadPdf == null) == (pdfRenderer == null));
   final bool enableDemoHandover;
   final LoadDemoPdf? loadPdf;
   final DemoPdfRenderer? pdfRenderer;
+  final DemoInstallationContext? installation;
   final ListBast list;
   final GetBastDetail detail;
 
@@ -48,12 +52,14 @@ class DocumentsPage extends StatelessWidget {
       return cubit;
     },
     child: _DocumentListPage(detail: detail, loadPdf: loadPdf, pdfRenderer: pdfRenderer,
-      enableDemoHandover: enableDemoHandover),
+      enableDemoHandover: enableDemoHandover, installation: installation),
   );
 }
 
 class _DocumentListPage extends StatefulWidget {
-  const _DocumentListPage({required this.detail, this.loadPdf, this.pdfRenderer, required this.enableDemoHandover});
+  const _DocumentListPage({required this.detail, this.loadPdf, this.pdfRenderer,
+    required this.enableDemoHandover, this.installation});
+  final DemoInstallationContext? installation;
   final bool enableDemoHandover;
   final LoadDemoPdf? loadPdf;
   final DemoPdfRenderer? pdfRenderer;
@@ -78,7 +84,7 @@ class _DocumentListPageState extends State<_DocumentListPage> {
             return cubit;
           },
           child: _DocumentDetailPage(loadPdf: widget.loadPdf, pdfRenderer: widget.pdfRenderer,
-            enableDemoHandover: widget.enableDemoHandover),
+            enableDemoHandover: widget.enableDemoHandover, installation: widget.installation),
         ),
       ));
     } finally {
@@ -101,6 +107,10 @@ class _DocumentListPageState extends State<_DocumentListPage> {
         padding: const EdgeInsets.all(AppTokens.spaceLg),
         children: [
           _DemoNotice(strings: strings),
+          if (widget.installation case final installation?) ...[
+            DemoInstallationCard(installation: installation),
+            Text(strings.demoSelectExistingBast),
+          ],
           const SizedBox(height: AppTokens.spaceLg),
           TextField(
             key: const ValueKey('documents-search'),
@@ -154,7 +164,9 @@ class _DocumentListPageState extends State<_DocumentListPage> {
 }
 
 class _DocumentDetailPage extends StatelessWidget {
-  const _DocumentDetailPage({this.loadPdf, this.pdfRenderer, required this.enableDemoHandover});
+  const _DocumentDetailPage({this.loadPdf, this.pdfRenderer, required this.enableDemoHandover,
+    this.installation});
+  final DemoInstallationContext? installation;
   final bool enableDemoHandover;
   final LoadDemoPdf? loadPdf;
   final DemoPdfRenderer? pdfRenderer;
@@ -174,6 +186,7 @@ class _DocumentDetailPage extends StatelessWidget {
         padding: const EdgeInsets.all(AppTokens.spaceLg),
         children: [
           _DemoNotice(strings: strings),
+          if (installation case final work?) DemoInstallationCard(installation: work),
           const SizedBox(height: AppTokens.spaceLg),
           if (state.loading)
             AppLoadingState(label: strings.documentsLoading)
@@ -199,7 +212,7 @@ class _DocumentDetailPage extends StatelessWidget {
       if (bast.summary.category == BastCategory.review)
         AppMessage(message: strings.documentsPartial, tone: AppTone.warning, icon: Icons.warning_amber),
       if (enableDemoHandover && DemoHandoverDraft.start(detail).editable)
-        _OpenHandover(detail: detail),
+        _OpenHandover(detail: detail, installation: installation),
       _Facts(rows: [
         (strings.documentsClient, bast.client), (strings.documentsSite, bast.site),
         (strings.documentsService, bast.service), (strings.documentsRevision, bast.revision),
@@ -318,8 +331,9 @@ class _Fact extends StatelessWidget {
 }
 
 class _OpenHandover extends StatefulWidget {
-  const _OpenHandover({required this.detail});
+  const _OpenHandover({required this.detail, this.installation});
   final BastDetail detail;
+  final DemoInstallationContext? installation;
   @override
   State<_OpenHandover> createState() => _OpenHandoverState();
 }
@@ -328,10 +342,38 @@ class _OpenHandoverState extends State<_OpenHandover> {
   Future<void> _open() async {
     if (_opening || !identical(context.read<DocumentDetailCubit>().state.detail,widget.detail) ||
         !DemoHandoverDraft.start(widget.detail).editable) return;
+    final reviewedDetail = widget.detail;
     setState(() => _opening = true);
     try {
+      DemoInstallationReview? selection;
+      final installation = widget.installation;
+      if (installation != null) {
+        final strings = AppLocalizations.of(context);
+        final confirmed = await showDialog<bool>(context: context, builder: (context) =>
+          AlertDialog(title: Text(strings.demoConfirmBastSelection),
+            content: Column(mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(reviewedDetail.bast.number),
+                Text(reviewedDetail.bast.revision),
+                const SizedBox(height: 8),
+                Text(strings.demoBastSelectionNotice),
+              ]),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context, false),
+                child: Text(strings.cancel)),
+              FilledButton(onPressed: () => Navigator.pop(context, true),
+                child: Text(strings.demoConfirmBastSelection)),
+            ]));
+        if (!mounted || confirmed != true ||
+            !identical(widget.detail, reviewedDetail) ||
+            !identical(context.read<DocumentDetailCubit>().state.detail, reviewedDetail) ||
+            !DemoHandoverDraft.start(reviewedDetail).editable) return;
+        selection = DemoInstallationReview(installation: installation, detail: reviewedDetail);
+      }
+      if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => DemoHandoverPage(detail: widget.detail)));
+        builder: (_) => DemoHandoverPage(detail: reviewedDetail,
+          installationReview: selection)));
     } finally {
       if (mounted) setState(() => _opening = false);
     }
@@ -339,6 +381,7 @@ class _OpenHandoverState extends State<_OpenHandover> {
   @override
   Widget build(BuildContext context) => FilledButton(
     onPressed: _opening ? null : _open,
-    child: Text(AppLocalizations.of(context).handoverOpen),
+    child: Text(widget.installation == null ? AppLocalizations.of(context).handoverOpen
+      : AppLocalizations.of(context).demoConfirmBastSelection),
   );
 }

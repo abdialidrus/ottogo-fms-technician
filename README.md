@@ -133,3 +133,5 @@ Checkpoint 060A: feature-first manual preview roadmap (docs/PLAYABLE_PREVIEW_ROA
 Checkpoint 060B: dashboard Vehicle Tools preview supports two fabricated vehicle snapshots, GPS assignment history, local attachment/detachment/replacement/odometer-sync intent notes and HM/KM observations with baseline comparison. No backend or outbox; notes reset when leaving the page. Manual preview verification deferred until feature completion at maintainer request.
 
 Checkpoint 060C: demo inventory, vehicle tools and fuel calibration share two sample vehicle identities. Vehicle detail links to pinned tools, per-unit fuel editor and prefilled work sessions; dashboard offers fuel vehicle selection. Existing demo inventory preserved. No actual backend, runtime verification or new tests.
+
+Checkpoint 060D: optional existing BAST review after known local installation completion or from completed activity detail. Explicit document selection carries work/document revision context for the in-memory review; does not alter documents or persist a link. Signature and timed review gates retained. NOT TESTED.

@@ -3,6 +3,7 @@ import 'package:bloc/bloc.dart';
 import '../../../../core/domain/failure/failure.dart';
 import '../../../../core/domain/result/result.dart';
 import '../../domain/demo_handover.dart';
+import '../../domain/demo_installation_review.dart';
 import '../../domain/document_models.dart';
 
 final class DemoHandoverState {
@@ -13,8 +14,8 @@ final class DemoHandoverState {
 }
 
 final class DemoHandoverCubit extends Cubit<DemoHandoverState> {
-  DemoHandoverCubit(BastDetail detail) :
-    super(DemoHandoverState(DemoHandoverDraft.start(detail)));
+  DemoHandoverCubit(BastDetail detail, {DemoInstallationReview? installationReview}) :
+    super(DemoHandoverState(DemoHandoverDraft.start(detail, installationReview: installationReview)));
 
   void _apply(Result<DemoHandoverDraft> result) {
     if (isClosed || state.intent != null) return;

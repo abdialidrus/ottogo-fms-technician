@@ -25,6 +25,7 @@ import '../features/documents/data/synthetic_pdf_repository.dart';
 import '../features/documents/data/native_demo_pdf_renderer.dart';
 import '../features/documents/domain/demo_pdf.dart';
 import '../features/documents/domain/document_usecases.dart';
+import '../features/documents/domain/demo_installation_review.dart';
 import '../features/documents/presentation/documents_page.dart';
 import '../features/fuel_calibration/presentation/demo_fuel_page.dart';
 import '../features/device_assignment/presentation/demo_vehicle_operations_page.dart';
@@ -78,6 +79,11 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
       catalog: catalog, initialVehicleId: vehicleId, fuelBuilder: fuelPage);
     final workRepository = LegacyDemoWorkRepository(repository);
     final documents = FakeDocumentRepository();
+    Widget documentsPage({DemoInstallationContext? installation}) => DocumentsPage(
+      list: ListBast(documents), detail: GetBastDetail(documents),
+      loadPdf: LoadDemoPdf(SyntheticPdfRepository(GetBastDetail(documents))),
+      pdfRenderer: const NativeDemoPdfRenderer(), enableDemoHandover: true,
+      installation: installation);
     runApp(BlocProvider(
       create: (_) {
         final bloc = DemoWorkBloc(
@@ -116,12 +122,10 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
                   builder: (context) => fuelPage(context, vehicle))))),
             ]);
           },
-          documentsBuilder: (_) => DocumentsPage(
-          list: ListBast(documents), detail: GetBastDetail(documents),
-          loadPdf: LoadDemoPdf(SyntheticPdfRepository(GetBastDetail(documents))),
-          pdfRenderer: const NativeDemoPdfRenderer(),
-          enableDemoHandover: true,
-        )),
+          documentsBuilder: (_) => documentsPage(),
+          installationDocumentsBuilder: (_, installation) =>
+            documentsPage(installation: installation),
+        ),
       ),
     ));
   } catch (_) {

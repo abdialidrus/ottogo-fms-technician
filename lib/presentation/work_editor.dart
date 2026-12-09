@@ -21,8 +21,10 @@ import '../core/design_system/components/app_section_header.dart';
 import '../core/design_system/theme/app_semantic_colors.dart';
 
 class WorkEditor extends StatefulWidget {
-  const WorkEditor({super.key, required this.initial});
+  const WorkEditor({super.key, required this.initial, this.onCompleted, this.onOpenDocuments});
   final WorkSession initial;
+  final ValueChanged<LocalWorkReceipt>? onCompleted;
+  final Future<void> Function(WorkSession)? onOpenDocuments;
   @override
   State<WorkEditor> createState() => _WorkEditorState();
 }
@@ -181,6 +183,9 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
       }
     });
     if (ok && close) {
+      if (complete && result is Ok<LocalWorkReceipt> && result.value.completedLocally) {
+        widget.onCompleted?.call(result.value);
+      }
       Navigator.of(context).pop();
     } else if (ok && _dirty) {
       _schedule();
@@ -320,6 +325,15 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
           CalibrationChart(points: List.of(_points), readingUnit: _readingUnit.text),
           Padding(padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text(strings.workChartNotice)),
+        ],
+        if (_readOnly && widget.initial.kind == WorkKind.installation &&
+            widget.onOpenDocuments != null) ...[
+          const SizedBox(height: 16),
+          AppSectionHeader(title: strings.documentsTitle),
+          Text(strings.demoInstallationNextNotice),
+          FilledButton.icon(onPressed: () => widget.onOpenDocuments!(widget.initial),
+            icon: const Icon(Icons.description_outlined),
+            label: Text(strings.demoOpenExistingBast)),
         ],
         if (!_readOnly) ...[
           const SizedBox(height: 16),

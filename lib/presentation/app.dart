@@ -14,6 +14,8 @@ import '../core/design_system/theme/app_semantic_colors.dart';
 import '../core/design_system/theme/app_theme.dart';
 import '../domain/work_session.dart';
 import '../features/work_sessions/presentation/bloc/demo_work_bloc.dart';
+import '../features/work_sessions/domain/demo_work_repository.dart';
+import '../features/documents/domain/demo_installation_review.dart';
 import '../features/work_sessions/presentation/bloc/demo_work_state.dart';
 import '../features/work_sessions/presentation/work_failure_message.dart';
 import '../features/work_sessions/presentation/work_kind_presentation.dart';
@@ -57,27 +59,30 @@ class LockedApp extends StatelessWidget {
 
 class TechnicianApp extends StatelessWidget {
   const TechnicianApp({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder,
-    this.vehicleActionsBuilder});
+    this.vehicleActionsBuilder, this.installationDocumentsBuilder});
   final WidgetBuilder? documentsBuilder;
   final WidgetBuilder? fuelDemoBuilder;
   final WidgetBuilder? vehicleToolsBuilder;
   final Widget? Function(BuildContext, InventoryEntry)? vehicleActionsBuilder;
+  final Widget Function(BuildContext, DemoInstallationContext)? installationDocumentsBuilder;
   @override
   Widget build(BuildContext context) => RoutedApp(
     title: 'FMS Technician', localizedTitle: (strings) => strings.appTitle,
     theme: AppTheme.light, darkTheme: AppTheme.dark,
     home: TechnicianShell(documentsBuilder: documentsBuilder, fuelDemoBuilder: fuelDemoBuilder,
-      vehicleToolsBuilder: vehicleToolsBuilder, vehicleActionsBuilder: vehicleActionsBuilder),
+      vehicleToolsBuilder: vehicleToolsBuilder, vehicleActionsBuilder: vehicleActionsBuilder,
+      installationDocumentsBuilder: installationDocumentsBuilder),
   );
 }
 
 class TechnicianShell extends StatefulWidget {
   const TechnicianShell({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder,
-    this.vehicleActionsBuilder});
+    this.vehicleActionsBuilder, this.installationDocumentsBuilder});
   final WidgetBuilder? documentsBuilder;
   final WidgetBuilder? fuelDemoBuilder;
   final WidgetBuilder? vehicleToolsBuilder;
   final Widget? Function(BuildContext, InventoryEntry)? vehicleActionsBuilder;
+  final Widget Function(BuildContext, DemoInstallationContext)? installationDocumentsBuilder;
   @override
   State<TechnicianShell> createState() => _TechnicianShellState();
 }
@@ -141,10 +146,60 @@ class _TechnicianShellState extends State<TechnicianShell> {
     }
   }
 
+  WorkSession? _currentInstallation(String id, int revision) {
+    final state = context.read<DemoWorkBloc>().state;
+    if (!state.canOpen) return null;
+    final matches = state.sessions.where((s) => s.id == id &&
+      s.revision == revision && s.kind == WorkKind.installation &&
+      s.state == WorkState.completedLocally).toList();
+    return matches.length == 1 ? matches.single : null;
+  }
+
+  Future<void> _openInstallationDocuments(WorkSession session) async {
+    final builder = widget.installationDocumentsBuilder;
+    if (builder == null || _documentsActive) return;
+    final current = _currentInstallation(session.id, session.revision);
+    if (current == null) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+        content: Text(AppLocalizations.of(context).demoInstallationRefresh)));
+      return;
+    }
+    setState(() => _documentsActive = true);
+    try {
+      final installation = DemoInstallationContext.fromCompleted(current);
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (context) => builder(context, installation)));
+    } finally {
+      if (mounted) setState(() => _documentsActive = false);
+    }
+  }
+
   Future<void> _open(WorkSession session) async {
+    LocalWorkReceipt? completion;
     await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => WorkEditor(initial: session),
+      builder: (_) => WorkEditor(initial: session,
+        onCompleted: (receipt) => completion = receipt,
+        onOpenDocuments: widget.installationDocumentsBuilder == null
+          ? null : _openInstallationDocuments),
     ));
+    final receipt = completion;
+    if (!mounted || widget.installationDocumentsBuilder == null ||
+        session.kind != WorkKind.installation || receipt == null ||
+        !receipt.completedLocally || receipt.refreshFailure != null) return;
+    final current = _currentInstallation(session.id, receipt.revision);
+    if (current == null) return;
+    final strings = AppLocalizations.of(context);
+    final proceed = await showDialog<bool>(context: context, builder: (context) =>
+      AlertDialog(title: Text(strings.localCompleted),
+        content: Text(strings.demoInstallationNextNotice),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false),
+            child: Text(strings.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true),
+            child: Text(strings.demoOpenExistingBast)),
+        ]));
+    if (!mounted || proceed != true) return;
+    await _openInstallationDocuments(current);
   }
 
   Future<void> _start(WorkKind kind, {String device = '', InventoryReference? reference}) async {
