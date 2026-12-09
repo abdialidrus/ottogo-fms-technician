@@ -1,0 +1,386 @@
+import 'dart:async';
+
+import 'package:sqlite3/sqlite3.dart';
+
+import '../../../core/domain/failure/failure.dart';
+import '../../../core/domain/result/result.dart';
+import '../../../core/storage/domain/workspace_admission.dart';
+import '../domain/synthetic_work_capture.dart';
+import '../domain/work_candidate_evidence.dart';
+import '../domain/work_candidate_history.dart';
+import '../domain/work_candidate_identity.dart';
+import '../domain/work_candidate_ports.dart';
+import '../domain/work_capture_requests.dart';
+import '../domain/work_capture_source.dart';
+import 'work_candidate_database.dart';
+import 'work_draft_fixture_storage.dart';
+import 'work_fixture_codec.dart';
+
+final class _Receipt implements CandidateWorkReceipt {
+  _Receipt(this.revision);
+  @override
+  final CandidateWorkRevisionId revision;
+  @override
+  String toString() => 'CandidateWorkReceipt(redacted)';
+}
+
+final class _Stop implements Exception {
+  const _Stop(this.outcome);
+  final CandidateWorkCommitOutcome outcome;
+}
+
+/// Sole owner of a fresh fixed-A memory database and exactly one ticket.
+/// No external executor, file opener, reopen, real scope or transport.
+/// Receipt admission is an in-process fixture, not authorization.
+final class SyntheticWorkMemoryOwner implements SyntheticWorkRecordOwner {
+  factory SyntheticWorkMemoryOwner({
+    required WorkCandidatePartition partition,
+    required WorkspaceAdmission admission,
+    required WorkspaceTicket ticket,
+    required DateTime Function() clock,
+    SyntheticWorkObservationSource source = const FixedSyntheticWorkObservationSource(),
+    int maxRoots = WorkCandidateLimits.maxRoots,
+    int maxLogicalBytes = WorkCandidateLimits.maxStoreBytes,
+  }) {
+    if (partition.binding != WorkCandidatePartition.fixtureBinding ||
+        !admission.accepts(ticket, partition.workspace) ||
+        maxRoots < 1 || maxRoots > WorkCandidateLimits.maxRoots ||
+        maxLogicalBytes < 1 || maxLogicalBytes > WorkCandidateLimits.maxStoreBytes) {
+      throw ArgumentError('Invalid synthetic work owner configuration.');
+    }
+    return SyntheticWorkMemoryOwner._(partition, admission, ticket, clock, source,
+      maxRoots, maxLogicalBytes);
+  }
+
+  SyntheticWorkMemoryOwner._(this._partition, this._admission, this._ticket,
+      this._clock, SyntheticWorkObservationSource source, this._maxRoots,
+      this._maxLogicalBytes) : _db = WorkCandidateDatabase.syntheticMemory() {
+    _capture = SyntheticWorkCapture(partition: _partition, admission: _admission,
+      ticket: _ticket, source: source, clock: _sample,
+      isCurrent: (h) => identical(_ledger[h.identity], h));
+  }
+
+  final WorkCandidatePartition _partition;
+  final WorkspaceAdmission _admission;
+  final WorkspaceTicket _ticket;
+  final DateTime Function() _clock;
+  final int _maxRoots, _maxLogicalBytes;
+  final WorkCandidateDatabase _db;
+  late final SyntheticWorkCapture _capture;
+  final _ledger = <CandidateWorkId, CandidateWorkHistory>{};
+  final _receipts = <CandidateWorkId, _Receipt>{};
+  Completer<void>? _operation;
+  Future<void>? _closing;
+  DateTime? _highWater;
+  bool _revoked = false;
+  bool _review = false;
+
+  bool get _admitted => !_revoked && _admission.accepts(_ticket, _partition.workspace);
+
+  void revoke() {
+    _revoked = true;
+    _receipts.clear();
+    _capture.revoke();
+  }
+
+  /// Revoke synchronously; drain the single admitted operation before close.
+  /// A nonsettling source blocks close. Never force-close an active transaction.
+  Future<void> close() {
+    revoke();
+    return _closing ??= _drainAndClose();
+  }
+
+  Future<void> _drainAndClose() async {
+    final operation = _operation;
+    if (operation != null) await operation.future;
+    await _db.close();
+    _ledger.clear();
+  }
+
+  void _guard() {
+    if (!_admitted) throw const _Stop(CandidateWorkCommitOutcome.denied);
+    if (_review) throw const _Stop(CandidateWorkCommitOutcome.requiresReview);
+  }
+
+  void _latchReview() {
+    _review = true;
+    _receipts.clear();
+  }
+
+  DateTime _sample() {
+    _guard();
+    final DateTime at;
+    try {
+      at = _clock();
+    } on Object {
+      _latchReview();
+      throw const _Stop(CandidateWorkCommitOutcome.requiresReview);
+    }
+    _guard();
+    if (!at.isUtc || (_highWater != null && at.isBefore(_highWater!))) {
+      _latchReview();
+      throw const _Stop(CandidateWorkCommitOutcome.requiresReview);
+    }
+    _highWater = at;
+    return at;
+  }
+
+  /// All operations (including receipt reads) share the same busy gate.
+  /// A denied caller cannot infer whether a work exists or the owner is busy.
+  Future<Result<T>> _exclusive<T>(WorkspaceTicket ticket, CandidateWorkId id,
+      Result<T> Function(CandidateWorkCommitOutcome) reject,
+      Future<Result<T>> Function() action,
+      {Result<T> Function(Result<T>)? onLost}) async {
+    if (!identical(ticket, _ticket) || !_admitted || id.partition != _partition) {
+      return reject(CandidateWorkCommitOutcome.denied);
+    }
+    if (_review) return reject(CandidateWorkCommitOutcome.requiresReview);
+    if (_operation != null) return reject(CandidateWorkCommitOutcome.busy);
+    final operation = Completer<void>();
+    _operation = operation;
+    try {
+      _sample();
+      final result = await action();
+      if (!_admitted) {
+        return onLost?.call(result) ?? reject(CandidateWorkCommitOutcome.denied);
+      }
+      return result;
+    } on _Stop catch (stop) {
+      return reject(_admitted ? stop.outcome : CandidateWorkCommitOutcome.denied);
+    } on FormatException {
+      _latchReview();
+      return reject(_admitted ? CandidateWorkCommitOutcome.requiresReview : CandidateWorkCommitOutcome.denied);
+    } on SqliteException {
+      // Could include a commit/rollback failure. Never assert safe retry.
+      _latchReview();
+      return reject(_admitted ? CandidateWorkCommitOutcome.requiresReview : CandidateWorkCommitOutcome.denied);
+    } on Object {
+      // Unexpected programming faults stay errors, not routine failures.
+      _latchReview();
+      if (!_admitted) return reject(CandidateWorkCommitOutcome.denied);
+      rethrow;
+    } finally {
+      _operation = null;
+      operation.complete();
+    }
+  }
+
+  Future<Result<CandidateWorkCommitOutcome>> _mutate(
+      WorkspaceTicket ticket, CandidateWorkId id,
+      Future<Result<CandidateWorkCommitOutcome>> Function() action) =>
+      _exclusive<CandidateWorkCommitOutcome>(ticket, id, (outcome) => Result.ok(outcome), action,
+        onLost: (result) => Result.ok(result is Ok<CandidateWorkCommitOutcome> &&
+          (result.value == CandidateWorkCommitOutcome.committedCurrent ||
+           result.value == CandidateWorkCommitOutcome.committedHidden)
+          ? CandidateWorkCommitOutcome.committedHidden : CandidateWorkCommitOutcome.denied));
+
+  static Result<CandidateWorkReceipt?> _readReject(CandidateWorkCommitOutcome outcome) =>
+      Result.error(switch (outcome) {
+        CandidateWorkCommitOutcome.denied => const AuthorizationFailure(),
+        CandidateWorkCommitOutcome.busy => const InvalidOperationFailure(),
+        _ => const StorageFailure(),
+      });
+
+  Future<void> _checkInventory() async {
+    await WorkDraftFixtureStorage.requireBinding(_db, _partition, _guard);
+    await WorkDraftFixtureStorage.requireInventory(_db, _ledger, _guard);
+  }
+
+  Future<void> _checkCurrent(CandidateWorkId id, CandidateWorkHistory? expected) async {
+    final CandidateWorkHistory? actual;
+    try {
+      actual = await WorkDraftFixtureStorage.readCurrent(_db, id, _guard);
+    } on ArgumentError {
+      // Invalid persisted domain values are not invalid caller intent.
+      WorkFixtureCodec.invalid();
+    }
+    _guard();
+    if (expected == null) {
+      if (actual != null) WorkFixtureCodec.invalid();
+    } else {
+      if (actual == null) WorkFixtureCodec.invalid();
+      WorkFixtureCodec.requireEquivalent(expected, actual);
+    }
+  }
+
+  Future<void> _checkBefore(CandidateWorkId id, CandidateWorkHistory? expected) =>
+      _db.transaction(() async {
+        await _checkInventory();
+        await _checkCurrent(id, expected);
+        _sample();
+      });
+
+  CandidateWorkHistory _admitRevision(CandidateWorkRevisionId expected,
+      CandidateWorkRevisionId next, CandidateWorkReadToken? receipt) {
+    final original = _ledger[expected.work];
+    final token = _receipts[expected.work];
+    if (original == null || token == null || !identical(token, receipt) ||
+        original.current.identity != expected ||
+        original.current.state != CandidateWorkState.draft ||
+        original.revisions.any((r) => r.identity == next)) {
+      throw const _Stop(CandidateWorkCommitOutcome.staleRevision);
+    }
+    return original;
+  }
+
+  void _budget(CandidateWorkHistory next, CandidateWorkHistory? prior) {
+    _guard();
+    final roots = _ledger.length + (prior == null ? 1 : 0);
+    final total = _ledger.values.fold<int>(0, (sum, h) => sum + h.logicalBytes) -
+        (prior?.logicalBytes ?? 0) + next.logicalBytes;
+    if (roots > _maxRoots || total > _maxLogicalBytes) {
+      throw const _Stop(CandidateWorkCommitOutcome.invalidIntent);
+    }
+  }
+
+  CandidateWorkHistory _intent(CandidateWorkHistory Function() build) {
+    try {
+      return build();
+    } on ArgumentError {
+      throw const _Stop(CandidateWorkCommitOutcome.invalidIntent);
+    }
+  }
+
+  void _checkRequestTime(DateTime requested, CandidateWorkHistory? prior) {
+    final now = _sample();
+    if (requested.isAfter(now) ||
+        (prior != null && requested.isBefore(prior.current.recordedAt))) {
+      throw const _Stop(CandidateWorkCommitOutcome.invalidIntent);
+    }
+  }
+
+  /// Independent expected history remains unchanged until a known commit.
+  /// Recheck admission and semantic state in the actual write transaction,
+  /// insert candidate, validate whole history and counts, pointer last.
+  Future<Result<CandidateWorkCommitOutcome>> _commit(CandidateWorkHistory next,
+      CandidateWorkHistory? prior) async {
+    _guard();
+    _budget(next, prior);
+    await _db.transaction(() async {
+      await _checkInventory();
+      await _checkCurrent(next.identity, prior);
+      if (prior == null) {
+        await WorkDraftFixtureStorage.insertRoot(_db, next, _guard);
+      }
+      await WorkDraftFixtureStorage.insertRevision(_db, next, _guard);
+      final CandidateWorkHistory rebuilt;
+      try {
+        rebuilt = await WorkDraftFixtureStorage.reconstruct(_db, next.identity, _guard);
+      } on ArgumentError {
+        WorkFixtureCodec.invalid();
+      }
+      WorkFixtureCodec.requireEquivalent(next, rebuilt);
+      // Pointer is the last write. Verify the resulting inventory and pointer.
+      await WorkDraftFixtureStorage.switchPointer(_db, next, prior?.current.identity, _guard);
+      await WorkDraftFixtureStorage.requireInventory(_db,
+        {..._ledger, next.identity: next}, _guard);
+      await _checkCurrent(next.identity, next);
+      _sample();
+    });
+    // Known commit, even when admission was lost while commit completed.
+    _ledger[next.identity] = next;
+    if (!_admitted) {
+      _receipts.clear();
+      return const Result.ok(CandidateWorkCommitOutcome.committedHidden);
+    }
+    _receipts[next.identity] = _Receipt(next.current.identity);
+    return const Result.ok(CandidateWorkCommitOutcome.committedCurrent);
+  }
+
+  @override
+  Future<Result<CandidateWorkReceipt?>> readReceipt(
+      WorkspaceTicket ticket, CandidateWorkId id) =>
+      _exclusive<CandidateWorkReceipt?>(ticket, id, _readReject, () async {
+        final expected = _ledger[id];
+        await _checkBefore(id, expected);
+        _guard();
+        final receipt = _receipts[id];
+        if ((expected == null) != (receipt == null) ||
+            (expected != null && receipt?.revision != expected.current.identity)) {
+          WorkFixtureCodec.invalid();
+        }
+        return Result.ok(receipt);
+      });
+
+  @override
+  Future<Result<CandidateWorkCommitOutcome>> createDraft(
+      WorkspaceTicket ticket, CreateCandidateWork request) =>
+      _mutate(ticket, request.initial.work, () async {
+        final prior = _ledger[request.initial.work];
+        await _checkBefore(request.initial.work, prior);
+        if (prior != null) return const Result.ok(CandidateWorkCommitOutcome.alreadyExists);
+        _checkRequestTime(request.recordedAt, null);
+        final next = _intent(() => CandidateWorkHistory.start(initial: request.initial,
+          recordedAt: request.recordedAt, payload: request.payload, evidence: const []));
+        return _commit(next, null);
+      });
+
+  @override
+  Future<Result<CandidateWorkCommitOutcome>> changeDraft(
+      WorkspaceTicket ticket, EditCandidateWork change,
+      {required CandidateWorkReadToken? receipt}) =>
+      _mutate(ticket, change.expected.work, () async {
+        final prior = _admitRevision(change.expected, change.next, receipt);
+        await _checkBefore(prior.identity, prior);
+        _checkRequestTime(change.recordedAt, prior);
+        final next = _intent(() => prior.apply(SaveCandidateWork(expected: change.expected,
+          next: change.next, recordedAt: change.recordedAt, payload: change.payload,
+          appendEvidence: const [])));
+        return _commit(next, prior);
+      });
+
+  /// Exact logical budget estimate from the closed catalog and manual literals
+  /// before any source call. No timestamp-dependent byte contribution.
+  CandidateWorkHistory _preview(CandidateWorkHistory prior,
+      CaptureCandidateWorkEvidence command, DateTime at) {
+    return _intent(() {
+      final additions = <WorkEvidence>[];
+      for (final item in command.items) {
+        switch (item) {
+          case CaptureManualWorkEvidence m:
+            additions.add(ManualWorkEvidence(partition: _partition, evidenceId: m.evidenceId,
+              capturedAt: at, namespace: m.namespace, literal: m.literal));
+          case CapturePinnedWorkEvidence p:
+            additions.add(WorkFixtureCatalog.evidence(WorkCaptureObservationRequest(
+              command: command, item: p, observedAt: at)));
+        }
+      }
+      return prior.apply(SaveCandidateWork(expected: command.expected, next: command.next,
+        recordedAt: at, payload: prior.current.payload, appendEvidence: additions));
+    });
+  }
+
+  @override
+  Future<Result<CandidateWorkCommitOutcome>> captureEvidence(WorkspaceTicket ticket,
+      CaptureCandidateWorkEvidence command, {required CandidateWorkReadToken? receipt}) =>
+      _mutate(ticket, command.expected.work, () async {
+        final prior = _admitRevision(command.expected, command.next, receipt);
+        await _checkBefore(prior.identity, prior);
+        final preview = _preview(prior, command, _sample());
+        _budget(preview, prior);
+        final staged = await _capture.stage(ticket, prior, command);
+        _guard();
+        if (staged is Err<StagedWorkCapture>) {
+          if (staged.failure is SecurityFailure) {
+            _latchReview();
+            return const Result.ok(CandidateWorkCommitOutcome.requiresReview);
+          }
+          return Result.error(staged.failure);
+        }
+        final value = (staged as Ok<StagedWorkCapture>).value;
+        if (!identical(value.original, prior) || !identical(value.command, command) ||
+            value.candidate.logicalBytes != preview.logicalBytes ||
+            value.candidate.current.identity != command.next) {
+          WorkFixtureCodec.invalid();
+        }
+        return _commit(value.candidate, prior);
+      });
+
+  @override
+  Future<Result<CandidateWorkCommitOutcome>> completeLocally(WorkspaceTicket ticket,
+      CompleteCandidateWork change, {required CandidateWorkReadToken? receipt}) =>
+      _mutate(ticket, change.expected.work, () async {
+        // Intentionally disabled until terminal marker/recovery in M10.7F.
+        return const Result.ok(CandidateWorkCommitOutcome.invalidIntent);
+      });
+}

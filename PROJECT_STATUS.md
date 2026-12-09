@@ -352,3 +352,6 @@ Closed fixture catalog and manual literal requests, exact response/variant valid
 
 ## Checkpoint 058E1 — M10.7E relational draft foundation authored (partial E)
 Typed codec and trusted transaction helper, bounded complete draft replay, normalized evidence introduction, exact prior/candidate semantic comparison and affected-row pointer CAS. 10 added Dart declarations NOT TESTED; 59 intended M10.7 Dart +2 CLI. See docs/WORK_RECORD_DRAFT_STORAGE.md. Next E2 private owner, receipts, budgets and lifecycle. M10.2–M10.6 NOT ACCEPTED.
+
+## Checkpoint 058E2 — M10.7E private draft owner authored
+Fixed-A private memory owner, serialized exact receipt/absence/CAS, independent committed ledger and aggregate count/byte checks, budget preview, shared clock, revoke/drain and review latch. 15 new Dart declarations NOT TESTED; 74 intended M10.7 Dart +2 CLI. See docs/WORK_RECORD_DRAFT_OWNER.md. Next M10.7F terminal completion and recovery. M10.2–M10.6 NOT ACCEPTED.

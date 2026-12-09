@@ -9,6 +9,11 @@ import 'work_capture_requests.dart';
 /// to compare against its current receipt. No authority is minted here.
 abstract interface class CandidateWorkReadToken {}
 
+/// Metadata only; the owner recognizes its own exact object identity.
+abstract interface class CandidateWorkReceipt implements CandidateWorkReadToken {
+  CandidateWorkRevisionId get revision;
+}
+
 /// Deliberately distinct from a revision id or ordinal zero.
 final class CreateCandidateWork {
   CreateCandidateWork({required this.initial, required DateTime recordedAt,
@@ -41,8 +46,13 @@ enum CandidateWorkCommitOutcome {
 
 /// Owner must source fabricated evidence internally, verify ticket and exact
 /// absence/CAS, retain prior history and enforce root/store-wide budgets.
-/// No concrete owner, DB, real evidence source or transport in this milestone.
+/// Synthetic only. No actual authorization or transport.
 abstract interface class SyntheticWorkRecordOwner {
+  /// Confirm exact current persisted draft and return metadata only.
+  Future<Result<CandidateWorkReceipt?>> readReceipt(
+    WorkspaceTicket ticket, CandidateWorkId id,
+  );
+
   Future<Result<CandidateWorkCommitOutcome>> createDraft(
     WorkspaceTicket ticket, CreateCandidateWork request,
   );

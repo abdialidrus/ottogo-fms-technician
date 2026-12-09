@@ -67,6 +67,44 @@ abstract final class WorkDraftFixtureStorage {
     if (violations.isNotEmpty) _invalid();
   }
 
+  /// The private fixture owner maintains an independent committed ledger.
+  /// Compare store-wide counts and logical bytes without exposing any rows.
+  static Future<void> requireInventory(WorkCandidateDatabase db,
+      Map<CandidateWorkId, CandidateWorkHistory> expected, void Function() guard) async {
+    final totals = <String, int>{
+      'work_workspace_partitions': expected.isEmpty ? 0 : 1,
+      'work_roots': expected.length,
+      'active_work_revisions': expected.length,
+      'work_revisions': 0, 'work_revision_payloads': 0,
+      'work_revision_checklist': 0, 'work_evidence': 0,
+      'work_completion_markers': 0,
+    };
+    var logicalBytes = 0;
+    for (final h in expected.values) {
+      guard();
+      if (!identical(expected[h.identity], h)) _invalid();
+      logicalBytes += h.logicalBytes;
+      totals['work_revisions'] = totals['work_revisions']! + h.revisions.length;
+      totals['work_revision_payloads'] = totals['work_revision_payloads']! + h.revisions.length;
+      totals['work_evidence'] = totals['work_evidence']! + h.current.evidence.length;
+      for (final r in h.revisions) {
+        totals['work_revision_checklist'] = totals['work_revision_checklist']! +
+            WorkFixtureCodec.checklist(r.payload).length;
+      }
+    }
+    for (final entry in totals.entries) {
+      guard();
+      final row = await db.customSelect('SELECT COUNT(*) AS n FROM ${entry.key}').getSingle();
+      guard();
+      WorkFixtureCodec.compare({'n': entry.value}, row.data);
+    }
+    guard();
+    final sum = await db.customSelect(
+      'SELECT COALESCE(SUM(logical_bytes), 0) AS n FROM work_revisions').getSingle();
+    guard();
+    WorkFixtureCodec.compare({'n': logicalBytes}, sum.data);
+  }
+
   static Future<void> requireAbsent(WorkCandidateDatabase db, CandidateWorkId id,
       void Function() guard) async {
     for (final table in _tables) {
