@@ -367,3 +367,6 @@ Exact scoped list/detail, bounded deterministic pagination, owner-generation cur
 
 ## Checkpoint 058H — M10.7 consolidated static review complete; runtime NOT ACCEPTED
 Reviewed 058G source, corrected domain evidence capture lower bound and persisted-domain error mapping; 2 new regression declarations, 115 intended M10.7 Dart +2 CLI NOT TESTED. See docs/WORK_RECORD_ACCEPTANCE_REVIEW.md for findings, matrix and MacBook verification sequence. All WR-A01–08 and prior gates open; no production. Next M10.8A outbox architecture/contract reconciliation only.
+
+## Checkpoint 059A — M10.8A offline outbox architecture authored
+Reconciled legacy blocked JSON outbox and eight documented mutation endpoints; typed immutable plans against exact terminal revision, same-transaction future boundary vs isolated synthetic anchor rehearsal, bounded DAG/target conflicts, durable claim/outcome/reconciliation design and OB-A01–08 gates. See docs/OUTBOX_OPERATION_ARCHITECTURE.md. Design only; no source/schema/tests/dispatch, all operational gates OPEN. Next M10.8B pure synthetic contracts and ports. M10.2–M10.7 runtime NOT ACCEPTED.

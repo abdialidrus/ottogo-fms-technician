@@ -118,3 +118,5 @@ M10.6A reconciles Batch 07 and proposes independent exact-target snapshot public
 
 ## Checkpoint 057H — fuel calibration acceptance boundary
 M10.6 A–H candidate source/design authored and reviewed, NOT ACCEPTED. See FUEL_CALIBRATION_ACCEPTANCE_REVIEW.md. Actual fuel persistence, permissions, historical draft recovery and dispatch remain blocked. Next M10.7A durable work records architecture only, separate from legacy demo and independent of server acknowledgement/device execution; no invented work-order backend. All M10.2–M10.6 operational gates remain open.
+
+Checkpoint 059A — M10.8A reconciles eight documented mutation endpoints and blocked legacy outbox, proposes isolated synthetic anchor/plan rehearsal and future same-owner atomic completion/intent admission, explicit DAG, target holds, claim and attributed outcome lifecycle. See OUTBOX_OPERATION_ARCHITECTURE.md. B–H candidate only; no real dispatch, no source/schema in A. M10.2–M10.7 runtime NOT ACCEPTED; OB-A01–08 OPEN.
