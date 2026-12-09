@@ -137,3 +137,5 @@ Checkpoint 060C: demo inventory, vehicle tools and fuel calibration share two sa
 Checkpoint 060D: optional existing BAST review after known local installation completion or from completed activity detail. Explicit document selection carries work/document revision context for the in-memory review; does not alter documents or persist a link. Signature and timed review gates retained. NOT TESTED.
 
 Checkpoint 060E: draft autosave failure handling and exact local revision recovery, completion summary and inline validation, local dashboard statistics and activity sort/filter shortcuts. NOT TESTED; no new automated test sources.
+
+Checkpoint 060F: demo settings offer system/light/dark and system/Indonesian/English, reset defaults, and explicit temporary scope. Dashboard work-first layout, grouped tools, inventory tab refresh and translated assignment history. No new dependencies or schema changes. NOT TESTED.

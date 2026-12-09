@@ -17,6 +17,8 @@ import '../domain/work_session.dart';
 import '../features/work_sessions/presentation/bloc/demo_work_bloc.dart';
 import '../features/work_sessions/domain/demo_work_repository.dart';
 import '../features/documents/domain/demo_installation_review.dart';
+import '../features/settings/presentation/cubit/preview_preferences_cubit.dart';
+import '../features/settings/presentation/preview_settings_page.dart';
 import '../features/work_sessions/presentation/bloc/demo_work_state.dart';
 import '../features/work_sessions/presentation/work_failure_message.dart';
 import '../features/work_sessions/presentation/work_kind_presentation.dart';
@@ -67,18 +69,30 @@ class TechnicianApp extends StatelessWidget {
   final Widget? Function(BuildContext, InventoryEntry)? vehicleActionsBuilder;
   final Widget Function(BuildContext, DemoInstallationContext)? installationDocumentsBuilder;
   @override
-  Widget build(BuildContext context) => RoutedApp(
-    title: 'FMS Technician', localizedTitle: (strings) => strings.appTitle,
-    theme: AppTheme.light, darkTheme: AppTheme.dark,
-    home: TechnicianShell(documentsBuilder: documentsBuilder, fuelDemoBuilder: fuelDemoBuilder,
-      vehicleToolsBuilder: vehicleToolsBuilder, vehicleActionsBuilder: vehicleActionsBuilder,
-      installationDocumentsBuilder: installationDocumentsBuilder),
-  );
+  Widget build(BuildContext context) {
+    final home = TechnicianShell(documentsBuilder: documentsBuilder,
+      fuelDemoBuilder: fuelDemoBuilder, vehicleToolsBuilder: vehicleToolsBuilder,
+      vehicleActionsBuilder: vehicleActionsBuilder,
+      installationDocumentsBuilder: installationDocumentsBuilder,
+      settingsBuilder: (_) => const PreviewSettingsPage());
+    return BlocProvider(
+      create: (_) => PreviewPreferencesCubit(),
+      child: BlocBuilder<PreviewPreferencesCubit, PreviewPreferences>(
+        builder: (context, preferences) => RoutedApp(
+          title: 'FMS Technician', localizedTitle: (strings) => strings.appTitle,
+          theme: AppTheme.light, darkTheme: AppTheme.dark,
+          themeMode: preferences.theme, locale: preferences.locale,
+          home: home,
+        ),
+      ),
+    );
+  }
 }
 
 class TechnicianShell extends StatefulWidget {
   const TechnicianShell({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder,
-    this.vehicleActionsBuilder, this.installationDocumentsBuilder});
+    this.vehicleActionsBuilder, this.installationDocumentsBuilder, this.settingsBuilder});
+  final WidgetBuilder? settingsBuilder;
   final WidgetBuilder? documentsBuilder;
   final WidgetBuilder? fuelDemoBuilder;
   final WidgetBuilder? vehicleToolsBuilder;
@@ -107,6 +121,18 @@ class _TechnicianShellState extends State<TechnicianShell> {
   bool _fuelDemoActive = false;
   bool _vehicleToolsActive = false;
   bool _inventoryWorkActive = false;
+  bool _settingsActive = false;
+
+  Future<void> _openSettings() async {
+    final builder = widget.settingsBuilder;
+    if (builder == null || _settingsActive || ModalRoute.of(context)?.isCurrent != true) return;
+    setState(() => _settingsActive = true);
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
+    } finally {
+      if (mounted) setState(() => _settingsActive = false);
+    }
+  }
 
   Future<void> _startInventoryWork(InventoryEntry entry, WorkKind kind) async {
     if (_inventoryWorkActive || !context.read<DemoWorkBloc>().state.canOpen) return;
@@ -187,7 +213,19 @@ class _TechnicianShellState extends State<TechnicianShell> {
     }
   }
 
+  bool _workEditorActive = false;
+
   Future<void> _open(WorkSession session) async {
+    if (_workEditorActive || !context.read<DemoWorkBloc>().state.canOpen) return;
+    _workEditorActive = true;
+    try {
+      await _openWorkEditor(session);
+    } finally {
+      _workEditorActive = false;
+    }
+  }
+
+  Future<void> _openWorkEditor(WorkSession session) async {
     LocalWorkReceipt? completion;
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => WorkEditor(initial: session,
@@ -256,6 +294,8 @@ class _TechnicianShellState extends State<TechnicianShell> {
     final strings = AppLocalizations.of(context);
     final bloc = context.watch<DemoWorkBloc>();
     final state = bloc.state;
+    final inventoryTab = state.loaded && (tab == 1 || tab == 2);
+    final inventory = inventoryTab ? context.watch<InventoryCubit>() : null;
     final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
     return LayoutBuilder(builder: (context, constraints) {
       final availableHeight = constraints.maxHeight - MediaQuery.viewInsetsOf(context).bottom;
@@ -280,8 +320,17 @@ class _TechnicianShellState extends State<TechnicianShell> {
         };
       return Scaffold(
         appBar: AppBar(title: Text(strings.demoPageTitle([strings.appTitle, strings.navVehicles, strings.pageDevices, strings.navActivity, strings.pageSync][tab])),
-          actions: [IconButton(tooltip: strings.refreshLocal,
-            onPressed: state.busy ? null : bloc.refresh, icon: const Icon(Icons.refresh))]),
+          actions: [
+            IconButton(tooltip: inventoryTab ? strings.refreshInventory : strings.refreshLocal,
+              onPressed: inventory == null
+                ? (state.busy ? null : bloc.refresh)
+                : (inventory.state.busy ? null : inventory.refresh),
+              icon: const Icon(Icons.refresh)),
+            if (widget.settingsBuilder != null)
+              IconButton(tooltip: strings.settingsTitle,
+                onPressed: _settingsActive ? null : _openSettings,
+                icon: const Icon(Icons.settings_outlined)),
+          ]),
         body: SafeArea(child: Row(children: [
           // Keep the content subtree in the same slot across width changes.
           rail ? NavigationRail(
@@ -291,20 +340,15 @@ class _TechnicianShellState extends State<TechnicianShell> {
               NavigationRailDestination(icon: Icon(icons[i]), label: Text(labels[i]))],
           ) : const SizedBox.shrink(),
           if (rail) const VerticalDivider(width: 1) else const SizedBox.shrink(),
-          Expanded(child: AdaptiveContent(child: LayoutBuilder(builder: (context, body) =>
-            Column(children: [
-              // The app bar always identifies demo mode, even in a short keyboard viewport.
-              if (body.maxHeight >= 350)
-                Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: Card(child: ListTile(leading: const Icon(Icons.science_outlined),
-                    title: Text(strings.demoBannerTitle),
-                    subtitle: Text(strings.demoBannerBody)))),
+          Expanded(child: AdaptiveContent(child: Column(children: [
+              // Every shell app bar identifies demo mode. The full notice
+              // lives in the scrollable dashboard, not a fixed-height banner.
               if (state.busy) const LinearProgressIndicator(),
               if (state.loaded && state.failure != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: AppMessage(message: workFailureMessage(state.failure!, afterCommit: state.committedRefreshFailed, strings: strings),
                   tone: AppTone.warning, icon: Icons.warning_amber, announce: true)),
               Expanded(child: page),
-            ])))),
+            ]))),
         ])),
         bottomNavigationBar: rail ? null : NavigationBar(selectedIndex: tab,
           labelBehavior: textScale > 1.5 ? NavigationDestinationLabelBehavior.alwaysHide :
@@ -326,64 +370,68 @@ class _TechnicianShellState extends State<TechnicianShell> {
         return order != 0 ? order : a.id.compareTo(b.id);
       });
     final completed = state.sessions.where((s) => s.state == WorkState.completedLocally).length;
+    final routeBusy = _scanActive || _documentsActive || _fuelDemoActive ||
+      _vehicleToolsActive || _settingsActive || _inventoryWorkActive;
+    final workEnabled = state.canOpen && !routeBusy;
     return ListView(padding: const EdgeInsets.all(16), children: [
+      AppMessage(message: '${strings.demoBannerTitle}\n${strings.demoBannerBody}',
+        tone: AppTone.info, icon: Icons.science_outlined),
+      const SizedBox(height: 16),
+      AppSectionHeader(title: strings.startWork),
+      const SizedBox(height: 8),
+      AppActionButton(label: strings.scanDevice, loadingLabel: strings.scanDevice,
+        onPressed: workEnabled ? _scan : null, icon: Icons.qr_code_scanner),
+      const SizedBox(height: 8),
+      AdaptiveCards(children: [
+        for (final kind in WorkKind.values)
+          Card(child: ListTile(leading: Icon(kindIcon(kind)),
+            title: Text(kindLabel(kind, strings: strings)),
+            subtitle: Text(strings.createLocalSession),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: workEnabled ? () => _start(kind) : null)),
+      ]),
+      const SizedBox(height: 16),
+      AppSectionHeader(title: strings.resumeWork),
+      if (drafts.isEmpty)
+        AppEmptyState(title: strings.noDrafts, message: strings.createLocalSession,
+          icon: Icons.inbox_outlined),
+      for (final session in drafts.take(3)) _tile(session, !workEnabled, strings),
+      if (drafts.length > 3)
+        TextButton(onPressed: workEnabled ? () => _navigate(3, activityState: WorkState.draft) : null,
+          child: Text(strings.workViewAllDrafts)),
+      const SizedBox(height: 16),
+      AppSectionHeader(title: strings.settingsWorkspaceTools),
+      AdaptiveCards(children: [
+        if (widget.documentsBuilder != null)
+          Card(child: ListTile(leading: const Icon(Icons.description_outlined),
+            title: Text(strings.documentsTitle), subtitle: Text(strings.documentsDashboard),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: routeBusy ? null : _openDocuments)),
+        if (widget.fuelDemoBuilder != null)
+          Card(child: ListTile(leading: const Icon(Icons.local_gas_station_outlined),
+            title: Text(strings.fuelHeading), subtitle: Text(strings.demoFuelDashboard),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: routeBusy ? null : _openFuelDemo)),
+        if (widget.vehicleToolsBuilder != null)
+          Card(child: ListTile(leading: const Icon(Icons.build_outlined),
+            title: Text(strings.demoVehicleTools), subtitle: Text(strings.demoVehicleToolsDashboard),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: routeBusy ? null : _openVehicleTools)),
+      ]),
+      const SizedBox(height: 16),
       AppSectionHeader(title: strings.workDashboardStats),
       Text(state.stale ? strings.workDashboardStale : strings.workDashboardNotice),
       AdaptiveCards(children: [
         _stat(strings.localDraft, drafts.length, Icons.edit_outlined, locale,
-          state.canOpen ? () => _navigate(3, activityState: WorkState.draft) : null),
+          workEnabled ? () => _navigate(3, activityState: WorkState.draft) : null),
         _stat(strings.localCompleted, completed, Icons.check_circle_outline, locale,
-          state.canOpen ? () => _navigate(3, activityState: WorkState.completedLocally) : null),
-        for (final kind in WorkKind.values)
-          _stat(kindLabel(kind, strings: strings),
-            state.sessions.where((session) => session.kind == kind).length,
-            kindIcon(kind), locale, null),
+          workEnabled ? () => _navigate(3, activityState: WorkState.completedLocally) : null),
       ]),
-      const SizedBox(height: 16),
-      AppSectionHeader(title: strings.startWork),
-      const SizedBox(height: 12),
-      AppActionButton(label: strings.scanDevice, loadingLabel: strings.scanDevice,
-        onPressed: !state.canOpen || _scanActive ? null : _scan, icon: Icons.qr_code_scanner),
-      const SizedBox(height: 12),
-      AdaptiveCards(children: [
+      Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
         for (final kind in WorkKind.values)
-          Card(child: ListTile(leading: Icon(kindIcon(kind)), title: Text(kindLabel(kind, strings: strings)),
-            subtitle: Text(strings.createLocalSession),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: !state.canOpen ? null : () => _start(kind))),
-      ]),
-      const SizedBox(height: 16),
-      if (widget.documentsBuilder != null) ...[
-        AppSectionHeader(title: strings.documentsTitle),
-        Card(child: ListTile(leading: const Icon(Icons.description_outlined),
-          title: Text(strings.documentsTitle), subtitle: Text(strings.documentsDashboard),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: _documentsActive || _scanActive ? null : _openDocuments)),
-        const SizedBox(height: 16),
-      ],
-      if (widget.fuelDemoBuilder != null) ...[
-        AppSectionHeader(title: strings.fuelHeading),
-        Card(child: ListTile(leading: const Icon(Icons.local_gas_station_outlined),
-          title: Text(strings.fuelHeading), subtitle: Text(strings.demoFuelDashboard),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: _fuelDemoActive || _documentsActive || _scanActive ? null : _openFuelDemo)),
-        const SizedBox(height: 16),
-      ],
-      if (widget.vehicleToolsBuilder != null) ...[
-        AppSectionHeader(title: strings.demoVehicleTools),
-        Card(child: ListTile(leading: const Icon(Icons.build_outlined),
-          title: Text(strings.demoVehicleTools), subtitle: Text(strings.demoVehicleToolsDashboard),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: _vehicleToolsActive || _fuelDemoActive || _documentsActive || _scanActive
-            ? null : _openVehicleTools)),
-        const SizedBox(height: 16),
-      ],
-      AppSectionHeader(title: strings.resumeWork),
-      if (drafts.isEmpty) AppEmptyState(title: strings.noDrafts, message: strings.createLocalSession, icon: Icons.inbox_outlined),
-      for (final session in drafts.take(5)) _tile(session, !state.canOpen, strings),
-      if (drafts.length > 5)
-        TextButton(onPressed: state.canOpen ? () => _navigate(3, activityState: WorkState.draft) : null,
-          child: Text(strings.workViewAllDrafts)),
+          ListTile(leading: Icon(kindIcon(kind)), title: Text(kindLabel(kind, strings: strings)),
+            trailing: Text(AppFormats.count(state.sessions.where((session) => session.kind == kind).length, locale))),
+      ]))),
     ]);
   }
 

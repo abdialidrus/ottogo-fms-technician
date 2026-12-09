@@ -354,3 +354,6 @@ Read docs/PLAYABLE_PREVIEW_ROADMAP.md and DOCUMENTS_PRODUCT_SCOPE.md. WorkEditor
 
 ## Checkpoint 060E — draft UX authored
 Read docs/PLAYABLE_PREVIEW_ROADMAP.md. WorkEditor uses same completionIssues and SQLite demo revision CAS; pauses auto writes on save/refresh failure, explicit fresh exact revision check for known failure only, explicit exit on unresolved failure (unsaved changes may be lost). Review pauses autosave, binds edit generation/revision and displays snapshot summary. Dashboard counts local records only and activity state links/sort. No new tests, runtime or codegen. Next UI/UX polish and remaining product functionality; actual API and operational storage/sync still gated.
+
+## Checkpoint 060F — preview UI/UX polish
+Read docs/PLAYABLE_PREVIEW_ROADMAP.md. PreviewPreferencesCubit owned by TechnicianApp only; theme and locale override RoutedApp, no router recreation intended, settings reset at restart. Settings access from shell app bar; dashboard notice scrolls with content, work/resume prioritized, tools grouped, counts compact, inventory refresh on inventory tabs. Assignment history translated with Indonesian fallback for existing standalone fixtures, meter display localized. No API/DB/dependency/test execution. Next close remaining demo feature gaps and source build-readiness review; operational offline/sync and API gates still open.

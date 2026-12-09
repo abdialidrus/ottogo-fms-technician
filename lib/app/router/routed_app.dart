@@ -15,6 +15,7 @@ final class RoutedApp extends StatefulWidget {
     this.darkTheme,
     this.localizedTitle,
     this.themeMode = ThemeMode.system,
+    this.locale,
     super.key,
   });
 
@@ -23,6 +24,7 @@ final class RoutedApp extends StatefulWidget {
   final ThemeData theme;
   final ThemeData? darkTheme;
   final ThemeMode themeMode;
+  final Locale? locale;
   final Widget home;
 
   @override
@@ -52,6 +54,7 @@ final class _RoutedAppState extends State<RoutedApp> {
         : (context) => widget.localizedTitle!(AppLocalizations.of(context)),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
+    locale: widget.locale,
     localeListResolutionCallback: resolveAppLocale,
     theme: widget.theme,
     darkTheme: widget.darkTheme,

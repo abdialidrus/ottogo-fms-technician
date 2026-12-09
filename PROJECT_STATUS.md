@@ -388,3 +388,6 @@ After known local installation completion and exact refreshed revision, optional
 
 ## Checkpoint 060E — draft and work review UX
 Local autosave pauses after known/uncertain save or committed refresh failure; known failure recovery requires exact current revision read, uncertain outcome never retried by editor. Explicit exit warning, last saved UTC, inline completion issues and immutable work summary in confirmation/read-only detail. Dashboard local counts, recent drafts and filtered activity, newest/oldest sort. Existing validation/repository unchanged. NOT TESTED, no new tests. Next application-wide UX and remaining functional backlog.
+
+## Checkpoint 060F — preview appearance and navigation polish
+Session-owned settings Cubit, theme System/Light/Dark and language System/ID/EN, stable RoutedApp/router, explicit temporary settings notice. Dashboard prioritizes work/resume, grouped tools and compact local statistics; selected-tab refresh, guarded work editor entry. Assignment history ID/EN and localized meter number display, constrained fuel selector. No dependency, schema, account or transport changes. NOT TESTED; existing tests retained. Next 060G close remaining demo functional gaps and static build-readiness review, then staged operational integration.

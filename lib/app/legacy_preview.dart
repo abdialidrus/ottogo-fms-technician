@@ -33,6 +33,7 @@ import '../features/device_assignment/data/demo_vehicle_operations.dart';
 import '../features/fuel_calibration/data/demo_fuel_snapshot.dart';
 import '../domain/vehicle.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../presentation/adaptive_layout.dart';
 
 import 'config/bootstrap_policy.dart';
 
@@ -141,13 +142,14 @@ class _DemoFuelSelection extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     return Scaffold(appBar: AppBar(title: Text(strings.demoPageTitle(strings.fuelHeading))),
-      body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
+      body: SafeArea(child: AdaptiveContent(maxWidth: TechnicianLayout.formMaxWidth,
+        child: ListView(padding: const EdgeInsets.all(16), children: [
         Text(strings.demoSelectFuelVehicle),
         for (final vehicle in catalog.vehicles)
           Card(child: ListTile(title: Text(vehicle.plateNumber ?? vehicle.id),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (context) => builder(context, vehicle))))),
-      ])));
+      ]))));
   }
 }

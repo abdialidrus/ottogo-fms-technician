@@ -4,6 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../domain/device_assignment.dart';
 import '../../../domain/vehicle.dart';
 import '../../../l10n/app_formats.dart';
+import '../../../l10n/field_labels.dart';
+import '../../../core/design_system/components/app_message.dart';
+import '../../../core/design_system/theme/app_semantic_colors.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../presentation/adaptive_layout.dart';
 import '../../../presentation/assignment_history_view.dart';
@@ -40,7 +43,8 @@ class _VehicleOperationsBody extends StatelessWidget {
   String _meterLabel(AppLocalizations s, MeterKind kind) =>
       kind == MeterKind.hourMeter ? s.demoHourmeter : s.demoOdometer;
 
-  String _value(double? value, String unit) => value == null ? '—' : '$value $unit';
+  String _value(BuildContext context, double? value, String unit) => value == null ? '—'
+    : '${measurementLabel(value, Localizations.localeOf(context).languageCode)} $unit';
 
   Future<void> _recordAssignment(BuildContext context, Vehicle vehicle,
       AssignmentKind kind) async {
@@ -78,7 +82,8 @@ class _VehicleOperationsBody extends StatelessWidget {
       appBar: AppBar(title: Text(s.demoPageTitle(s.demoVehicleTools))),
       body: SafeArea(child: AdaptiveContent(child: ListView(
         padding: const EdgeInsets.all(16), children: [
-          Text(s.demoVehicleToolsNotice),
+          AppMessage(message: s.demoVehicleToolsNotice,
+            tone: AppTone.info, icon: Icons.science_outlined),
           const SizedBox(height: 16),
           InputDecorator(
             decoration: InputDecoration(labelText: s.vehicleDetail, border: const OutlineInputBorder()),
@@ -93,11 +98,11 @@ class _VehicleOperationsBody extends StatelessWidget {
           Text(s.meterHeading, style: Theme.of(context).textTheme.titleLarge),
           AdaptiveCards(children: [
             Card(child: ListTile(title: Text(s.demoHourmeter),
-              subtitle: Text(_value(vehicle.meter.hourMeter, 'h')),
+              subtitle: Text(_value(context, vehicle.meter.hourMeter, 'h')),
               trailing: const Icon(Icons.edit_outlined),
               onTap: enabled ? () => _recordMeter(context, vehicle, MeterKind.hourMeter) : null)),
             Card(child: ListTile(title: Text(s.demoOdometer),
-              subtitle: Text(_value(vehicle.meter.currentOdometerKm, 'km')),
+              subtitle: Text(_value(context, vehicle.meter.currentOdometerKm, 'km')),
               trailing: const Icon(Icons.edit_outlined),
               onTap: enabled ? () => _recordMeter(context, vehicle, MeterKind.odometer) : null)),
           ]),
@@ -155,9 +160,9 @@ class _VehicleOperationsBody extends StatelessWidget {
                 DemoMeterNote(:final intent) => Column(crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(_meterLabel(s, intent.observation.kind), style: Theme.of(context).textTheme.titleMedium),
-                    Text('${s.demoBaseline}: ${_value(intent.observation.previousValue, intent.observation.kind == MeterKind.hourMeter ? 'h' : 'km')}'),
-                    Text('${s.demoMeasurement}: ${_value(intent.observation.value, intent.observation.kind == MeterKind.hourMeter ? 'h' : 'km')}'),
-                    Text('${s.demoDifference}: ${_value(intent.observation.difference, intent.observation.kind == MeterKind.hourMeter ? 'h' : 'km')}'),
+                    Text('${s.demoBaseline}: ${_value(context, intent.observation.previousValue, intent.observation.kind == MeterKind.hourMeter ? 'h' : 'km')}'),
+                    Text('${s.demoMeasurement}: ${_value(context, intent.observation.value, intent.observation.kind == MeterKind.hourMeter ? 'h' : 'km')}'),
+                    Text('${s.demoDifference}: ${_value(context, intent.observation.difference, intent.observation.kind == MeterKind.hourMeter ? 'h' : 'km')}'),
                     Text(AppFormats.dateTime(intent.observation.measuredAt.toLocal(), Localizations.localeOf(context))),
                   ]),
               },

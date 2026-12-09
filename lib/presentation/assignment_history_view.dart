@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../domain/device_assignment.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/app_localizations_id.dart';
 import 'adaptive_layout.dart';
 
 /// Pure presentation; only supply an authorized, validated history.
@@ -19,40 +21,42 @@ class AssignmentHistoryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = Localizations.of<AppLocalizations>(context, AppLocalizations) ??
+      AppLocalizationsId(); // Compatibility for standalone legacy widget fixtures.
     final records = history?.records ?? const <DeviceAssignmentRecord>[];
     return AdaptiveContent(child: ListView(padding: const EdgeInsets.all(16), children: [
-      Text('Riwayat pemasangan GPS', style: Theme.of(context).textTheme.headlineSmall),
+      Text(strings.demoAssignmentHistory, style: Theme.of(context).textTheme.headlineSmall),
       if (onRefresh != null) Align(alignment: Alignment.centerLeft,
         child: OutlinedButton.icon(onPressed: loading ? null : onRefresh,
-          icon: const Icon(Icons.refresh), label: const Text('Muat ulang'))),
+          icon: const Icon(Icons.refresh), label: Text(strings.refresh))),
       if (loading) const LinearProgressIndicator(),
-      if (error) const Text('Riwayat tidak dapat diperbarui. Periksa koneksi dan akses.'),
+      if (error) Text(strings.assignmentHistoryError),
       if (history != null) ...[
-        Text('Diambil: ${_date(context,history!.fetchedAt)} (waktu perangkat)'),
-        const Text('Kelengkapan riwayat belum terverifikasi. Data ini bukan bukti kondisi GPS saat ini.'),
-        if (records.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 24),
-          child: Text('Tidak ada record dalam respons.')),
+        Text(strings.assignmentHistoryFetched(_date(context, history!.fetchedAt))),
+        Text(strings.assignmentHistoryCoverage),
+        if (records.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Text(strings.assignmentHistoryEmpty)),
         for (final record in records) Padding(padding: const EdgeInsets.only(top: 12),
           child: Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(record.deviceModel ?? 'Model tidak tersedia',
+              Text(record.deviceModel ?? strings.assignmentHistoryModelMissing,
                 style: Theme.of(context).textTheme.titleMedium),
-              Text(record.deviceExternalId ?? 'External ID tidak tersedia'),
+              Text(record.deviceExternalId ?? strings.assignmentHistoryExternalMissing),
               const SizedBox(height: 8),
-              Text(record.inconsistentPeriod ? 'Periode perlu diperiksa' :
-                record.active ? 'Relasi aktif pada riwayat' : 'Relasi tidak aktif pada riwayat'),
+              Text(record.inconsistentPeriod ? strings.assignmentHistoryPeriodReview :
+                record.active ? strings.assignmentHistoryRelationActive : strings.assignmentHistoryRelationInactive),
               const SizedBox(height: 12),
               AdaptiveCards(children: [
-                _Field(label:'Waktu pemasangan', value:_date(context,record.assignedAt)),
-                _Field(label:'Waktu pelepasan', value:record.unassignedAt == null ?
-                  'Tidak tercatat' : _date(context,record.unassignedAt!)),
-                _Field(label:'Status master GPS', value:record.deviceActive ? 'Aktif' : 'Tidak aktif'),
-                _Field(label:'Protokol', value:record.deviceProtocol ?? 'Tidak tersedia'),
+                _Field(label: strings.assignmentHistoryAssigned, value:_date(context,record.assignedAt)),
+                _Field(label: strings.assignmentHistoryUnassigned, value:record.unassignedAt == null ?
+                  strings.assignmentHistoryNotRecorded : _date(context,record.unassignedAt!)),
+                _Field(label: strings.assignmentHistoryMasterStatus, value: record.deviceActive ? strings.assignmentHistoryActive : strings.assignmentHistoryInactive),
+                _Field(label: strings.assignmentHistoryProtocol, value: record.deviceProtocol ?? strings.assignmentHistoryUnavailable),
               ]),
             ],
           )))),
       ] else if (!loading && !error)
-        const Text('Belum ada riwayat terverifikasi untuk ditampilkan.'),
+        Text(strings.assignmentHistoryNoSnapshot),
     ]));
   }
 }
