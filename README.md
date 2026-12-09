@@ -135,3 +135,5 @@ Checkpoint 060B: dashboard Vehicle Tools preview supports two fabricated vehicle
 Checkpoint 060C: demo inventory, vehicle tools and fuel calibration share two sample vehicle identities. Vehicle detail links to pinned tools, per-unit fuel editor and prefilled work sessions; dashboard offers fuel vehicle selection. Existing demo inventory preserved. No actual backend, runtime verification or new tests.
 
 Checkpoint 060D: optional existing BAST review after known local installation completion or from completed activity detail. Explicit document selection carries work/document revision context for the in-memory review; does not alter documents or persist a link. Signature and timed review gates retained. NOT TESTED.
+
+Checkpoint 060E: draft autosave failure handling and exact local revision recovery, completion summary and inline validation, local dashboard statistics and activity sort/filter shortcuts. NOT TESTED; no new automated test sources.

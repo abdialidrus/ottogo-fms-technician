@@ -6,6 +6,8 @@ import '../core/domain/result/result.dart';
 import '../features/work_sessions/domain/demo_work_repository.dart';
 import '../features/work_sessions/presentation/bloc/demo_work_bloc.dart';
 import '../features/work_sessions/presentation/work_failure_message.dart';
+import '../features/work_sessions/presentation/work_review_summary.dart';
+import '../l10n/app_formats.dart';
 import '../domain/work_session.dart';
 import '../features/work_sessions/presentation/work_kind_presentation.dart';
 import 'inventory_screen.dart';
@@ -42,7 +44,11 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
   bool _writing = false, _closing = false, _allowPop = false;
   Failure? _saveError;
   bool _uncertainSave = false;
-  bool _confirming = false;
+  Failure? _refreshFailure;
+  bool _confirming = false, _recovering = false;
+  bool _showIssues = false, _manualSaveRequired = false;
+  late DateTime? _lastSavedAt;
+  bool get _saveBlocked => _uncertainSave || _saveError != null || _refreshFailure != null;
   bool get _dirty => _editGeneration != _savedGeneration;
   bool get _readOnly => widget.initial.state == WorkState.completedLocally;
   List<TextEditingController> get _controllers => [_unit, _device, _notes, _capacity,
@@ -70,6 +76,7 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
     _vehicleReference = s.vehicleReference;
     _deviceReference = s.deviceReference;
     _revision = s.revision;
+    _lastSavedAt = s.revision > 0 ? s.updatedAt : null;
     for (final c in _controllers) { c.addListener(_changed); }
     WidgetsBinding.instance.addObserver(this);
     if (!_readOnly && s.revision == 0) {
@@ -90,7 +97,8 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
 
   void _schedule() {
     _timer?.cancel();
-    if (_closing || _readOnly || !_dirty) return;
+    if (_closing || _readOnly || !_dirty || _writing || _confirming ||
+        _recovering || _saveBlocked || _manualSaveRequired) return;
     _timer = Timer(const Duration(milliseconds: 650), () => unawaited(_persist()));
   }
 
@@ -98,7 +106,9 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
       _timer?.cancel();
-      if (_dirty && !_writing && !_closing) unawaited(_persist());
+      if (_dirty && !_writing && !_closing && !_confirming && !_recovering && !_saveBlocked && !_manualSaveRequired) {
+        unawaited(_persist());
+      }
     }
   }
 
@@ -144,16 +154,19 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
       checkedItems: _checked, structured: true);
   }
 
-  Future<bool> _persist({bool complete = false, bool close = false}) async {
-    if (_writing || _readOnly || !mounted) return false;
-    final snapshot = _snapshot();
+  Future<bool> _persist({bool complete = false, bool close = false, WorkSession? reviewed}) async {
+    if (_writing || _readOnly || !mounted || _saveBlocked || _recovering) return false;
+    final snapshot = reviewed ?? _snapshot();
     if (complete) {
       final errors = completionIssues(snapshot);
-      if (errors.isNotEmpty) { _message(errors.map((issue) => completionIssueLabel(issue, AppLocalizations.of(context))).join('\n')); return false; }
+      if (errors.isNotEmpty) {
+        setState(() => _showIssues = true);
+        return false;
+      }
     }
     _timer?.cancel();
     final generation = _editGeneration;
-    setState(() { _writing = true; _closing = close; _saveError = null; _uncertainSave = false; });
+    setState(() { _writing = true; _closing = close; });
     final bloc = context.read<DemoWorkBloc>();
     final Result<LocalWorkReceipt> result;
     try {
@@ -166,7 +179,7 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
           _uncertainSave = true;
         });
       }
-      rethrow;
+      return false;
     }
     final ok = result is Ok<LocalWorkReceipt>;
     if (!mounted) return ok;
@@ -177,6 +190,9 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
         case Ok<LocalWorkReceipt>(:final value):
           _revision = value.revision;
           _savedGeneration = generation;
+          _lastSavedAt = snapshot.updatedAt;
+          _refreshFailure = value.refreshFailure;
+          _manualSaveRequired = false;
           if (close) _allowPop = true;
         case Err<LocalWorkReceipt>(:final failure):
           _saveError = failure;
@@ -187,15 +203,55 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
         widget.onCompleted?.call(result.value);
       }
       Navigator.of(context).pop();
-    } else if (ok && _dirty) {
+    } else if (ok && _dirty && !_saveBlocked) {
       _schedule();
     }
     return ok;
   }
 
+  /// A known failure requires a fresh local read of the exact draft revision.
+  /// An uncertain write is never retried by this editor.
+  Future<void> _recover() async {
+    if (_writing || _closing || _confirming || _recovering || _uncertainSave || !_saveBlocked) return;
+    setState(() => _recovering = true);
+    final bloc = context.read<DemoWorkBloc>();
+    try {
+      final result = await bloc.refresh();
+      if (!mounted || result is! Ok<void> || !bloc.state.canOpen) return;
+      final records = bloc.state.sessions.where((s) => s.id == widget.initial.id).toList();
+      final exact = _revision == 0 ? records.isEmpty : records.length == 1 &&
+        records.single.state == WorkState.draft && records.single.revision == _revision;
+      if (!exact) {
+        _message(AppLocalizations.of(context).workRecoveryMismatch);
+        return;
+      }
+      setState(() { _saveError = null; _refreshFailure = null; _manualSaveRequired = true; });
+      _message(AppLocalizations.of(context).workRecoveryReady);
+    } on Object {
+      // Do not clear the original failure on an unsuccessful read.
+    } finally {
+      if (mounted) setState(() => _recovering = false);
+    }
+  }
+
   Future<void> _leave() async {
-    if (_writing || _closing || _allowPop || _confirming) return;
-    if (_dirty || _saveError != null || _uncertainSave) await _persist(close: true);
+    if (_writing || _closing || _allowPop || _confirming || _recovering) return;
+    if (_saveBlocked || _manualSaveRequired) {
+      final strings = AppLocalizations.of(context);
+      setState(() => _confirming = true);
+      try {
+        final accepted = await showAppConfirmationDialog(context: context,
+          title: strings.workExitReview, message: strings.workExitReviewNotice,
+          cancelLabel: strings.cancel, confirmLabel: strings.workExitReview);
+        if (!mounted || !accepted) return;
+        setState(() => _allowPop = true);
+        Navigator.of(context).pop();
+      } finally {
+        if (mounted) setState(() => _confirming = false);
+      }
+      return;
+    }
+    if (_dirty) await _persist(close: true);
   }
 
   Future<void> _pick(InventoryKind kind, TextEditingController target) async {
@@ -229,24 +285,42 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
     child: AppSectionHeader(title: label));
 
   Future<void> _confirmCompletion() async {
-    if (_confirming || _writing || _closing || _readOnly) return;
+    if (_confirming || _writing || _closing || _readOnly || _recovering || _saveBlocked) return;
     final strings = AppLocalizations.of(context);
+    final snapshot = _snapshot();
+    final issues = completionIssues(snapshot);
+    setState(() => _showIssues = true);
+    if (issues.isNotEmpty) return;
     final generation = _editGeneration;
-    _confirming = true;
+    final revision = _revision;
+    _timer?.cancel();
+    setState(() => _confirming = true);
     try {
-      final accepted = await showAppConfirmationDialog(
-        context: context, title: strings.workConfirmComplete,
-        message: strings.workConfirmBody, cancelLabel: strings.cancel,
-        confirmLabel: strings.workComplete,
-      );
+      final accepted = await showDialog<bool>(context: context, builder: (dialogContext) =>
+        AlertDialog(scrollable: true, title: Text(strings.workConfirmComplete),
+          content: Column(mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(strings.workConfirmBody),
+              const SizedBox(height: 12),
+              WorkReviewSummary(session: snapshot),
+            ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(strings.cancel)),
+            FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(strings.workComplete)),
+          ])) == true;
       if (!mounted || !accepted || _allowPop || _closing || _writing) return;
-      if (generation != _editGeneration) {
+      if (generation != _editGeneration || revision != _revision || _saveBlocked) {
         _message(AppLocalizations.of(context).workChangedReview);
         return;
       }
-      await _persist(complete: true, close: true);
+      await _persist(complete: true, close: true, reviewed: snapshot);
     } finally {
-      _confirming = false;
+      if (mounted) {
+        setState(() => _confirming = false);
+        if (!_allowPop) _schedule();
+      }
     }
   }
 
@@ -254,8 +328,9 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     final language = Localizations.localeOf(context).languageCode;
+    final issues = _readOnly ? const <WorkCompletionIssue>[] : completionIssues(_snapshot());
     return PopScope<void>(
-    canPop: _allowPop || (!_dirty && !_writing && _saveError == null && !_uncertainSave),
+    canPop: _allowPop || (!_dirty && !_writing && !_saveBlocked && !_confirming && !_recovering && !_manualSaveRequired),
     onPopInvokedWithResult: (didPop, _) { if (!didPop) unawaited(_leave()); },
     child: Scaffold(
       appBar: AppBar(title: Text(kindLabel(widget.initial.kind, strings: strings))),
@@ -263,9 +338,26 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
         child: ListView(padding: const EdgeInsets.all(16), children: [
         Text(_readOnly ? strings.localCompleted : _writing ? strings.workSaving :
           _dirty ? strings.workUnsaved : _revision == 0 ? strings.workNewDraft : strings.workSavedDraft),
-        if (_saveError != null || _uncertainSave) AppMessage(
-          message: _uncertainSave ? strings.workUncertainSave : workFailureMessage(_saveError!, strings: strings),
-          tone: AppTone.warning, icon: Icons.warning_amber, announce: true),
+        if (_lastSavedAt case final saved?)
+          Text(strings.updatedUtc(AppFormats.dateTime(saved.toUtc(), Localizations.localeOf(context)))),
+        if (_saveBlocked) ...[
+          AppMessage(message: _uncertainSave ? strings.workUncertainSave
+            : _refreshFailure != null ? strings.workFailureCommitted
+            : workFailureMessage(_saveError!, strings: strings),
+            tone: AppTone.warning, icon: Icons.warning_amber, announce: true),
+          Text(strings.workAutosavePaused),
+          if (!_uncertainSave)
+            OutlinedButton.icon(onPressed: _recovering ? null : _recover,
+              icon: const Icon(Icons.refresh), label: Text(strings.workCheckSavedRevision)),
+          TextButton(onPressed: _recovering ? null : _leave, child: Text(strings.workExitReview)),
+        ],
+        if (_recovering) const LinearProgressIndicator(),
+        if (_manualSaveRequired && !_saveBlocked)
+          Text(strings.workRecoveryReady),
+        if (_readOnly)
+          Card(child: ExpansionTile(title: Text(strings.workReviewSummary),
+            childrenPadding: const EdgeInsets.all(12),
+            children: [WorkReviewSummary(session: widget.initial)])),
         const SizedBox(height: 16),
         _section(strings.workIdentification),
         _field(_unit, strings.vehicleIdentity),
@@ -337,10 +429,19 @@ class _WorkEditorState extends State<WorkEditor> with WidgetsBindingObserver {
         ],
         if (!_readOnly) ...[
           const SizedBox(height: 16),
-          OutlinedButton(onPressed: _writing ? null : () => _persist(close: true),
-            child: Text(strings.workSaveClose)),
+          if (issues.isNotEmpty)
+            TextButton(onPressed: () => setState(() => _showIssues = !_showIssues),
+              child: Text(strings.workReviewIssues)),
+          if (_showIssues && issues.isNotEmpty)
+            for (final issue in issues)
+              Padding(padding: const EdgeInsets.only(bottom: 6),
+                child: Text('• ${completionIssueLabel(issue, strings)}',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error))),
+          OutlinedButton(onPressed: _writing || _saveBlocked || _recovering || _confirming
+            ? null : () => _persist(close: true), child: Text(strings.workSaveClose)),
           AppActionButton(label: strings.workComplete, loadingLabel: strings.workSaving,
-            loading: _writing, onPressed: _confirmCompletion),
+            loading: _writing, onPressed: _saveBlocked || _recovering || _confirming
+              ? null : _confirmCompletion),
           if (_writing) const LinearProgressIndicator(),
         ],
       ]))),

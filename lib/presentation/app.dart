@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import '../app/router/routed_app.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../l10n/app_formats.dart';
 import '../l10n/locked_reason.dart';
 import '../core/design_system/components/app_action_button.dart';
 import '../core/design_system/components/app_message.dart';
@@ -89,6 +90,18 @@ class TechnicianShell extends StatefulWidget {
 
 class _TechnicianShellState extends State<TechnicianShell> {
   int tab = 0;
+  WorkState? _activityState;
+  int _activityEpoch = 0;
+
+  void _navigate(int value, {WorkState? activityState}) {
+    setState(() {
+      if (value == 3 && (tab != 3 || activityState != _activityState)) {
+        _activityState = activityState;
+        _activityEpoch++;
+      }
+      tab = value;
+    });
+  }
   bool _scanActive = false;
   bool _documentsActive = false;
   bool _fuelDemoActive = false;
@@ -261,7 +274,8 @@ class _TechnicianShellState extends State<TechnicianShell> {
           1 => InventoryScreen(kind: InventoryKind.vehicle,
             vehicleActionsBuilder: widget.vehicleActionsBuilder, onStartWork: _startInventoryWork),
           2 => const InventoryScreen(kind: InventoryKind.device),
-          3 => ActivityScreen(sessions: state.sessions, busy: !state.canOpen, onOpen: _open),
+          3 => ActivityScreen(key: ValueKey(_activityEpoch), sessions: state.sessions,
+            busy: !state.canOpen, onOpen: _open, initialState: _activityState),
           _ => SyncCenter(operations: state.pending, sessions: state.sessions, onOpen: _open, busy: !state.canOpen, stale: state.stale),
         };
       return Scaffold(
@@ -272,7 +286,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
           // Keep the content subtree in the same slot across width changes.
           rail ? NavigationRail(
             selectedIndex: tab, labelType: NavigationRailLabelType.all,
-            onDestinationSelected: (value) => setState(() => tab = value),
+            onDestinationSelected: (value) => _navigate(value),
             destinations: [for (var i = 0; i < labels.length; i++)
               NavigationRailDestination(icon: Icon(icons[i]), label: Text(labels[i]))],
           ) : const SizedBox.shrink(),
@@ -296,7 +310,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
           labelBehavior: textScale > 1.5 ? NavigationDestinationLabelBehavior.alwaysHide :
             constraints.maxWidth < 360 ? NavigationDestinationLabelBehavior.onlyShowSelected :
               NavigationDestinationLabelBehavior.alwaysShow,
-          onDestinationSelected: (value) => setState(() => tab = value),
+          onDestinationSelected: (value) => _navigate(value),
           destinations: [for (var i = 0; i < labels.length; i++)
             NavigationDestination(icon: Icon(icons[i]), label: labels[i])]),
       );
@@ -305,8 +319,27 @@ class _TechnicianShellState extends State<TechnicianShell> {
 
   Widget _home(DemoWorkState state) {
     final strings = AppLocalizations.of(context);
-    final drafts = state.sessions.where((s) => s.state == WorkState.draft);
+    final locale = Localizations.localeOf(context);
+    final drafts = state.sessions.where((s) => s.state == WorkState.draft).toList()
+      ..sort((a, b) {
+        final order = b.updatedAt.compareTo(a.updatedAt);
+        return order != 0 ? order : a.id.compareTo(b.id);
+      });
+    final completed = state.sessions.where((s) => s.state == WorkState.completedLocally).length;
     return ListView(padding: const EdgeInsets.all(16), children: [
+      AppSectionHeader(title: strings.workDashboardStats),
+      Text(state.stale ? strings.workDashboardStale : strings.workDashboardNotice),
+      AdaptiveCards(children: [
+        _stat(strings.localDraft, drafts.length, Icons.edit_outlined, locale,
+          state.canOpen ? () => _navigate(3, activityState: WorkState.draft) : null),
+        _stat(strings.localCompleted, completed, Icons.check_circle_outline, locale,
+          state.canOpen ? () => _navigate(3, activityState: WorkState.completedLocally) : null),
+        for (final kind in WorkKind.values)
+          _stat(kindLabel(kind, strings: strings),
+            state.sessions.where((session) => session.kind == kind).length,
+            kindIcon(kind), locale, null),
+      ]),
+      const SizedBox(height: 16),
       AppSectionHeader(title: strings.startWork),
       const SizedBox(height: 12),
       AppActionButton(label: strings.scanDevice, loadingLabel: strings.scanDevice,
@@ -348,13 +381,21 @@ class _TechnicianShellState extends State<TechnicianShell> {
       AppSectionHeader(title: strings.resumeWork),
       if (drafts.isEmpty) AppEmptyState(title: strings.noDrafts, message: strings.createLocalSession, icon: Icons.inbox_outlined),
       for (final session in drafts.take(5)) _tile(session, !state.canOpen, strings),
+      if (drafts.length > 5)
+        TextButton(onPressed: state.canOpen ? () => _navigate(3, activityState: WorkState.draft) : null,
+          child: Text(strings.workViewAllDrafts)),
     ]);
   }
+
+  Widget _stat(String label, int value, IconData icon, Locale locale, VoidCallback? onTap) =>
+    Card(child: ListTile(leading: Icon(icon), title: Text(AppFormats.count(value, locale)),
+      subtitle: Text(label), trailing: onTap == null ? null : const Icon(Icons.chevron_right),
+      onTap: onTap));
 
   Widget _tile(WorkSession session, bool busy, AppLocalizations strings) => Card(child: ListTile(
     leading: Icon(kindIcon(session.kind)),
     title: Text(strings.workTileTitle(kindLabel(session.kind, strings: strings), session.unit.isEmpty ? strings.noUnit : session.unit)),
-    subtitle: Text(session.state == WorkState.draft ? strings.localDraft : strings.localCompleted),
+    subtitle: Text('${session.state == WorkState.draft ? strings.localDraft : strings.localCompleted}\n${strings.updatedUtc(AppFormats.dateTime(session.updatedAt.toUtc(), Localizations.localeOf(context)))}'),
     trailing: const Icon(Icons.chevron_right),
     onTap: busy ? null : () => _open(session),
   ));

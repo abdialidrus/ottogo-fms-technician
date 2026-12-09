@@ -8,7 +8,8 @@ import '../domain/work_session.dart';
 import '../features/work_sessions/presentation/work_kind_presentation.dart';
 
 class ActivityScreen extends StatefulWidget {
-  const ActivityScreen({super.key, required this.sessions, required this.busy, required this.onOpen});
+  const ActivityScreen({super.key, required this.sessions, required this.busy, required this.onOpen, this.initialState});
+  final WorkState? initialState;
   final List<WorkSession> sessions;
   final bool busy;
   final Future<void> Function(WorkSession) onOpen;
@@ -21,6 +22,13 @@ class _ActivityScreenState extends State<ActivityScreen> {
   final _search = TextEditingController();
   WorkKind? _kind;
   WorkState? _state;
+  bool _newestFirst = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _state = widget.initialState;
+  }
 
   @override
   void dispose() { _search.dispose(); super.dispose(); }
@@ -36,7 +44,11 @@ class _ActivityScreenState extends State<ActivityScreen> {
       (query.isEmpty || s.unit.toLowerCase().contains(query) ||
         s.device.toLowerCase().contains(query) ||
         (s.vehicleReference?.site.toLowerCase().contains(query) ?? false) ||
-        (s.deviceReference?.site.toLowerCase().contains(query) ?? false))).toList();
+        (s.deviceReference?.site.toLowerCase().contains(query) ?? false))).toList()
+      ..sort((a, b) {
+        final order = a.updatedAt.compareTo(b.updatedAt);
+        return order == 0 ? a.id.compareTo(b.id) : _newestFirst ? -order : order;
+      });
     return ListView.builder(padding: const EdgeInsets.all(16), itemCount: records.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -44,20 +56,24 @@ class _ActivityScreenState extends State<ActivityScreen> {
             TextField(controller: _search, onChanged: (_) => setState(() {}),
               decoration: InputDecoration(labelText: strings.activitySearch, prefixIcon: const Icon(Icons.search))),
             const SizedBox(height: 12),
-            DropdownButtonFormField<WorkKind>(key: ValueKey(_kind), initialValue: _kind,
+            DropdownButtonFormField<WorkKind>(key: ValueKey((WorkKind, _kind)), initialValue: _kind,
               isExpanded: true, itemHeight: null, hint: Text(strings.allWorkKinds),
               decoration: InputDecoration(labelText: strings.workKind),
               items: WorkKind.values.map((k) => DropdownMenuItem(value: k, child: Text(kindLabel(k, strings: strings)))).toList(),
               onChanged: (v) => setState(() => _kind = v)),
             const SizedBox(height: 12),
-            DropdownButtonFormField<WorkState>(key: ValueKey(_state), initialValue: _state,
+            DropdownButtonFormField<WorkState>(key: ValueKey((WorkState, _state)), initialValue: _state,
               isExpanded: true, itemHeight: null, hint: Text(strings.allLocalStates),
               decoration: InputDecoration(labelText: strings.workStatus),
               items: [
                 DropdownMenuItem(value: WorkState.draft, child: Text(strings.draft)),
                 DropdownMenuItem(value: WorkState.completedLocally, child: Text(strings.completedLocally)),
               ], onChanged: (v) => setState(() => _state = v)),
-            TextButton(onPressed: () => setState(() { _search.clear(); _kind = null; _state = null; }),
+            Align(alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(icon: const Icon(Icons.sort),
+                onPressed: () => setState(() => _newestFirst = !_newestFirst),
+                label: Text(_newestFirst ? strings.workNewestFirst : strings.workOldestFirst))),
+            TextButton(onPressed: () => setState(() { _search.clear(); _kind = null; _state = null; _newestFirst = true; }),
               child: Text(strings.resetFilter)),
             Text(strings.activityCount(AppFormats.count(records.length, locale))),
             if (records.isEmpty) AppEmptyState(title: widget.sessions.isEmpty ? strings.activityEmpty : strings.noMatchingResults,

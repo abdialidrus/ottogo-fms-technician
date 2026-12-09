@@ -385,3 +385,6 @@ Shared fabricated catalog for inventory seeds, vehicle tools, GPS history and pe
 
 ## Checkpoint 060D — installation to existing BAST review
 After known local installation completion and exact refreshed revision, optional existing BAST navigation; completed activity detail can reopen. Explicit document selection binds immutable work context and exact BAST detail/revision in route-local handover draft; preserves context through draft transitions and timed intent. No auto matching, copied fields, auto acknowledgement, durable association, backend mutation or FINAL change. No new tests or execution. Next draft/workflow UX and remaining demo polish.
+
+## Checkpoint 060E — draft and work review UX
+Local autosave pauses after known/uncertain save or committed refresh failure; known failure recovery requires exact current revision read, uncertain outcome never retried by editor. Explicit exit warning, last saved UTC, inline completion issues and immutable work summary in confirmation/read-only detail. Dashboard local counts, recent drafts and filtered activity, newest/oldest sort. Existing validation/repository unchanged. NOT TESTED, no new tests. Next application-wide UX and remaining functional backlog.
