@@ -376,3 +376,6 @@ Separate scoped identity/terminal anchor and source observations, eight closed t
 
 ## Checkpoint 060A — feature-first acceleration
 User prioritizes playable app and minimal new testing. M10.8C–H paused; existing B candidate retained. Connected fuel point editor/Cubit to explicit debug demo dashboard with fixed sample data and temporary route-local changes. See docs/PLAYABLE_PREVIEW_ROADMAP.md. No new test sources, no tests/build/codegen performed. Next local launch and visible demo features; all operational gates open.
+
+## Checkpoint 060B — demo vehicle tools
+User defers manual testing until feature completion. Dashboard now opens two sample vehicles, GPS history, attach/detach/replacement and odometer-sync intent review, HM/KM measurement and baseline comparison. Reused existing typed use cases, temporary Cubit notes only; no real mutations or persistence. All NOT TESTED. Next feature-first navigation/workflow integration; P0 local run deferred, operational gates unchanged.

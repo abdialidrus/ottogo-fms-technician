@@ -56,21 +56,23 @@ class LockedApp extends StatelessWidget {
 }
 
 class TechnicianApp extends StatelessWidget {
-  const TechnicianApp({super.key, this.documentsBuilder, this.fuelDemoBuilder});
+  const TechnicianApp({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder});
   final WidgetBuilder? documentsBuilder;
   final WidgetBuilder? fuelDemoBuilder;
+  final WidgetBuilder? vehicleToolsBuilder;
   @override
   Widget build(BuildContext context) => RoutedApp(
     title: 'FMS Technician', localizedTitle: (strings) => strings.appTitle,
     theme: AppTheme.light, darkTheme: AppTheme.dark,
-    home: TechnicianShell(documentsBuilder: documentsBuilder, fuelDemoBuilder: fuelDemoBuilder),
+    home: TechnicianShell(documentsBuilder: documentsBuilder, fuelDemoBuilder: fuelDemoBuilder, vehicleToolsBuilder: vehicleToolsBuilder),
   );
 }
 
 class TechnicianShell extends StatefulWidget {
-  const TechnicianShell({super.key, this.documentsBuilder, this.fuelDemoBuilder});
+  const TechnicianShell({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder});
   final WidgetBuilder? documentsBuilder;
   final WidgetBuilder? fuelDemoBuilder;
+  final WidgetBuilder? vehicleToolsBuilder;
   @override
   State<TechnicianShell> createState() => _TechnicianShellState();
 }
@@ -80,10 +82,22 @@ class _TechnicianShellState extends State<TechnicianShell> {
   bool _scanActive = false;
   bool _documentsActive = false;
   bool _fuelDemoActive = false;
+  bool _vehicleToolsActive = false;
+
+  Future<void> _openVehicleTools() async {
+    final builder = widget.vehicleToolsBuilder;
+    if (builder == null || _vehicleToolsActive || _fuelDemoActive || _documentsActive || _scanActive) return;
+    setState(() => _vehicleToolsActive = true);
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
+    } finally {
+      if (mounted) setState(() => _vehicleToolsActive = false);
+    }
+  }
 
   Future<void> _openFuelDemo() async {
     final builder = widget.fuelDemoBuilder;
-    if (builder == null || _fuelDemoActive || _documentsActive || _scanActive) return;
+    if (builder == null || _vehicleToolsActive || _fuelDemoActive || _documentsActive || _scanActive) return;
     setState(() => _fuelDemoActive = true);
     try {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
@@ -94,7 +108,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
 
   Future<void> _openDocuments() async {
     final builder = widget.documentsBuilder;
-    if (builder == null || _documentsActive || _scanActive || _fuelDemoActive) return;
+    if (builder == null || _vehicleToolsActive || _documentsActive || _scanActive || _fuelDemoActive) return;
     setState(() => _documentsActive = true);
     try {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
@@ -116,7 +130,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
   }
 
   Future<void> _scan() async {
-    if (_scanActive || _documentsActive || _fuelDemoActive || !context.read<DemoWorkBloc>().state.canOpen) return;
+    if (_scanActive || _documentsActive || _fuelDemoActive || _vehicleToolsActive || !context.read<DemoWorkBloc>().state.canOpen) return;
     setState(() => _scanActive = true);
     try {
       final value = await Navigator.of(context).push<String>(
@@ -240,6 +254,15 @@ class _TechnicianShellState extends State<TechnicianShell> {
           title: Text(strings.fuelHeading), subtitle: Text(strings.demoFuelDashboard),
           trailing: const Icon(Icons.chevron_right),
           onTap: _fuelDemoActive || _documentsActive || _scanActive ? null : _openFuelDemo)),
+        const SizedBox(height: 16),
+      ],
+      if (widget.vehicleToolsBuilder != null) ...[
+        AppSectionHeader(title: strings.demoVehicleTools),
+        Card(child: ListTile(leading: const Icon(Icons.build_outlined),
+          title: Text(strings.demoVehicleTools), subtitle: Text(strings.demoVehicleToolsDashboard),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _vehicleToolsActive || _fuelDemoActive || _documentsActive || _scanActive
+            ? null : _openVehicleTools)),
         const SizedBox(height: 16),
       ],
       AppSectionHeader(title: strings.resumeWork),

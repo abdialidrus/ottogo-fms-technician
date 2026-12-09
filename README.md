@@ -129,3 +129,5 @@ Checkpoint 050 (DOC-03B): synthetic PDF generation/viewer, route-memory cache an
 Checkpoint 051 (DOC-04A): synthetic signature canvas, restricted fields and local handover intent with monotonic 10-second review authored; 10 tests written, NOT TESTED. Next DOC-04B. See docs/DOCUMENTS_DEMO_HANDOVER.md.
 
 Checkpoint 060A: feature-first manual preview roadmap (docs/PLAYABLE_PREVIEW_ROADMAP.md). Dashboard now opens the synthetic fuel point editor with local add/correct/discard, chart and static fixture review. Edits reset when route closes; no persistence or network. No actual local launch verified. Full quality/security gates remain mandatory before operational use.
+
+Checkpoint 060B: dashboard Vehicle Tools preview supports two fabricated vehicle snapshots, GPS assignment history, local attachment/detachment/replacement/odometer-sync intent notes and HM/KM observations with baseline comparison. No backend or outbox; notes reset when leaving the page. Manual preview verification deferred until feature completion at maintainer request.

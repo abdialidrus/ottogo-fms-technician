@@ -28,6 +28,7 @@ import '../features/documents/domain/demo_pdf.dart';
 import '../features/documents/domain/document_usecases.dart';
 import '../features/documents/presentation/documents_page.dart';
 import '../features/fuel_calibration/presentation/demo_fuel_page.dart';
+import '../features/device_assignment/presentation/demo_vehicle_operations_page.dart';
 
 import 'config/bootstrap_policy.dart';
 
@@ -88,6 +89,7 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
           return cubit;
         },
         child: TechnicianApp(fuelDemoBuilder: (_) => const DemoFuelPage(),
+          vehicleToolsBuilder: (_) => const DemoVehicleOperationsPage(),
           documentsBuilder: (_) => DocumentsPage(
           list: ListBast(documents), detail: GetBastDetail(documents),
           loadPdf: LoadDemoPdf(SyntheticPdfRepository(GetBastDetail(documents))),

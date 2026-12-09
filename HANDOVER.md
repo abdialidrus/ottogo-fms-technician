@@ -342,3 +342,6 @@ Read docs/OUTBOX_CANDIDATE_CONTRACTS.md and OUTBOX_OPERATION_ARCHITECTURE.md; in
 
 ## Checkpoint 060A — playable preview first (supersedes sequential next C)
 Follow docs/PLAYABLE_PREVIEW_ROADMAP.md and AGENTS.md. User wants visible features quickly and minimal new testing. Demo fuel dashboard route now authored; fixed synthetic snapshot, existing FuelDraftCubit/Panel, temporary edits reset on close, static fixture review. Local pinned FVM/native/pub get/gen-l10n/run needed; NOT TESTED. Next P0/P1 launch feedback and feature integration, then assignment/meter demo. Preserve tests and all storage/session/outbox/operational gates; M10.8C–H paused, no live data or dispatch.
+
+## Checkpoint 060B — vehicle tools authored
+Read docs/PLAYABLE_PREVIEW_ROADMAP.md. User wants all feature development first, no intermediate local testing request. DemoVehicleOperationsPage, fixture catalog and Cubit route-owned notes use existing assignment/meter use cases; history static, separate from inventory/fuel, temporary notes reset on exit. Replacement is documentation only, no automatic detach/attach. Next P3 connect workflows/navigation and improve draft/document experience. P0 local provisioning deferred; no new tests or runtime execution; all gates OPEN.
