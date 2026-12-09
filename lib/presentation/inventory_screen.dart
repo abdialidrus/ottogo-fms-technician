@@ -15,7 +15,8 @@ import 'adaptive_layout.dart';
 
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key, required this.kind, this.picking = false,
-    this.vehicleActionsBuilder, this.onStartWork});
+    this.vehicleActionsBuilder, this.onStartWork, this.onBrowseFleet});
+  final VoidCallback? onBrowseFleet;
   final Widget? Function(BuildContext, InventoryEntry)? vehicleActionsBuilder;
   final Future<void> Function(InventoryEntry, WorkKind)? onStartWork;
   final InventoryKind kind;
@@ -48,6 +49,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
       SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(16), child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(strings.inventoryNotice),
+          if (vehicle && !widget.picking && widget.onBrowseFleet != null)
+            OutlinedButton.icon(onPressed: widget.onBrowseFleet,
+              icon: const Icon(Icons.local_shipping_outlined), label: Text(strings.vehicleBrowse)),
           const SizedBox(height: 12),
           TextField(controller: _search, onChanged: (_) => setState(() {}),
             decoration: InputDecoration(labelText: vehicle ? strings.inventorySearchVehicle : strings.inventorySearchGps,

@@ -62,7 +62,8 @@ class LockedApp extends StatelessWidget {
 
 class TechnicianApp extends StatelessWidget {
   const TechnicianApp({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder,
-    this.vehicleActionsBuilder, this.installationDocumentsBuilder, this.masterReferencesBuilder});
+    this.vehicleActionsBuilder, this.installationDocumentsBuilder, this.masterReferencesBuilder, this.vehicleBrowserBuilder});
+  final WidgetBuilder? vehicleBrowserBuilder;
   final WidgetBuilder? masterReferencesBuilder;
   final WidgetBuilder? documentsBuilder;
   final WidgetBuilder? fuelDemoBuilder;
@@ -76,6 +77,7 @@ class TechnicianApp extends StatelessWidget {
       vehicleActionsBuilder: vehicleActionsBuilder,
       installationDocumentsBuilder: installationDocumentsBuilder,
       masterReferencesBuilder: masterReferencesBuilder,
+      vehicleBrowserBuilder: vehicleBrowserBuilder,
       settingsBuilder: (_) => const PreviewSettingsPage());
     return BlocProvider(
       create: (_) => PreviewPreferencesCubit(),
@@ -94,7 +96,8 @@ class TechnicianApp extends StatelessWidget {
 class TechnicianShell extends StatefulWidget {
   const TechnicianShell({super.key, this.documentsBuilder, this.fuelDemoBuilder, this.vehicleToolsBuilder,
     this.vehicleActionsBuilder, this.installationDocumentsBuilder, this.settingsBuilder,
-    this.masterReferencesBuilder});
+    this.masterReferencesBuilder, this.vehicleBrowserBuilder});
+  final WidgetBuilder? vehicleBrowserBuilder;
   final WidgetBuilder? masterReferencesBuilder;
   final WidgetBuilder? settingsBuilder;
   final WidgetBuilder? documentsBuilder;
@@ -127,6 +130,18 @@ class _TechnicianShellState extends State<TechnicianShell> {
   bool _inventoryWorkActive = false;
   bool _settingsActive = false;
   bool _masterReferencesActive = false;
+  bool _vehicleBrowserActive = false;
+
+  Future<void> _openVehicleBrowser() async {
+    final builder = widget.vehicleBrowserBuilder;
+    if (builder == null || _vehicleBrowserActive || ModalRoute.of(context)?.isCurrent != true) return;
+    setState(() => _vehicleBrowserActive = true);
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
+    } finally {
+      if (mounted) setState(() => _vehicleBrowserActive = false);
+    }
+  }
 
   Future<void> _openMasterReferences() async {
     final builder = widget.masterReferencesBuilder;
@@ -333,6 +348,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
         : switch (tab) {
           0 => _home(state),
           1 => InventoryScreen(kind: InventoryKind.vehicle,
+            onBrowseFleet: widget.vehicleBrowserBuilder == null ? null : _openVehicleBrowser,
             vehicleActionsBuilder: widget.vehicleActionsBuilder, onStartWork: _startInventoryWork),
           2 => InventoryScreen(kind: InventoryKind.device,
             vehicleActionsBuilder: widget.vehicleActionsBuilder, onStartWork: _startInventoryWork),
@@ -393,7 +409,7 @@ class _TechnicianShellState extends State<TechnicianShell> {
       });
     final completed = state.sessions.where((s) => s.state == WorkState.completedLocally).length;
     final routeBusy = _scanActive || _documentsActive || _fuelDemoActive ||
-      _vehicleToolsActive || _settingsActive || _inventoryWorkActive || _masterReferencesActive;
+      _vehicleToolsActive || _settingsActive || _inventoryWorkActive || _masterReferencesActive || _vehicleBrowserActive;
     final workEnabled = state.canOpen && !routeBusy;
     return ListView(padding: const EdgeInsets.all(16), children: [
       AppMessage(message: '${strings.demoBannerTitle}\n${strings.demoBannerBody}',
@@ -424,6 +440,10 @@ class _TechnicianShellState extends State<TechnicianShell> {
       const SizedBox(height: 16),
       AppSectionHeader(title: strings.settingsWorkspaceTools),
       AdaptiveCards(children: [
+        if (widget.vehicleBrowserBuilder != null)
+          Card(child: ListTile(leading: const Icon(Icons.local_shipping_outlined),
+            title: Text(strings.vehicleBrowse), subtitle: Text(strings.vehicleBrowseDashboard),
+            trailing: const Icon(Icons.chevron_right), onTap: routeBusy ? null : _openVehicleBrowser)),
         if (widget.masterReferencesBuilder != null)
           Card(child: ListTile(leading: const Icon(Icons.library_books_outlined),
             title: Text(strings.masterReferences), subtitle: Text(strings.masterDashboard),

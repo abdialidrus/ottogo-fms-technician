@@ -403,3 +403,6 @@ Private workspace-bound facade connects organization detail, vehicle, GPS, meter
 
 ## Checkpoint 061C — master reference vertical slice
 Scoped reference catalog reuses minimal master rows, rejects conflicting embedded vehicle model/type observations, selected organization only. Facade references requires masterRead + vehicleRead, currently denied; no global catalog or source lookup. Explicit demo master browser/search/detail and shared organization/model/type/source references in vehicle/GPS and fuel reference capacity (not calibration input). No new dependencies or test sources, no execution. Next 061D scoped vehicle list/detail read UI.
+
+## Checkpoint 061D — vehicle browser vertical slice
+VehicleBrowserSource, demo source, unregistered operational adapter and route-owned Cubit for scoped stage/detail/exact plate lookup. Explicit selection, scope/id/meter validation, local search/filter and read-only vehicle/GPS/meter summary. Demo entry from dashboard and vehicle inventory, links to pinned tools/fuel; legacy inventory/picker retained. No real API registration or storage, NOT TESTED. Next 061E GPS browser.

@@ -32,6 +32,8 @@ import '../features/device_assignment/presentation/demo_vehicle_operations_page.
 import '../features/device_assignment/data/demo_vehicle_operations.dart';
 import '../features/master_data/data/demo_master_references.dart';
 import '../features/master_data/presentation/master_reference_page.dart';
+import '../features/vehicles/data/demo_vehicle_browser_source.dart';
+import '../features/vehicles/presentation/vehicle_browser_page.dart';
 import '../features/fuel_calibration/data/demo_fuel_snapshot.dart';
 import '../domain/vehicle.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -108,6 +110,23 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
         },
         child: TechnicianApp(
           masterReferencesBuilder: (_) => MasterReferencePage(catalog: references),
+          vehicleBrowserBuilder: (_) => VehicleBrowserPage(source: DemoVehicleBrowserSource(catalog),
+            actionsBuilder: (context, vehicle) {
+              if (!catalog.vehicles.any((sample) => identical(sample, vehicle))) {
+                return const SizedBox.shrink();
+              }
+              final strings = AppLocalizations.of(context);
+              return Column(children: [
+                Card(child: ListTile(leading: const Icon(Icons.build_outlined),
+                  title: Text(strings.demoVehicleTools), trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => toolsPage(vehicleId: vehicle.id))))),
+                Card(child: ListTile(leading: const Icon(Icons.local_gas_station_outlined),
+                  title: Text(strings.fuelHeading), trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (context) => fuelPage(context, vehicle))))),
+              ]);
+            }),
           fuelDemoBuilder: (context) => _DemoFuelSelection(catalog: catalog, builder: fuelPage),
           vehicleToolsBuilder: (_) => toolsPage(),
           vehicleActionsBuilder: (context, entry) {

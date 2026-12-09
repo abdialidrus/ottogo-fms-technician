@@ -369,3 +369,6 @@ Read docs/READ_ONLY_WORKSPACE_INTEGRATION.md. OperationalReadWorkspace composes 
 
 ## Checkpoint 061C — master references
 MasterReferenceCatalog.fromVehicles projects selected organization plus observed scoped model/type references only, with duplicate conflict rejection. OperationalReadWorkspace.references/mayExposeReferences require both masterRead and vehicleRead; deny-all unchanged. Global master lists and real source mapping remain blocked. Explicit demo browser with search/filter/detail and shared fixture organization, model/type/source and reference tank capacity. No persistence or real requests. NOT TESTED. Next 061D vehicle read vertical slice.
+
+## Checkpoint 061D — vehicle read UI
+VehicleBrowserPage uses typed source and Cubit, transient snapshot; no auto selection, duplicate plate lookup blocked, late results discarded after revoke. OperationalVehicleBrowserSource delegates to deny-all OperationalReadWorkspace and remains unregistered. Only demo route mounted, explicit fixture identity tools/fuel links. Owner must synchronously revoke/remove future operational UI and drain on invalidation. No new dependencies/tests or execution. Next 061E GPS device management.

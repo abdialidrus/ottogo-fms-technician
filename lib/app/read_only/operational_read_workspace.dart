@@ -115,6 +115,7 @@ final class OperationalReadWorkspace {
   SessionFaultAction? _lastFault;
 
   WorkspaceIdentity get scope => _ticket.workspace;
+  VehicleWorkspace get vehicleWorkspace => _workspace;
   SessionFaultAction? get lastFault => _lastFault;
 
   bool _allows(TechnicianOperation operation) =>
