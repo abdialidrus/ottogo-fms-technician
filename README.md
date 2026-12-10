@@ -153,3 +153,7 @@ Checkpoint 061D: vehicle browser with local search/filter, explicit exact plate 
 Checkpoint 061E: GPS browser, read-only device detail, exact external-ID search and scan review, unassigned candidate and observed relationship filters. Operational candidate publication remains blocked. NOT TESTED.
 
 Checkpoint 061F: refreshable assignment/adjustment history, local intent re-review and scoped read observation source; no dispatch or operational activation. NOT TESTED.
+
+Checkpoint 061G: fuel calibration list/detail, explicit selected record, original/proposed chart and point comparison, local draft review via same source, warning before discarding temporary edits. Operational source unregistered. NOT TESTED.
+
+061G chart comparison uses a shared axis extent across original/proposed series and highlights the explicitly inspected point; no interpolation or inferred calibration curve.

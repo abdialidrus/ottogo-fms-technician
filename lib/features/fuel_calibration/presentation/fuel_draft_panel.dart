@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/domain/result/result.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../l10n/app_formats.dart';
 import '../../../core/design_system/components/app_message.dart';
 import '../../../core/design_system/theme/app_semantic_colors.dart';
 import '../../../domain/fuel_calibration.dart';
@@ -59,6 +60,9 @@ final class FuelDraftPanel extends StatelessWidget {
       },
       header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SizedBox(height: 12),
+        Text('${strings.masterRecordId}: ${state.draft.original.calibration.id}'),
+        Text(strings.updatedUtc(AppFormats.dateTime(state.draft.original.fetchedAt.toUtc(), Localizations.localeOf(context)))),
+        Text(strings.fuelPointCoverageNotice),
         if (state.failure != null)
           AppMessage(message: strings.fuelReviewFailed, tone: AppTone.warning, icon: Icons.warning_amber),
         if (review != null) Text(review),

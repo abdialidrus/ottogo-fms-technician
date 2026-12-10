@@ -27,7 +27,7 @@ import '../features/documents/domain/demo_pdf.dart';
 import '../features/documents/domain/document_usecases.dart';
 import '../features/documents/domain/demo_installation_review.dart';
 import '../features/documents/presentation/documents_page.dart';
-import '../features/fuel_calibration/presentation/demo_fuel_page.dart';
+import '../features/fuel_calibration/presentation/fuel_browser_page.dart';
 import '../features/device_assignment/presentation/demo_vehicle_operations_page.dart';
 import '../features/device_assignment/data/demo_vehicle_operations.dart';
 import '../features/master_data/data/demo_master_references.dart';
@@ -36,7 +36,7 @@ import '../features/vehicles/data/demo_vehicle_browser_source.dart';
 import '../features/gps_devices/data/demo_gps_browser_source.dart';
 import '../features/gps_devices/presentation/gps_browser_page.dart';
 import '../features/vehicles/presentation/vehicle_browser_page.dart';
-import '../features/fuel_calibration/data/demo_fuel_snapshot.dart';
+import '../features/fuel_calibration/data/demo_fuel_browser_source.dart';
 import '../domain/vehicle.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../presentation/adaptive_layout.dart';
@@ -74,6 +74,7 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
     final catalog = DemoVehicleOperations();
     final references = DemoMasterReferences.catalog(catalog.workspace);
     final gpsSource = DemoGpsBrowserSource(catalog);
+    final fuelSource = DemoFuelBrowserSource(catalog);
     final inventory = await repository.inventory.list();
     for (final seed in catalog.inventorySeeds) {
       if (inventory.any((e) => e.id == seed.id ||
@@ -82,9 +83,8 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
       }
       await repository.inventory.save(seed);
     }
-    Widget fuelPage(BuildContext context, Vehicle vehicle) => DemoFuelPage(
-      snapshot: demoFuelSnapshot(catalog.workspace, vehicle),
-      referenceCapacityL: vehicle.model?.tankCapacityL);
+    Widget fuelPage(BuildContext context, Vehicle vehicle) => FuelBrowserPage(
+      source: fuelSource, vehicle: vehicle);
     Widget toolsPage({String? vehicleId}) => DemoVehicleOperationsPage(
       catalog: catalog, initialVehicleId: vehicleId, fuelBuilder: fuelPage);
     final workRepository = LegacyDemoWorkRepository(repository);

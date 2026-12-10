@@ -63,6 +63,7 @@ class FuelCalibrationWorkspace extends StatelessWidget {
         label:p.active?(existingEdits.containsKey(p.id)?strings.fuelCorrection:strings.fuelBackendPoint):strings.fuelInactivePoint,
         mv:existingEdits[p.id]?.measurement.mv ?? p.mv,
         liters:existingEdits[p.id]?.measurement.liters ?? p.liters,
+        original:existingEdits.containsKey(p.id)?FuelPointMeasurement(mv:p.mv,liters:p.liters):null,
         onEdit:editable && p.active?()=>_edit(context,point:p,prior:existingEdits[p.id]):null,
         onDiscard:editable && existingEdits.containsKey(p.id)?
           ()=>_discard(existingEdits[p.id]!.localId):null),
@@ -76,7 +77,8 @@ class FuelCalibrationWorkspace extends StatelessWidget {
     final chart=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       AppSectionHeader(title:strings.fuelChart),
       Text(strings.fuelChartNotice),
-      CalibrationChart(points:chartPoints,readingUnit:'mV'),
+      _FuelComparisonChart(original:[for(final p in draft.original.points) if(p.active)
+        CalibrationPoint(volume:p.liters,reading:p.mv.toDouble())], proposed:chartPoints),
       for(final warning in warnings) Padding(padding:const EdgeInsets.only(top:8),child:AppMessage(message:fuelWarningLabel(warning, strings),tone:AppTone.warning,icon:Icons.warning_amber)),
     ]);
     return AdaptiveContent(child:ListView(padding:const EdgeInsets.all(16),children:[
@@ -102,8 +104,55 @@ class FuelCalibrationWorkspace extends StatelessWidget {
   }
 }
 
+/// Select observed or proposed points; no curve interpolation.
+class _FuelComparisonChart extends StatefulWidget {
+  const _FuelComparisonChart({required this.original, required this.proposed});
+  final List<CalibrationPoint> original, proposed;
+  @override
+  State<_FuelComparisonChart> createState() => _FuelComparisonChartState();
+}
+class _FuelComparisonChartState extends State<_FuelComparisonChart> {
+  bool _original = false;
+  int? _selected;
+  @override
+  void didUpdateWidget(covariant _FuelComparisonChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _selected = null;
+  }
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    final language = Localizations.localeOf(context).languageCode;
+    final points = _original ? widget.original : widget.proposed;
+    final selected = _selected != null && _selected! < points.length ? points[_selected!] : null;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Wrap(spacing: 8, children: [
+        ChoiceChip(label: Text(s.fuelOriginalValues), selected: _original,
+          onSelected: (_) => setState(() { _original = true; _selected = null; })),
+        ChoiceChip(label: Text(s.fuelProposedValues), selected: !_original,
+          onSelected: (_) => setState(() { _original = false; _selected = null; })),
+      ]),
+      CalibrationChart(points: points, readingUnit: 'mV',
+        axisPoints: [...widget.original, ...widget.proposed], selectedPoint: selected),
+      if (points.isNotEmpty)
+        DropdownButton<int>(isExpanded: true, value: _selected,
+          hint: Text(s.fuelInspectPoint),
+          items: [for (var i = 0; i < points.length; i++)
+            DropdownMenuItem(value: i, child: Text(s.fuelPointValues(
+              measurementLabel(points[i].reading, language),
+              measurementLabel(points[i].volume, language)),
+              overflow: TextOverflow.ellipsis))],
+          onChanged: (value) => setState(() => _selected = value)),
+      if (selected != null)
+        Text(s.fuelPointValues(measurementLabel(selected.reading, language),
+          measurementLabel(selected.volume, language))),
+    ]);
+  }
+}
+
 class _PointCard extends StatelessWidget {
-  const _PointCard({required this.label,required this.mv,required this.liters,this.onEdit,this.onDiscard});
+  const _PointCard({required this.label,required this.mv,required this.liters,this.original,this.onEdit,this.onDiscard});
+  final FuelPointMeasurement? original;
   final String label;
   final num mv;
   final double liters;
@@ -115,6 +164,11 @@ class _PointCard extends StatelessWidget {
     return Card(child:Padding(padding:const EdgeInsets.all(12),
     child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Text(label,style:Theme.of(context).textTheme.labelLarge),
+      if(original case final before?) ...[
+        Text(strings.fuelOriginalValues),
+        Text(strings.fuelPointValues(measurementLabel(before.mv,language),measurementLabel(before.liters,language))),
+        Text(strings.fuelProposedValues),
+      ],
       Text(strings.fuelPointValues(measurementLabel(mv,language),measurementLabel(liters,language))),
       if(onEdit!=null || onDiscard!=null) Wrap(spacing:8,runSpacing:4,children:[
         if(onEdit!=null) TextButton(onPressed:onEdit,style:TextButton.styleFrom(minimumSize:const Size(48,48)),

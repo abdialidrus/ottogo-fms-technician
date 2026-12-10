@@ -378,3 +378,8 @@ Read GPS_DEVICE_CONTRACT and PLAYABLE_PREVIEW_ROADMAP. GpsBrowserSource, GpsBrow
 
 ## Checkpoint 061F — assignment/meter integration
 VehicleOperationsReadSource and typed observation; demo shared fixture source; operational source delegates guarded meter/vehicle bracket and logs, history denies without trusted resolver. Existing DemoVehicleOperationsCubit re-reviews original intents against fixture, no baseline or dispatch change. History Cubit validates exact target/scope/unique IDs; partial count shown, no SIM/actor display. No operational registration, persistence or requests. No new dependencies/test sources or execution. Next 061G fuel calibration.
+
+## Checkpoint 061G — fuel calibration integration
+Read FUEL_CALIBRATION_CONTRACT and FUEL_CALIBRATION_ACCEPTANCE_REVIEW. FuelBrowserCubit validates exact scope/vehicle/record, duplicate IDs and list/detail master consistency; demo source retains original snapshots and existing editor uses same read source for review. Existing add/correct/discard local-only behavior retained; original/proposed chart toggle, point inspection, values comparison, exit confirmation. OperationalFuelBrowserSource unregistered, deny-all owner unchanged, no completeness proof. No new tests/dependencies or execution. Next 062 offline storage; no operational activation without evidence.
+
+061G chart comparison uses a shared axis extent across original/proposed series and highlights the explicitly inspected point; no interpolation or inferred calibration curve.

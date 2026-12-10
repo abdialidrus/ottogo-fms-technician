@@ -412,3 +412,8 @@ Scoped GPS browser snapshot validates full devices and unassigned intersection; 
 
 ## Checkpoint 061F — assignment and meter read/review
 Typed read source shared by demo and unregistered operational composition; scoped sequential vehicle/meter observation bracket, exact identity and changed assignment check (not atomic). Refreshable history routes with identity/duplicate validation and partial adjustment count. Re-review selected local intents without rebasing or sending, specific review reasons and separate observation/review timestamps. History numeric mapping still blocked, demo baseline unchanged. NOT TESTED. Next 061G fuel read integration.
+
+## Checkpoint 061G — fuel read vertical slice
+FuelBrowserSource, shared demo snapshots and unregistered operational adapter; scoped vehicle calibration list, explicit record selection, detail/points read and list-vs-detail master conflict gate. Reuse FuelDraftCubit for immutable original and review via same source. Original/proposed point comparison, chart series selection and point inspector, explicit exit warning for temporary edits. No global listing, mutation, persistence or actual calls. NOT TESTED. Next 062 operational offline storage (acceptance gates remain open).
+
+061G chart comparison uses a shared axis extent across original/proposed series and highlights the explicitly inspected point; no interpolation or inferred calibration curve.

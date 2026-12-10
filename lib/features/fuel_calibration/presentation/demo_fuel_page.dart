@@ -13,7 +13,10 @@ import 'fuel_draft_panel.dart';
 
 /// Explicit debug demo route only. No actual account, network or durable store.
 final class DemoFuelPage extends StatelessWidget {
-  const DemoFuelPage({super.key, required this.snapshot, this.referenceCapacityL});
+  const DemoFuelPage({super.key, required this.snapshot, this.referenceCapacityL,
+    this.load, this.isScopeCurrent});
+  final UseCase<FuelCalibrationSnapshot, FuelSelection>? load;
+  final bool Function()? isScopeCurrent;
   final double? referenceCapacityL;
   final FuelCalibrationSnapshot snapshot;
 
@@ -42,18 +45,55 @@ final class DemoFuelPage extends StatelessWidget {
                 create: (_) {
                   return FuelDraftCubit(
                     initial: FuelCalibrationDraft(original: snapshot),
-                    load: _DemoFuelLoad(snapshot),
+                    load: load ?? _DemoFuelLoad(snapshot),
                     // The route owns a fabricated, isolated scope. No grant.
-                    isScopeCurrent: () => true,
+                    isScopeCurrent: isScopeCurrent ?? () => true,
                   );
                 },
-                child: const FuelDraftPanel(),
+                child: const _DraftExitGuard(),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+}
+
+/// Route-owned edits are temporary. Confirm before abandoning them.
+class _DraftExitGuard extends StatefulWidget {
+  const _DraftExitGuard();
+  @override
+  State<_DraftExitGuard> createState() => _DraftExitGuardState();
+}
+
+class _DraftExitGuardState extends State<_DraftExitGuard> {
+  bool _allow = false, _confirming = false;
+  Future<void> _leave() async {
+    if (_confirming || !mounted) return;
+    final cubit = context.read<FuelDraftCubit>();
+    if (cubit.state.busy) return;
+    final strings = AppLocalizations.of(context);
+    _confirming = true;
+    try {
+      final accepted = await showDialog<bool>(context: context, builder: (context) =>
+        AlertDialog(title: Text(strings.fuelExitDraft),
+          content: Text(strings.fuelExitDraftNotice),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(strings.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(strings.fuelExitDraft)),
+          ]));
+      if (!mounted || accepted != true) return;
+      setState(() => _allow = true);
+      Navigator.of(context).pop();
+    } finally { _confirming = false; }
+  }
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<FuelDraftCubit>().state;
+    return PopScope<void>(canPop: _allow || !state.busy && state.draft.edits.isEmpty,
+      onPopInvokedWithResult: (didPop, _) { if (!didPop) _leave(); },
+      child: const FuelDraftPanel());
   }
 }
 

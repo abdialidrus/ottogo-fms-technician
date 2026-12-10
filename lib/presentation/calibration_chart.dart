@@ -6,7 +6,10 @@ import '../l10n/app_formats.dart';
 
 /// Visualizes recorded points only; no interpolation or conversion algorithm.
 class CalibrationChart extends StatelessWidget {
-  const CalibrationChart({super.key, required this.points, required this.readingUnit});
+  const CalibrationChart({super.key, required this.points, required this.readingUnit,
+    this.axisPoints, this.selectedPoint});
+  final List<CalibrationPoint>? axisPoints;
+  final CalibrationPoint? selectedPoint;
   final List<CalibrationPoint> points;
   final String readingUnit;
   @override
@@ -15,20 +18,23 @@ class CalibrationChart extends StatelessWidget {
     final locale = Localizations.localeOf(context);
     final valid = points.where((p) => p.volume.isFinite && p.reading.isFinite).toList();
     if (valid.length < 2) return Text(strings.chartNeedPoints);
+    final axes = [...valid, ...?axisPoints].where((p) => p.volume.isFinite && p.reading.isFinite).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(strings.chartSensor(readingUnit.isEmpty ? strings.chartNoUnit : readingUnit)),
       const SizedBox(height: 8),
       Semantics(label: strings.chartSemantics(AppFormats.count(valid.length, locale)),
         child: LayoutBuilder(builder: (context, constraints) => SizedBox(
           height: constraints.maxWidth >= 560 ? 260 : 190, width: double.infinity,
-          child: CustomPaint(painter: _PointPainter(valid, Theme.of(context).colorScheme, locale.languageCode))))),
+          child: CustomPaint(painter: _PointPainter(valid, axes, selectedPoint, Theme.of(context).colorScheme, locale.languageCode))))),
       Text(strings.chartFooter),
     ]);
   }
 }
 
 class _PointPainter extends CustomPainter {
-  _PointPainter(this.points, this.colors, this.languageCode);
+  _PointPainter(this.points, this.axes, this.selectedPoint, this.colors, this.languageCode);
+  final List<CalibrationPoint> axes;
+  final CalibrationPoint? selectedPoint;
   final List<CalibrationPoint> points;
   final ColorScheme colors;
   final String languageCode;
@@ -37,8 +43,8 @@ class _PointPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.width < 70 || size.height < 50) return;
     final rect = Rect.fromLTRB(38, 8, size.width - 12, size.height - 25);
-    final xs = points.map((p) => p.volume);
-    final ys = points.map((p) => p.reading);
+    final xs = axes.map((p) => p.volume);
+    final ys = axes.map((p) => p.reading);
     final minX = xs.reduce(math.min), maxX = xs.reduce(math.max);
     final minY = ys.reduce(math.min), maxY = ys.reduce(math.max);
     double fraction(double v, double lo, double hi) {
@@ -52,8 +58,13 @@ class _PointPainter extends CustomPainter {
     canvas.drawLine(rect.bottomLeft, rect.bottomRight, axis);
     final dot = Paint()..color = colors.primary;
     for (final p in points) {
-      canvas.drawCircle(Offset(rect.left + rect.width * fraction(p.volume, minX, maxX),
-        rect.bottom - rect.height * fraction(p.reading, minY, maxY)), 4, dot);
+      final center = Offset(rect.left + rect.width * fraction(p.volume, minX, maxX),
+        rect.bottom - rect.height * fraction(p.reading, minY, maxY));
+      canvas.drawCircle(center, 4, dot);
+      if (identical(p, selectedPoint)) {
+        canvas.drawCircle(center, 8, Paint()..color = colors.onSurface
+          ..style = PaintingStyle.stroke..strokeWidth = 2);
+      }
     }
     void label(double value, Offset offset, {bool alignEnd = false}) {
       final tp = TextPainter(text: TextSpan(text: languageCode == 'id' ? value.toStringAsPrecision(3).replaceFirst('.', ',') : value.toStringAsPrecision(3),
