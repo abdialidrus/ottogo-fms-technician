@@ -12,6 +12,38 @@ PendingOperation op(String id, String session, SyncSnapshot snapshot) =>
   PendingOperation(id: id, sessionId: session, createdAt: date, sync: snapshot);
 
 void main() {
+  test('review reason is allowlisted and must match recorded status', () {
+    final value = projectDemoSync(sessions: [work('a'), work('b'), work('c')], operations: [
+      op('a','a',const SyncSnapshot(status: SyncStatus.unknownOutcome,
+        reasonCode: 'interrupted')),
+      op('b','b',const SyncSnapshot(status: SyncStatus.blocked,
+        reasonCode: 'interrupted')),
+      op('c','c',const SyncSnapshot(status: SyncStatus.unknownOutcome,
+        reasonCode: 'untrusted-value')),
+    ]);
+    expect(value.rows.map((r) => r.reason), [
+      SyncReviewReason.interrupted, SyncReviewReason.unspecified,
+      SyncReviewReason.unspecified,
+    ]);
+    expect(value.rows.first.createdAt, date);
+    expect(value.filtered(null, attentionOnly: true), hasLength(3));
+    expect(value.filtered(SyncStatus.blocked, attentionOnly: true), hasLength(1));
+    expect(value.dispatchEnabled, isFalse);
+  });
+
+  test('typed integrity issues retain status but hide invalid work joins', () {
+    final value = projectDemoSync(sessions: [], operations: [
+      op('a','missing',const SyncSnapshot(status: SyncStatus.confirmed)),
+    ]);
+    final row = value.rows.single;
+    expect(row.issues, [SyncIntegrityIssue.missingSession,
+      SyncIntegrityIssue.missingReceipt]);
+    expect(row.status, SyncStatus.confirmed);
+    expect(row.mayOpen, isFalse);
+    expect(row.needsAttention, isTrue);
+    expect(() => row.issues.clear(), throwsUnsupportedError);
+  });
+
   test('completed work missing outbox is flagged without inventing operation', () {
     final value = projectDemoSync(sessions: [work('missing'),
       work('draft', state: WorkState.draft), work('present')], operations: [

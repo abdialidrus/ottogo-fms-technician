@@ -36,6 +36,32 @@ String syncDescription(SyncStatus status, AppLocalizations strings) => switch (s
   SyncStatus.confirmed => strings.syncConfirmedDetail,
 };
 
+String _reasonLabel(SyncReviewReason reason, AppLocalizations s) =>
+    switch (reason) {
+      SyncReviewReason.interrupted => s.syncReasonInterrupted,
+      SyncReviewReason.missingReceipt => s.syncReasonMissingReceipt,
+      SyncReviewReason.outcomeUnknown => s.syncUnknownOutcomeDetail,
+      SyncReviewReason.notApplied => s.syncReasonNotApplied,
+      SyncReviewReason.retryLimit => s.syncReasonRetryLimit,
+      SyncReviewReason.conflict => s.syncConflictDetail,
+      SyncReviewReason.rejected => s.syncRejectedDetail,
+      SyncReviewReason.unspecified => s.syncReasonUnspecified,
+    };
+
+String _issueLabel(SyncIntegrityIssue issue, AppLocalizations s) =>
+    switch (issue) {
+      SyncIntegrityIssue.invalidIdentity => s.syncIssueIdentity,
+      SyncIntegrityIssue.duplicateOperation ||
+      SyncIntegrityIssue.duplicateSessionOperation => s.syncIssueDuplicate,
+      SyncIntegrityIssue.missingSession => s.syncIssueMissingWork,
+      SyncIntegrityIssue.ambiguousSession => s.syncIssueDuplicate,
+      SyncIntegrityIssue.incompleteSession => s.syncIssueIncompleteWork,
+      SyncIntegrityIssue.invalidAttempts => s.syncIssueAttempts,
+      SyncIntegrityIssue.missingClaim => s.syncIssueClaim,
+      SyncIntegrityIssue.missingSchedule => s.syncIssueSchedule,
+      SyncIntegrityIssue.missingReceipt => s.syncReasonMissingReceipt,
+    };
+
 class SyncCenter extends StatefulWidget {
   const SyncCenter({super.key, required this.operations, required this.sessions,
     required this.onOpen, required this.busy, this.stale = false,
@@ -55,6 +81,7 @@ class SyncCenter extends StatefulWidget {
 
 class _SyncCenterState extends State<SyncCenter> {
   SyncStatus? _filter;
+  bool _attentionOnly = false;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +89,7 @@ class _SyncCenterState extends State<SyncCenter> {
     final locale = Localizations.localeOf(context);
     final projection = projectDemoSync(operations: widget.operations, sessions: widget.sessions);
     final counts = projection.counts;
-    final records = projection.filtered(_filter);
+    final records = projection.filtered(_filter, attentionOnly: _attentionOnly);
     return ListView.builder(padding: const EdgeInsets.all(16), itemCount: records.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -109,8 +136,15 @@ class _SyncCenterState extends State<SyncCenter> {
               items: SyncStatus.values.map((s) => DropdownMenuItem(
                 value: s, child: Text(strings.syncStatusCount(syncLabel(s, strings), AppFormats.count(counts[s]!, locale))))).toList(),
               onChanged: (value) => setState(() => _filter = value)),
-            if (_filter != null) TextButton(onPressed: () => setState(() => _filter = null),
-              child: Text(strings.showAllStatuses)),
+            FilterChip(
+              label: Text('${strings.syncAttentionOnly} (${AppFormats.count(projection.attentionCount, locale)})'),
+              selected: _attentionOnly,
+              onSelected: (value) => setState(() => _attentionOnly = value)),
+            if (_filter != null || _attentionOnly)
+              TextButton(onPressed: () => setState(() {
+                _filter = null;
+                _attentionOnly = false;
+              }), child: Text(strings.showAllStatuses)),
             if (records.isEmpty) AppEmptyState(title: projection.rows.isEmpty ? strings.syncEmpty : strings.syncEmptyFilter,
               message: strings.syncLocalNotice, icon: Icons.cloud_off_outlined),
           ]);
@@ -134,6 +168,33 @@ class _SyncCenterState extends State<SyncCenter> {
             Text(strings.syncAttempts(row.attempts == null ? strings.invalidValue : AppFormats.count(row.attempts!, locale))),
             if (row.scheduledAt != null)
               Text(strings.syncScheduleUtc(AppFormats.dateTime(row.scheduledAt!.toUtc(), locale))),
+            if (!widget.busy && !widget.stale)
+              ExpansionTile(
+                // Do not retain a previous row's expansion across refresh.
+                key: ValueKey((widget.operations, widget.sessions, index, _filter, _attentionOnly)),
+                tilePadding: EdgeInsets.zero,
+                title: Text(strings.syncOperationDetail),
+                children: [
+                  Align(alignment: AlignmentDirectional.centerStart,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${strings.syncRecordedUtc}: ${AppFormats.dateTime(row.createdAt, locale)}'),
+                      if (session != null) ...[
+                        Text('${strings.masterRecordId}: ${session.id}'),
+                        Text(strings.updatedUtc(AppFormats.dateTime(session.updatedAt.toUtc(), locale))),
+                      ],
+                      if (row.inconsistent) ...[
+                        Text(strings.syncInconsistent),
+                        for (final issue in row.issues) Text('• ${_issueLabel(issue, strings)}'),
+                      ] else ...[
+                        Text(_reasonLabel(row.reason, strings)),
+                        Text(syncDescription(row.status, strings)),
+                      ],
+                      const SizedBox(height: 8),
+                      Text(strings.syncReviewReadOnly),
+                      const SizedBox(height: 8),
+                    ])),
+                ],
+              ),
             if (session != null && row.mayOpen)
               TextButton(onPressed: widget.busy || widget.stale ? null : () => widget.onOpen(session),
                 child: Text(strings.openWorkRecord)),
