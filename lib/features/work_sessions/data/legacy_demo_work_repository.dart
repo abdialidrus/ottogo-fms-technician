@@ -10,13 +10,19 @@ import '../domain/demo_work_repository.dart';
 /// Synthetic-only bridge. Retains the existing SQLite transaction and revision
 /// checks, rather than recreating persistence rules in presentation.
 final class LegacyDemoWorkRepository implements DemoWorkRepository {
-  const LegacyDemoWorkRepository(this._repository);
+  const LegacyDemoWorkRepository(this._repository, {this.readSnapshot});
+
+  /// The actual demo composition supplies a single transactional reader.
+  /// The fallback preserves existing fake WorkRepository fixtures.
+  final Future<DemoWorkSnapshot> Function()? readSnapshot;
 
   final WorkRepository _repository;
 
   @override
   Future<Result<DemoWorkSnapshot>> load() async {
     try {
+      final read = readSnapshot;
+      if (read != null) return Result.ok(await read());
       final sessions = await _repository.list();
       final pending = await _repository.pending();
       return Result.ok(DemoWorkSnapshot(sessions: sessions, pending: pending));

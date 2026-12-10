@@ -2054,5 +2054,19 @@
   "demoFuelDraftLoadFailed": "Draft demo tidak dapat dibuka. Data tersimpan dipertahankan; usulan baru tidak dibuat.",
   "@demoFuelDraftLoadFailed": {"description": "Synthetic fuel draft persistence notice."},
   "demoFuelDraftSaveBlocked": "Penyimpanan lokal tidak terkonfirmasi. Tutup dan buka kembali record sebelum melanjutkan; jangan ulangi perubahan sampai draft terbaca.",
-  "@demoFuelDraftSaveBlocked": {"description": "Synthetic fuel draft persistence notice."}
+  "@demoFuelDraftSaveBlocked": {"description": "Synthetic fuel draft persistence notice."},
+  "syncMissingOutbox": "Pekerjaan selesai lokal tanpa catatan outbox (perlu pemeriksaan, tidak dibuat ulang otomatis)",
+  "@syncMissingOutbox": {"description":"Local-only Sync Center review."},
+  "syncReviewCompleted": "Periksa pekerjaan selesai",
+  "@syncReviewCompleted": {"description":"Local-only Sync Center review."},
+  "syncFuelDrafts": "Draft kalibrasi tersimpan",
+  "@syncFuelDrafts": {"description":"Local-only Sync Center review."},
+  "syncFuelCalibrationCount": "Record kalibrasi dengan usulan",
+  "@syncFuelCalibrationCount": {"description":"Local-only Sync Center review."},
+  "syncFuelProposalCount": "Total usulan titik",
+  "@syncFuelProposalCount": {"description":"Local-only Sync Center review."},
+  "syncFuelNotQueued": "Draft lokal saja; bukan operasi antrean dan tidak akan dikirim.",
+  "@syncFuelNotQueued": {"description":"Local-only Sync Center review."},
+  "syncFuelReadFailed": "Ringkasan draft kalibrasi tidak dapat diverifikasi. Jumlah tidak diketahui; data tetap dipertahankan.",
+  "@syncFuelReadFailed": {"description":"Local-only Sync Center review."}
 }

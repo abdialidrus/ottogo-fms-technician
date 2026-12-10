@@ -21,12 +21,16 @@ final class SyncRow {
 }
 
 final class SyncProjection {
-  SyncProjection._(Iterable<SyncRow> rows, Map<SyncStatus, int> counts)
+  SyncProjection._(Iterable<SyncRow> rows, Map<SyncStatus, int> counts,
+    this.missingOutboxCount)
     : rows = List<SyncRow>.unmodifiable(rows),
       counts = Map<SyncStatus, int>.unmodifiable(counts);
 
   final List<SyncRow> rows;
   final Map<SyncStatus, int> counts;
+  /// Completed local records with no corresponding outbox row. No invented
+  /// operation or status; the UI reports the integrity gap separately.
+  final int missingOutboxCount;
   bool get dispatchEnabled => false;
   int get reconciliationCount =>
       rows.where((row) => row.needsReconciliation).length;
@@ -78,5 +82,9 @@ SyncProjection projectDemoSync({
       inconsistent: invalid,
     ));
   }
-  return SyncProjection._(rows, counts);
+  final missing = bySession.values.expand((records) => records).where(
+    (session) => session.state == WorkState.completedLocally &&
+      !sessionCounts.containsKey(session.id),
+  ).length;
+  return SyncProjection._(rows, counts, missing);
 }

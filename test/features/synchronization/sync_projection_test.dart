@@ -12,6 +12,17 @@ PendingOperation op(String id, String session, SyncSnapshot snapshot) =>
   PendingOperation(id: id, sessionId: session, createdAt: date, sync: snapshot);
 
 void main() {
+  test('completed work missing outbox is flagged without inventing operation', () {
+    final value = projectDemoSync(sessions: [work('missing'),
+      work('draft', state: WorkState.draft), work('present')], operations: [
+      op('o', 'present', const SyncSnapshot(status: SyncStatus.blocked)),
+    ]);
+    expect(value.missingOutboxCount, 1);
+    expect(value.rows, hasLength(1));
+    expect(value.counts[SyncStatus.blocked], 1);
+    expect(value.dispatchEnabled, isFalse);
+  });
+
   test('every recorded status counted, immutable and dispatch disabled', () {
     final sessions = [for (final s in SyncStatus.values) work(s.name)];
     final operations = [for (final s in SyncStatus.values)

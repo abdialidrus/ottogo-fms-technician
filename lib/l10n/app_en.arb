@@ -2054,5 +2054,19 @@
   "demoFuelDraftLoadFailed": "The demo draft could not be opened. Stored data is retained; no new draft was created.",
   "@demoFuelDraftLoadFailed": {"description": "Synthetic fuel draft persistence notice."},
   "demoFuelDraftSaveBlocked": "Local save was not confirmed. Close and reopen the record before continuing; do not repeat the edit until the draft is read.",
-  "@demoFuelDraftSaveBlocked": {"description": "Synthetic fuel draft persistence notice."}
+  "@demoFuelDraftSaveBlocked": {"description": "Synthetic fuel draft persistence notice."},
+  "syncMissingOutbox": "Locally completed records without an outbox entry (review required, no automatic recreation)",
+  "@syncMissingOutbox": {"description":"Local-only Sync Center review."},
+  "syncReviewCompleted": "Review completed work",
+  "@syncReviewCompleted": {"description":"Local-only Sync Center review."},
+  "syncFuelDrafts": "Saved calibration drafts",
+  "@syncFuelDrafts": {"description":"Local-only Sync Center review."},
+  "syncFuelCalibrationCount": "Calibration records with proposals",
+  "@syncFuelCalibrationCount": {"description":"Local-only Sync Center review."},
+  "syncFuelProposalCount": "Total point proposals",
+  "@syncFuelProposalCount": {"description":"Local-only Sync Center review."},
+  "syncFuelNotQueued": "Local drafts only; not queued operations and will not be sent.",
+  "@syncFuelNotQueued": {"description":"Local-only Sync Center review."},
+  "syncFuelReadFailed": "Calibration draft summary could not be verified. Counts are unknown; stored data is retained.",
+  "@syncFuelReadFailed": {"description":"Local-only Sync Center review."}
 }

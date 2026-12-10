@@ -7,6 +7,7 @@ import 'sqlite_inventory_repository.dart';
 import '../domain/inventory.dart';
 import 'sqlite_sync_store.dart';
 import '../features/fuel_calibration/data/sqlite_demo_fuel_draft_store.dart';
+import '../features/work_sessions/domain/demo_work_repository.dart';
 
 /// Isolated synthetic-data workspace. Never open this database for a real account.
 /// Real deployment requires encrypted, account/site-scoped storage and auth.
@@ -58,12 +59,23 @@ class SqliteWorkRepository implements WorkRepository {
   }
 
   @override
-  Future<List<WorkSession>> list() async {
-    final rows = await _db.query('work_sessions', orderBy: 'updated_at DESC');
+  Future<List<WorkSession>> list() => _listFrom(_db);
+
+  static Future<List<WorkSession>> _listFrom(DatabaseExecutor executor) async {
+    final rows = await executor.query('work_sessions', orderBy: 'updated_at DESC');
     return rows.map((r) => WorkSession.fromJson(
       Map<String, dynamic>.from(jsonDecode(r['body'] as String) as Map),
     )).toList(growable: false);
   }
+
+  /// Consistent local snapshot for activity and Sync Center. Fuel proposals
+  /// are a separate summary, never enqueued or merged into sync statuses.
+  Future<DemoWorkSnapshot> readDemoSnapshot() =>
+      _db.transaction((tx) async => DemoWorkSnapshot(
+        sessions: await _listFrom(tx),
+        pending: await SqliteSyncStore.listFrom(tx),
+        fuelDrafts: await SqliteDemoFuelDraftStore.summarize(tx),
+      ));
 
   Future<void> _write(Transaction tx, WorkSession session) async {
     final previous = await tx.query('work_sessions', columns: ['state', 'body'],

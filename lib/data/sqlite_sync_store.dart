@@ -34,8 +34,11 @@ class SqliteSyncStore implements SyncStore {
     'receipt': s.receipt, 'reason_code': s.reasonCode,
   };
 
-  Future<List<PendingOperation>> list() async {
-    final rows = await _db.query('sync_outbox', columns: [
+  Future<List<PendingOperation>> list() => listFrom(_db);
+
+  /// Allows the demo work repository to read both lists in one transaction.
+  static Future<List<PendingOperation>> listFrom(DatabaseExecutor executor) async {
+    final rows = await executor.query('sync_outbox', columns: [
       'id', 'session_id', 'created_at', 'sync_status', 'attempts',
       'attempt_token', 'next_attempt_at', 'receipt', 'reason_code',
     ], orderBy: 'created_at ASC, id ASC');

@@ -6,7 +6,9 @@ import '../core/design_system/components/app_empty_state.dart';
 import '../core/design_system/components/app_section_header.dart';
 import '../core/design_system/theme/app_semantic_colors.dart';
 import 'package:flutter/material.dart';
+import '../core/domain/result/result.dart';
 import '../domain/sync_operation.dart';
+import '../features/fuel_calibration/domain/demo_fuel_draft_store.dart';
 import '../domain/work_repository.dart';
 import '../domain/work_session.dart';
 import '../features/synchronization/domain/sync_projection.dart';
@@ -36,7 +38,11 @@ String syncDescription(SyncStatus status, AppLocalizations strings) => switch (s
 
 class SyncCenter extends StatefulWidget {
   const SyncCenter({super.key, required this.operations, required this.sessions,
-    required this.onOpen, required this.busy, this.stale = false});
+    required this.onOpen, required this.busy, this.stale = false,
+    this.fuelDrafts, this.onOpenFuel, this.onOpenCompleted});
+  final Result<DemoFuelDraftSummary>? fuelDrafts;
+  final VoidCallback? onOpenFuel;
+  final VoidCallback? onOpenCompleted;
   final List<PendingOperation> operations;
   final List<WorkSession> sessions;
   final Future<void> Function(WorkSession) onOpen;
@@ -71,6 +77,29 @@ class _SyncCenterState extends State<SyncCenter> {
             Text(strings.syncSummary(AppFormats.count(counts[SyncStatus.blocked]!, locale),
               AppFormats.count(projection.reconciliationCount, locale), AppFormats.count(counts[SyncStatus.confirmed]!, locale))),
             Text(strings.syncLocalNotice),
+            if (projection.missingOutboxCount > 0) ...[
+              AppMessage(
+                message: '${strings.syncMissingOutbox}: ${AppFormats.count(projection.missingOutboxCount, locale)}',
+                tone: AppTone.warning, icon: Icons.warning_amber),
+              if (widget.onOpenCompleted != null)
+                TextButton(onPressed: widget.busy || widget.stale
+                  ? null : widget.onOpenCompleted, child: Text(strings.syncReviewCompleted)),
+            ],
+            if (widget.fuelDrafts case Ok<DemoFuelDraftSummary>(:final value)) ...[
+              const SizedBox(height: 12),
+              Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(strings.syncFuelDrafts, style: Theme.of(context).textTheme.titleMedium),
+                  Text('${strings.syncFuelCalibrationCount}: ${AppFormats.count(value.calibrationCount, locale)}'),
+                  Text('${strings.syncFuelProposalCount}: ${AppFormats.count(value.proposalCount, locale)}'),
+                  Text(strings.syncFuelNotQueued),
+                  if (widget.onOpenFuel != null)
+                    TextButton(onPressed: widget.busy || widget.stale
+                      ? null : widget.onOpenFuel, child: Text(strings.fuelHeading)),
+                ]))),
+            ] else if (widget.fuelDrafts is Err<DemoFuelDraftSummary>)
+              AppMessage(message: strings.syncFuelReadFailed,
+                tone: AppTone.warning, icon: Icons.warning_amber),
             const SizedBox(height: 12),
             DropdownButtonFormField<SyncStatus>(
               key: ValueKey(_filter), initialValue: _filter,

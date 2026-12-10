@@ -88,7 +88,8 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
       source: fuelSource, vehicle: vehicle, demoStore: fuelDrafts);
     Widget toolsPage({String? vehicleId}) => DemoVehicleOperationsPage(
       catalog: catalog, initialVehicleId: vehicleId, fuelBuilder: fuelPage);
-    final workRepository = LegacyDemoWorkRepository(repository);
+    final workRepository = LegacyDemoWorkRepository(repository,
+      readSnapshot: repository.readDemoSnapshot);
     final documents = FakeDocumentRepository();
     Widget documentsPage({DemoInstallationContext? installation}) => DocumentsPage(
       list: ListBast(documents), detail: GetBastDetail(documents),

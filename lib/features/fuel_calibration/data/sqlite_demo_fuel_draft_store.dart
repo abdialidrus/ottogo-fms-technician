@@ -130,6 +130,52 @@ final class SqliteDemoFuelDraftStore implements DemoFuelDraftStore {
     return rows.isEmpty ? null : rows.single;
   }
 
+  /// Read inside the caller's local snapshot transaction. Validate every
+  /// retained row against exact fixture identity and canonical proposals.
+  /// Unknown/corrupt rows fail the summary, not silently counted as zero.
+  static Future<Result<DemoFuelDraftSummary>> summarize(
+    DatabaseExecutor executor,
+  ) async {
+    try {
+      final catalog = DemoVehicleOperations();
+      final originals = {
+        for (final vehicle in catalog.vehicles)
+          'demo-fuel-${vehicle.id}': demoFuelSnapshot(catalog.workspace, vehicle),
+      };
+      final rows = await executor.query(_table, limit: originals.length + 1);
+      if (rows.length > originals.length) {
+        return const Result.error(StorageFailure());
+      }
+      var calibrations = 0;
+      var proposals = 0;
+      final seen = <String>{};
+      for (final row in rows) {
+        final id = row['calibration_id'];
+        if (id is! String || !seen.add(id)) {
+          return const Result.error(StorageFailure());
+        }
+        final original = originals[id];
+        if (original == null || row['baseline'] != _signature(original)) {
+          return const Result.error(ConflictFailure());
+        }
+        final draft = _decode(original, row['body']);
+        if (draft.edits.isNotEmpty) {
+          calibrations++;
+          proposals += draft.edits.length;
+        }
+      }
+      return Result.ok(DemoFuelDraftSummary(
+        calibrationCount: calibrations, proposalCount: proposals,
+      ));
+    } on DatabaseException {
+      return const Result.error(StorageFailure());
+    } on FormatException {
+      return const Result.error(StorageFailure());
+    } on ArgumentError {
+      return const Result.error(StorageFailure());
+    }
+  }
+
   @override
   Future<Result<FuelCalibrationDraft>> read(
     FuelCalibrationSnapshot original,

@@ -4,6 +4,7 @@ import 'package:ottogo_fms_technician/core/domain/failure/failure.dart';
 import 'package:ottogo_fms_technician/core/domain/result/result.dart';
 import 'package:ottogo_fms_technician/data/sqlite_work_repository.dart';
 import 'package:ottogo_fms_technician/domain/fuel_calibration.dart';
+import 'package:ottogo_fms_technician/features/fuel_calibration/domain/demo_fuel_draft_store.dart';
 import 'package:ottogo_fms_technician/features/device_assignment/data/demo_vehicle_operations.dart';
 import 'package:ottogo_fms_technician/features/fuel_calibration/data/demo_fuel_snapshot.dart';
 import 'package:path/path.dart' as p;
@@ -35,6 +36,11 @@ void main() {
           localId: 'edit-b', measurement: FuelPointMeasurement(mv: 123, liters: 2))));
         expect((stale as Err<void>).failure, const ConflictFailure());
         expect(await first.pending(), isEmpty);
+        final snapshot = await first.readDemoSnapshot();
+        final summary = snapshot.fuelDrafts as Ok<DemoFuelDraftSummary>;
+        expect(summary.value.calibrationCount, 1);
+        expect(summary.value.proposalCount, 1);
+        expect(snapshot.pending, isEmpty);
         await first.close();
         repo = null;
         final reopened = await SqliteWorkRepository.openDemo(databasePath: path);
@@ -50,6 +56,10 @@ void main() {
         expect((await reopenedStore.read(original) as Ok<FuelCalibrationDraft>).value.edits,
           isEmpty);
         expect(await reopened.pending(), isEmpty);
+        final emptySummary = (await reopened.readDemoSnapshot()).fuelDrafts
+          as Ok<DemoFuelDraftSummary>;
+        expect(emptySummary.value.calibrationCount, 0);
+        expect(emptySummary.value.proposalCount, 0);
       } finally {
         await repo?.close();
         await deleteDatabase(path);

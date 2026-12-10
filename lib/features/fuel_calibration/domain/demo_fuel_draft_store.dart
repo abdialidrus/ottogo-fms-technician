@@ -12,3 +12,15 @@ abstract interface class DemoFuelDraftStore {
     FuelCalibrationDraft next,
   );
 }
+
+/// Minimal local-only inventory of saved synthetic proposals. Not outbox rows,
+/// eligibility, server observations, or evidence of delivery.
+final class DemoFuelDraftSummary {
+  const DemoFuelDraftSummary({
+    required this.calibrationCount,
+    required this.proposalCount,
+  });
+
+  final int calibrationCount;
+  final int proposalCount;
+}

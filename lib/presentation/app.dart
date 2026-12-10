@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
@@ -125,6 +127,10 @@ class _TechnicianShellState extends State<TechnicianShell> {
       }
       tab = value;
     });
+    if (value == 4) {
+      final bloc = context.read<DemoWorkBloc>();
+      if (!bloc.state.busy) unawaited(bloc.refresh());
+    }
   }
   bool _scanActive = false;
   bool _documentsActive = false;
@@ -221,7 +227,13 @@ class _TechnicianShellState extends State<TechnicianShell> {
     try {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
     } finally {
-      if (mounted) setState(() => _fuelDemoActive = false);
+      if (mounted) {
+        setState(() => _fuelDemoActive = false);
+        if (tab == 4) {
+          final bloc = context.read<DemoWorkBloc>();
+          if (!bloc.state.busy) unawaited(bloc.refresh());
+        }
+      }
     }
   }
 
@@ -371,7 +383,11 @@ class _TechnicianShellState extends State<TechnicianShell> {
             vehicleActionsBuilder: widget.vehicleActionsBuilder, onStartWork: _startInventoryWork),
           3 => ActivityScreen(key: ValueKey(_activityEpoch), sessions: state.sessions,
             busy: !state.canOpen, onOpen: _open, initialState: _activityState),
-          _ => SyncCenter(operations: state.pending, sessions: state.sessions, onOpen: _open, busy: !state.canOpen, stale: state.stale),
+          _ => SyncCenter(operations: state.pending, sessions: state.sessions,
+            onOpen: _open, busy: !state.canOpen, stale: state.stale,
+            fuelDrafts: state.snapshot?.fuelDrafts,
+            onOpenFuel: widget.fuelDemoBuilder == null ? null : _openFuelDemo,
+            onOpenCompleted: () => _navigate(3, activityState: WorkState.completedLocally)),
         };
       return Scaffold(
         appBar: AppBar(title: Text(strings.demoPageTitle([strings.appTitle, strings.navVehicles, strings.pageDevices, strings.navActivity, strings.pageSync][tab])),
