@@ -2048,5 +2048,11 @@
   "handoverDraftPreview": "DRAFT contoh. Simulasi pengesahan tersedia jika syarat terpenuhi.",
   "@handoverDraftPreview": {
     "description": "Synthetic handover presentation: handoverDraftPreview"
-  }
+  },
+  "demoFuelSavedNotice": "DEMO: data contoh saja. Usulan disimpan lokal setelah setiap perubahan berhasil; buka record yang sama untuk melanjutkan. Review tetap memakai fixture asli. Jangan masukkan data asli.",
+  "@demoFuelSavedNotice": {"description": "Synthetic fuel draft persistence notice."},
+  "demoFuelDraftLoadFailed": "Draft demo tidak dapat dibuka. Data tersimpan dipertahankan; usulan baru tidak dibuat.",
+  "@demoFuelDraftLoadFailed": {"description": "Synthetic fuel draft persistence notice."},
+  "demoFuelDraftSaveBlocked": "Penyimpanan lokal tidak terkonfirmasi. Tutup dan buka kembali record sebelum melanjutkan; jangan ulangi perubahan sampai draft terbaca.",
+  "@demoFuelDraftSaveBlocked": {"description": "Synthetic fuel draft persistence notice."}
 }

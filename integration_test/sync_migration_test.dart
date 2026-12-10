@@ -41,7 +41,7 @@ void main() {
       expect((await migrated.list()).single.notes, 'Synthetic');
       await migrated.close();
       repo = null;
-      final db = await openDatabase(path, version: 3);
+      final db = await openDatabase(path, version: 4);
       raw = db;
       expect((await db.query('sync_outbox')).single['payload'], body);
       // Synthetic test-only dispatch permission; no network or adapter.

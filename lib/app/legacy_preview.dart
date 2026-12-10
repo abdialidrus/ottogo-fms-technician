@@ -75,6 +75,7 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
     final references = DemoMasterReferences.catalog(catalog.workspace);
     final gpsSource = DemoGpsBrowserSource(catalog);
     final fuelSource = DemoFuelBrowserSource(catalog);
+    final fuelDrafts = repository.demoFuelDrafts;
     final inventory = await repository.inventory.list();
     for (final seed in catalog.inventorySeeds) {
       if (inventory.any((e) => e.id == seed.id ||
@@ -84,7 +85,7 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
       await repository.inventory.save(seed);
     }
     Widget fuelPage(BuildContext context, Vehicle vehicle) => FuelBrowserPage(
-      source: fuelSource, vehicle: vehicle);
+      source: fuelSource, vehicle: vehicle, demoStore: fuelDrafts);
     Widget toolsPage({String? vehicleId}) => DemoVehicleOperationsPage(
       catalog: catalog, initialVehicleId: vehicleId, fuelBuilder: fuelPage);
     final workRepository = LegacyDemoWorkRepository(repository);

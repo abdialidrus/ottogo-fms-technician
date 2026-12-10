@@ -49,7 +49,7 @@ final class FuelDraftPanel extends StatelessWidget {
     };
     return FuelCalibrationWorkspace(
       draft: state.draft,
-      enabled: !state.busy,
+      enabled: !state.busy && !state.persistenceBlocked,
       // Intent callbacks take precedence over the legacy controlled callback.
       onChanged: (_) {},
       onEditRequested: (point) {
@@ -63,11 +63,13 @@ final class FuelDraftPanel extends StatelessWidget {
         Text('${strings.masterRecordId}: ${state.draft.original.calibration.id}'),
         Text(strings.updatedUtc(AppFormats.dateTime(state.draft.original.fetchedAt.toUtc(), Localizations.localeOf(context)))),
         Text(strings.fuelPointCoverageNotice),
-        if (state.failure != null)
+        if (state.persistenceBlocked)
+          AppMessage(message: strings.demoFuelDraftSaveBlocked, tone: AppTone.warning, icon: Icons.warning_amber)
+        else if (state.failure != null)
           AppMessage(message: strings.fuelReviewFailed, tone: AppTone.warning, icon: Icons.warning_amber),
         if (review != null) Text(review),
         OutlinedButton(
-          onPressed: state.busy ? null : () { unawaited(cubit.review()); },
+          onPressed: state.busy || state.persistenceBlocked ? null : () { unawaited(cubit.review()); },
           child: Text(strings.fuelReview),
         ),
       ]),

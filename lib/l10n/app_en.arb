@@ -2048,5 +2048,11 @@
   "handoverDraftPreview": "Sample DRAFT. Signing simulation is available when eligible.",
   "@handoverDraftPreview": {
     "description": "Synthetic handover presentation: handoverDraftPreview"
-  }
+  },
+  "demoFuelSavedNotice": "DEMO: sample data only. Proposals are saved locally after each successful edit; reopen the same record to resume. Review still uses the original fixture. Do not enter real data.",
+  "@demoFuelSavedNotice": {"description": "Synthetic fuel draft persistence notice."},
+  "demoFuelDraftLoadFailed": "The demo draft could not be opened. Stored data is retained; no new draft was created.",
+  "@demoFuelDraftLoadFailed": {"description": "Synthetic fuel draft persistence notice."},
+  "demoFuelDraftSaveBlocked": "Local save was not confirmed. Close and reopen the record before continuing; do not repeat the edit until the draft is read.",
+  "@demoFuelDraftSaveBlocked": {"description": "Synthetic fuel draft persistence notice."}
 }

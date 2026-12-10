@@ -7,19 +7,23 @@ import '../../../core/design_system/components/app_empty_state.dart';
 import '../../../core/design_system/components/app_message.dart';
 import '../../../core/design_system/theme/app_semantic_colors.dart';
 import '../../../core/domain/failure/failure.dart';
+import '../../../core/domain/result/result.dart';
 import '../../../domain/fuel_calibration.dart';
 import '../../../domain/vehicle.dart';
 import '../../../l10n/app_formats.dart';
 import '../../../l10n/field_labels.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../presentation/adaptive_layout.dart';
+import '../domain/demo_fuel_draft_store.dart';
 import '../domain/fuel_browser_source.dart';
 import 'cubit/fuel_browser_cubit.dart';
 import 'demo_fuel_page.dart';
 
 /// Mounted only by the synthetic preview composition.
 final class FuelBrowserPage extends StatelessWidget {
-  const FuelBrowserPage({required this.source, required this.vehicle, super.key});
+  const FuelBrowserPage({required this.source, required this.vehicle,
+    this.demoStore, super.key});
+  final DemoFuelDraftStore? demoStore;
   final FuelBrowserSource source;
   final Vehicle vehicle;
   @override
@@ -29,12 +33,13 @@ final class FuelBrowserPage extends StatelessWidget {
       unawaited(cubit.refresh());
       return cubit;
     },
-    child: _BrowserBody(source: source, vehicle: vehicle),
+    child: _BrowserBody(source: source, vehicle: vehicle, demoStore: demoStore),
   );
 }
 
 class _BrowserBody extends StatefulWidget {
-  const _BrowserBody({required this.source, required this.vehicle});
+  const _BrowserBody({required this.source, required this.vehicle, required this.demoStore});
+  final DemoFuelDraftStore? demoStore;
   final FuelBrowserSource source;
   final Vehicle vehicle;
   @override
@@ -54,8 +59,21 @@ class _BrowserBodyState extends State<_BrowserBody> {
       if (!mounted || !cubit.visible || snapshot == null ||
           snapshot.calibration.id != expected.id ||
           ModalRoute.of(context)?.isCurrent != true) return;
+      FuelCalibrationDraft? initial;
+      final store = widget.demoStore;
+      if (store != null) {
+        final loaded = await store.read(snapshot);
+        if (!mounted || !cubit.visible || !identical(cubit.state.selected, snapshot) ||
+            ModalRoute.of(context)?.isCurrent != true) return;
+        if (loaded is! Ok<FuelCalibrationDraft>) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppLocalizations.of(context).demoFuelDraftLoadFailed)));
+          return;
+        }
+        initial = loaded.value;
+      }
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-        DemoFuelPage(snapshot: snapshot,
+        DemoFuelPage(snapshot: snapshot, initialDraft: initial, demoStore: store,
           referenceCapacityL: widget.vehicle.model?.tankCapacityL,
           load: ReadFuelBrowserSnapshot(widget.source),
           isScopeCurrent: () => cubit.visible &&

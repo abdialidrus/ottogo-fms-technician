@@ -6,33 +6,37 @@ import '../../../../core/domain/failure/failure.dart';
 import '../../../../core/domain/result/result.dart';
 import '../../../../core/domain/usecase/usecase.dart';
 import '../../../../domain/fuel_calibration.dart';
+import '../../domain/demo_fuel_draft_store.dart';
 import '../../domain/fuel_draft_usecases.dart';
 import '../../domain/fuel_read_repository.dart';
 
 final class FuelDraftState {
   const FuelDraftState({
     required this.draft, this.busy = false, this.failure, this.review,
-    this.scopeCurrent = true,
+    this.scopeCurrent = true, this.persistenceBlocked = false,
   });
   final FuelCalibrationDraft draft;
   final bool busy;
   final Failure? failure;
   final FuelDraftReview? review;
   final bool scopeCurrent;
+  final bool persistenceBlocked;
 }
 
-/// One in-memory draft owner. Scope changes require owner teardown; this
-/// class never persists, rebases or dispatches an edit.
+/// One route-owned draft. An optional demo-only store must commit before
+/// publishing edits. Never rebase or dispatch an edit.
 final class FuelDraftCubit extends Cubit<FuelDraftState> {
   FuelDraftCubit({
     required FuelCalibrationDraft initial,
     required UseCase<FuelCalibrationSnapshot, FuelSelection> load,
     required bool Function() isScopeCurrent,
-  }) : _load = load, _current = isScopeCurrent,
+    DemoFuelDraftStore? demoStore,
+  }) : _load = load, _current = isScopeCurrent, _demoStore = demoStore,
        super(FuelDraftState(draft: initial, scopeCurrent: isScopeCurrent()));
 
   final UseCase<FuelCalibrationSnapshot, FuelSelection> _load;
   final bool Function() _current;
+  final DemoFuelDraftStore? _demoStore;
   bool _active = false;
   bool _closing = false;
   Future<void>? _closeFuture;
@@ -50,7 +54,8 @@ final class FuelDraftCubit extends Cubit<FuelDraftState> {
       _publishScopeLoss();
       return false;
     }
-    if (!state.scopeCurrent || _active || !identical(expected, state.draft)) {
+    if (!state.scopeCurrent || state.persistenceBlocked || _active ||
+        !identical(expected, state.draft)) {
       return false;
     }
     _active = true;
@@ -72,6 +77,21 @@ final class FuelDraftCubit extends Cubit<FuelDraftState> {
       }
       switch (result) {
         case Ok<FuelCalibrationDraft>(:final value):
+          final store = _demoStore;
+          if (store != null) {
+            final saved = await store.save(expected, value);
+            if (_closing || isClosed) return const Result.error(CancelledFailure());
+            if (!_current()) {
+              _publishScopeLoss();
+              return const Result.error(AuthorizationFailure());
+            }
+            if (saved case Err<void>(:final failure)) {
+              // Outcome may be ambiguous. Do not retry against stale state.
+              emit(FuelDraftState(draft: expected, failure: failure,
+                persistenceBlocked: true));
+              return Result.error(failure);
+            }
+          }
           emit(FuelDraftState(draft: value));
           return const Result.ok(null);
         case Err<FuelCalibrationDraft>(:final failure):
@@ -81,7 +101,7 @@ final class FuelDraftCubit extends Cubit<FuelDraftState> {
     } on Object {
       if (!_closing && !isClosed) {
         emit(FuelDraftState(draft: expected, failure: const UnexpectedFailure(),
-          scopeCurrent: _current()));
+          scopeCurrent: _current(), persistenceBlocked: _demoStore != null));
       }
       rethrow;
     } finally {
