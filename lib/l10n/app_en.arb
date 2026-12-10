@@ -2100,5 +2100,13 @@
   "syncIssueClaim": "Claim identity is missing.",
   "@syncIssueClaim": {"description":"Read-only local synchronization review."},
   "syncIssueSchedule": "Retry schedule is missing.",
-  "@syncIssueSchedule": {"description":"Read-only local synchronization review."}
+  "@syncIssueSchedule": {"description":"Read-only local synchronization review."},
+  "demoTemporaryExitTitle": "Leave temporary draft?",
+  "@demoTemporaryExitTitle": {"description":"Explicit synthetic temporary draft exit protection."},
+  "demoTemporaryExitConfirm": "Leave and discard draft",
+  "@demoTemporaryExitConfirm": {"description":"Explicit synthetic temporary draft exit protection."},
+  "demoVehicleNotesExitNotice": "All temporary HM/KM and assignment notes on this page, including other vehicles, will be lost when the page closes. Baselines and stored data are unchanged.",
+  "@demoVehicleNotesExitNotice": {"description":"Explicit synthetic temporary draft exit protection."},
+  "demoHandoverExitNotice": "Technical fills, test strokes, acknowledgements and demo handover intent on this page will be lost. The original document is unchanged and does not become FINAL.",
+  "@demoHandoverExitNotice": {"description":"Explicit synthetic temporary draft exit protection."}
 }

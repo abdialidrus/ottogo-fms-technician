@@ -9,6 +9,7 @@ import '../../../core/design_system/components/app_message.dart';
 import '../../../core/design_system/theme/app_semantic_colors.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../presentation/adaptive_layout.dart';
+import '../../../presentation/demo_temporary_exit_guard.dart';
 import 'cubit/vehicle_operations_history_cubit.dart';
 import 'vehicle_operations_history_page.dart';
 import '../data/demo_vehicle_operations.dart';
@@ -119,7 +120,11 @@ class _VehicleOperationsBody extends StatelessWidget {
     final full = state.notes.length >= DemoVehicleOperationsCubit.maxNotes;
     final enabled = !state.busy && !full;
     final notes = state.notes.where((note) => note.vehicleId == vehicle.id).toList().reversed;
-    return Scaffold(
+    return DemoTemporaryExitGuard(
+      hasChanges: state.notes.isNotEmpty,
+      busy: state.busy,
+      notice: s.demoVehicleNotesExitNotice,
+      child: Scaffold(
       appBar: AppBar(title: Text(s.demoPageTitle(s.demoVehicleTools))),
       body: SafeArea(child: AdaptiveContent(child: ListView(
         padding: const EdgeInsets.all(16), children: [
@@ -180,6 +185,9 @@ class _VehicleOperationsBody extends StatelessWidget {
           if (full) Text(s.demoNotesLimit),
           Text(s.demoLocalNotes, style: Theme.of(context).textTheme.titleLarge),
           Text(s.demoNotesNotice),
+          if (state.notes.isNotEmpty) AppMessage(
+            message: s.demoVehicleNotesExitNotice,
+            tone: AppTone.warning, icon: Icons.info_outline),
           OutlinedButton.icon(onPressed: state.busy || notes.isEmpty ? null : () => cubit.reviewNotes(vehicle),
             icon: const Icon(Icons.fact_check_outlined), label: Text(s.operationsReviewNotes)),
           if (state.reviewedAt case final reviewed?)
@@ -236,7 +244,7 @@ class _VehicleOperationsBody extends StatelessWidget {
           )),
         ],
       ))),
-    );
+    ));
   }
 }
 

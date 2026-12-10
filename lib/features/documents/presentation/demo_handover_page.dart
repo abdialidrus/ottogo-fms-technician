@@ -10,6 +10,7 @@ import '../../../core/design_system/theme/app_semantic_colors.dart';
 import '../../../core/domain/result/result.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../presentation/adaptive_layout.dart';
+import '../../../presentation/demo_temporary_exit_guard.dart';
 import '../domain/demo_handover.dart';
 import '../domain/demo_installation_review.dart';
 import 'demo_installation_card.dart';
@@ -144,7 +145,12 @@ class _HandoverEditorState extends State<_HandoverEditor> with WidgetsBindingObs
     final reviewed = _reviewed;
     final remaining = reviewed == null ? DemoReviewGate.minimum : _gate.remaining(reviewed);
     final seconds = (remaining.inMilliseconds + 999) ~/ 1000;
-    return Scaffold(
+    return DemoTemporaryExitGuard(
+      hasChanges: draft.fills.isNotEmpty || draft.captures.isNotEmpty ||
+        draft.installation || draft.handover || draft.note || state.intent != null,
+      busy: _capturing,
+      notice: strings.demoHandoverExitNotice,
+      child: Scaffold(
       appBar: AppBar(title: Text(strings.handoverDemoTitle)),
       body: SafeArea(child: AdaptiveContent(child: ListView(
         padding: const EdgeInsets.all(16),
@@ -223,7 +229,7 @@ class _HandoverEditorState extends State<_HandoverEditor> with WidgetsBindingObs
           ],
         ],
       ))),
-    );
+    ));
   }
 }
 

@@ -2100,5 +2100,13 @@
   "syncIssueClaim": "Identitas klaim tidak tersedia.",
   "@syncIssueClaim": {"description":"Read-only local synchronization review."},
   "syncIssueSchedule": "Jadwal percobaan ulang tidak tersedia.",
-  "@syncIssueSchedule": {"description":"Read-only local synchronization review."}
+  "@syncIssueSchedule": {"description":"Read-only local synchronization review."},
+  "demoTemporaryExitTitle": "Keluar dari draft sementara?",
+  "@demoTemporaryExitTitle": {"description":"Explicit synthetic temporary draft exit protection."},
+  "demoTemporaryExitConfirm": "Keluar dan lepaskan draft",
+  "@demoTemporaryExitConfirm": {"description":"Explicit synthetic temporary draft exit protection."},
+  "demoVehicleNotesExitNotice": "Semua catatan HM/KM dan assignment sementara pada halaman ini, termasuk unit lain, akan hilang jika halaman ditutup. Baseline dan data tersimpan tidak berubah.",
+  "@demoVehicleNotesExitNotice": {"description":"Explicit synthetic temporary draft exit protection."},
+  "demoHandoverExitNotice": "Isian teknis, coretan uji, konfirmasi dan intent handover demo pada halaman ini akan hilang. Dokumen asli tidak diubah dan tidak menjadi FINAL.",
+  "@demoHandoverExitNotice": {"description":"Explicit synthetic temporary draft exit protection."}
 }
