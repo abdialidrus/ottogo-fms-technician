@@ -54,8 +54,19 @@ class SqliteWorkRepository implements WorkRepository {
       },
     );
     final repository = SqliteWorkRepository(db);
-    await repository.sync.recoverInterrupted();
-    return repository;
+    try {
+      await repository.sync.recoverInterrupted();
+      return repository;
+    } on Object {
+      // Startup owns this handle until successful return. Preserve the
+      // original failure, never delete/recreate the database on recovery.
+      try {
+        await repository.close();
+      } on Object {
+        // No raw database diagnostics escape the startup boundary.
+      }
+      rethrow;
+    }
   }
 
   @override

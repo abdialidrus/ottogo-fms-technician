@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../core/network/api_client.dart';
 import '../features/authentication/data/guarded_auth_gateway.dart';
@@ -13,12 +10,6 @@ import '../presentation/auth_preview.dart';
 import '../data/sqlite_work_repository.dart';
 import '../presentation/app.dart';
 import '../l10n/locked_reason.dart';
-import '../features/work_sessions/data/legacy_demo_work_repository.dart';
-import '../features/work_sessions/domain/demo_work_usecases.dart';
-import '../features/work_sessions/presentation/bloc/demo_work_bloc.dart';
-import '../features/inventory/data/repositories/legacy_demo_inventory_reader.dart';
-import '../features/inventory/domain/usecases/load_demo_inventory.dart';
-import '../features/inventory/presentation/cubit/inventory_cubit.dart';
 
 import '../features/documents/data/fake_document_repository.dart';
 import '../features/documents/data/synthetic_pdf_repository.dart';
@@ -42,6 +33,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../presentation/adaptive_layout.dart';
 
 import 'config/bootstrap_policy.dart';
+import 'demo_preview_owner.dart';
 
 /// Explicit, unflavored debug-only migration preview. No production route.
 Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
@@ -67,15 +59,17 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
     runApp(const LockedApp(reason: LockedReason.explicitDevelopment));
     return;
   }
+  SqliteWorkRepository? opened;
+  DemoPreviewOwner? owner;
   try {
     final repository = await SqliteWorkRepository.openDemo();
+    opened = repository;
     // Add missing exact fixture rows only. Never overwrite retained records
     // or infer identity from a matching plate/external ID.
     final catalog = DemoVehicleOperations();
     final references = DemoMasterReferences.catalog(catalog.workspace);
     final gpsSource = DemoGpsBrowserSource(catalog);
     final fuelSource = DemoFuelBrowserSource(catalog);
-    final fuelDrafts = repository.demoFuelDrafts;
     final inventory = await repository.inventory.list();
     for (final seed in catalog.inventorySeeds) {
       if (inventory.any((e) => e.id == seed.id ||
@@ -84,35 +78,20 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
       }
       await repository.inventory.save(seed);
     }
+    final preview = DemoPreviewOwner(repository);
+    owner = preview;
+    final fuelDrafts = preview.fuel;
     Widget fuelPage(BuildContext context, Vehicle vehicle) => FuelBrowserPage(
       source: fuelSource, vehicle: vehicle, demoStore: fuelDrafts);
     Widget toolsPage({String? vehicleId}) => DemoVehicleOperationsPage(
       catalog: catalog, initialVehicleId: vehicleId, fuelBuilder: fuelPage);
-    final workRepository = LegacyDemoWorkRepository(repository,
-      readSnapshot: repository.readDemoSnapshot);
     final documents = FakeDocumentRepository();
     Widget documentsPage({DemoInstallationContext? installation}) => DocumentsPage(
       list: ListBast(documents), detail: GetBastDetail(documents),
       loadPdf: LoadDemoPdf(SyntheticPdfRepository(GetBastDetail(documents))),
       pdfRenderer: const NativeDemoPdfRenderer(), enableDemoHandover: true,
       installation: installation);
-    runApp(BlocProvider(
-      create: (_) {
-        final bloc = DemoWorkBloc(
-          load: LoadDemoWork(workRepository),
-          save: SaveDemoWork(workRepository),
-        );
-        unawaited(bloc.refresh());
-        return bloc;
-      },
-      child: BlocProvider(
-        create: (_) {
-          final cubit = InventoryCubit(
-            LoadDemoInventory(LegacyDemoInventoryReader(repository.inventory)),
-          );
-          unawaited(cubit.refresh());
-          return cubit;
-        },
+    runApp(DemoPreviewRoot(owner: preview,
         child: TechnicianApp(
           masterReferencesBuilder: (_) => MasterReferencePage(catalog: references),
           gpsBrowserBuilder: (_, scan) => GpsBrowserPage(source: gpsSource,
@@ -182,9 +161,22 @@ Future<void> launchLegacyPreview(LegacyLaunchMode mode) async {
           installationDocumentsBuilder: (_, installation) =>
             documentsPage(installation: installation),
         ),
-      ),
     ));
   } catch (_) {
+    // Only failed startup reaches here; successful launch transfers ownership
+    // to DemoPreviewRoot. Never retry, wipe, or replace a failed store.
+    try {
+      if (owner != null) {
+        await owner.close();
+      } else {
+        await opened?.close();
+      }
+    } on Object {
+      FlutterError.reportError(FlutterErrorDetails(
+        exception: StateError('Preview startup cleanup failed.'),
+        library: 'synthetic preview lifecycle',
+      ));
+    }
     runApp(const LockedApp(reason: LockedReason.storageFailed));
   }
 }

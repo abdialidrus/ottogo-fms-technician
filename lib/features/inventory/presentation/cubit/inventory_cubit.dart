@@ -70,6 +70,15 @@ final class InventoryCubit extends Cubit<InventoryState> {
     }
   }
 
+  /// The demo root must drain the actual read before closing its shared DB.
+  /// Keep ordinary close() semantics for route/test owners.
+  Future<void> closeAndDrain() async {
+    final pending = _inFlight;
+    final drain = pending?.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    await close();
+    await drain;
+  }
+
   @override
   Future<void> close() {
     final previous = _closeFuture;

@@ -24,3 +24,8 @@ The recursive Git tree at the baseline contains no android/ or ios/ directory, p
 ## Next
 
 064B: consolidate manual demo journey checklist and fix concrete remaining source integration gaps, including startup ownership/refresh and static import/localization review as applicable. Do not claim full feature acceptance or expand synthetic scaffolding without visible value. Operational gates P4/P5, M10.2–M10.11, ESA, DOC and OB-A remain open. No production access or dispatch.
+
+
+## Checkpoint 064B — demo resource ownership and local smoke readiness
+
+Added DemoPreviewOwner/Root: explicit work/inventory ownership with value providers, scoped drainable fuel port, initial refresh diagnostics and close admission/drain before DB close. Failed startup closes acquired repository; recovery failure closes its handle. Ordinary inventory close semantics preserved, explicit root closeAndDrain added. Temporary fuel exit reuses shared exact-route guard; persisted fuel drafts can leave when not busy. No new persistence/schema/dependencies or dispatch. ARB key parity checked; no generator/compiler/test execution. See LOCAL_DEMO_SMOKE_CHECKLIST.md (14 scenarios, NOT EXECUTED). Native projects, resolved lockfile, generated sources and local build remain missing/unverified. Next 065 local provisioning/smoke on maintainer MacBook; 066 fix actual runtime findings; operational integration and acceptance still NO-GO. Successful root teardown is not OS process-death protection or a verified operational owner.

@@ -7,6 +7,7 @@ import '../../../core/domain/usecase/usecase.dart';
 import '../../../domain/fuel_calibration.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../l10n/field_labels.dart';
+import '../../../presentation/demo_temporary_exit_guard.dart';
 import '../domain/demo_fuel_draft_store.dart';
 import '../domain/fuel_read_repository.dart';
 import 'cubit/fuel_draft_cubit.dart';
@@ -66,41 +67,20 @@ final class DemoFuelPage extends StatelessWidget {
 }
 
 /// Route-owned edits are temporary. Confirm before abandoning them.
-class _DraftExitGuard extends StatefulWidget {
+class _DraftExitGuard extends StatelessWidget {
   const _DraftExitGuard({required this.durableDemo});
   final bool durableDemo;
-  @override
-  State<_DraftExitGuard> createState() => _DraftExitGuardState();
-}
 
-class _DraftExitGuardState extends State<_DraftExitGuard> {
-  bool _allow = false, _confirming = false;
-  Future<void> _leave() async {
-    if (_confirming || !mounted) return;
-    final cubit = context.read<FuelDraftCubit>();
-    if (cubit.state.busy) return;
-    final strings = AppLocalizations.of(context);
-    _confirming = true;
-    try {
-      final accepted = await showDialog<bool>(context: context, builder: (context) =>
-        AlertDialog(title: Text(strings.fuelExitDraft),
-          content: Text(strings.fuelExitDraftNotice),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(strings.cancel)),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(strings.fuelExitDraft)),
-          ]));
-      if (!mounted || accepted != true) return;
-      setState(() => _allow = true);
-      Navigator.of(context).pop();
-    } finally { _confirming = false; }
-  }
   @override
   Widget build(BuildContext context) {
     final state = context.watch<FuelDraftCubit>().state;
-    return PopScope<void>(canPop: _allow || !state.busy &&
-      (widget.durableDemo || state.draft.edits.isEmpty),
-      onPopInvokedWithResult: (didPop, _) { if (!didPop) _leave(); },
-      child: const FuelDraftPanel());
+    final strings = AppLocalizations.of(context);
+    return DemoTemporaryExitGuard(
+      hasChanges: !durableDemo && state.draft.edits.isNotEmpty,
+      busy: state.busy,
+      notice: strings.fuelExitDraftNotice,
+      child: const FuelDraftPanel(),
+    );
   }
 }
 
